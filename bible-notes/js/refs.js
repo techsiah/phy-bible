@@ -170,11 +170,3 @@ export function isValidRoll(raw) {
   const roll = normalizeRoll(raw);
   return roll.length >= 1 && roll.length <= 24 && roll !== '..' && roll !== '.';
 }
-
-export function normalizeGroupCode(raw) {
-  return String(raw || '')
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 6);
-}

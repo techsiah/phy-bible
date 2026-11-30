@@ -95,8 +95,7 @@ unavailable until a real Firebase project is configured.
 
 | Data | Where | Who can read it |
 | --- | --- | --- |
-| Roll, name, gender, department, year, program, group, streak, points | `board/{roll}` | Everyone signed in |
-| Group name, code, member rolls | `groups/{code}` | Everyone signed in |
+| Roll, name, gender, department, year, program, streak, points | `board/{roll}` | Everyone signed in |
 | Roll, phone, reading history, notes | `readers/{roll}` and its subcollections | Owner only |
 
 Notes and reading history are **never** included in the leaderboard. The public
@@ -133,9 +132,8 @@ An organizer portal is included at `admin.html` (with a PIN lock, default: `JYPR
 
 Features:
 - **College Analytics & Overview**: Live total readers, active streaks, points, top records, department breakdown bars (all 8 departments), and milestone unlock trackers.
-- **Participants Directory**: Search and filter by roll number, department, year level, streak status (active vs broken), and group membership with multi-column sorting.
-- **Teams & Groups Moderation**: View all teams, member rolls, average streaks, points, and automatic profanity check status.
-- **Export & Notice Board Reports**: One-click export for Participants CSV, Teams CSV, Full JSON snapshot, and high-contrast printable notice board sheets.
+- **Participants Directory**: Search and filter by roll number, department, year level, and streak status (active vs broken) with multi-column sorting.
+- **Export & Notice Board Reports**: One-click export for Participants CSV, Full JSON snapshot, and high-contrast printable notice board sheets.
 
 `readers/{ROLL}` also holds the profile and aggregate stats; `board/{ROLL}` is the
 public copy. Update the profile in `readers/{ROLL}` if a roll was typed wrong, and
@@ -167,10 +165,6 @@ Two separate boards:
 - **Streaks** — ranked by current streak, points break ties.
 - **Points** — ranked by points, streak breaks ties.
 
-Groups are student-created, up to **four** members. The group board is ranked by
-the **average** current streak of its members, then average points. Solo readers
-still appear on the individual boards.
-
 ---
 
 ## Editing the event
@@ -179,7 +173,6 @@ Everything lives in `js/config.js`:
 
 - organization, college, title, dates, timezone
 - points and milestones
-- group size and join-code alphabet
 - departments, years, programs
 - note limits and board cache time
 
@@ -218,7 +211,7 @@ apple-touch-icon.png        iOS home-screen icon (opaque, 180px)
 sw.js                       Offline shell cache
 js/pwa.js                   Install prompt, standalone mode, shortcuts
 js/admin.js                 Admin portal controller, analytics, and reports
-js/config.js                Event, points, departments, group rules
+js/config.js                Event, points, departments
 js/plan.js                  Generated CPDV passages (25 days + daily verses)
 js/refs.js                  Bible book list, reference parsing, roll normalization
 js/streak.js                Pure date, streak, and points functions

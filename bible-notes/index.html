@@ -167,7 +167,7 @@
           </span>
           <span class="cover-identity-text">
             <span class="cover-identity-name" id="coverIdentityName">Register with Roll Number</span>
-            <span class="cover-identity-sub" id="coverIdentitySub">Save streaks &amp; join your college group</span>
+            <span class="cover-identity-sub" id="coverIdentitySub">Save streaks &amp; join the college leaderboard</span>
           </span>
           <svg class="cover-identity-go" viewBox="0 0 24 24" aria-hidden="true">
             <path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
@@ -185,9 +185,8 @@
     <header class="app-header" id="appHeader">
       <!-- Background hero images, absolutely positioned behind all content -->
       <div class="header-nativity-bg" aria-hidden="true">
-        <img src="header-nativity.jpg" alt="" class="header-nativity-img is-active" decoding="async">
+        <img src="Assets/Snowy%20Mountain%20Campus%20in%20Winter.png" alt="" class="header-nativity-img is-active" decoding="async">
         <img src="Assets/Snowy%20Campus%20Christmas%20Lights.png" alt="" class="header-nativity-img" decoding="async">
-        <img src="Assets/Snowy%20Mountain%20Campus%20in%20Winter.png" alt="" class="header-nativity-img" decoding="async">
       </div>
 
       <!-- Brand bar: in normal flow, sits above the image -->
@@ -378,7 +377,7 @@
           </div>
 
           <!-- Card 3: College Fellowship (Pastel Mint) -->
-          <div class="quick-card card-mint" id="quickTogetherBtn" role="button" tabindex="0">
+          <div class="quick-card card-mint" id="quickBoardBtn" role="button" tabindex="0">
             <div class="quick-card-top">
               <div class="quick-card-head">
                 <span class="quick-card-icon" aria-hidden="true">
@@ -395,12 +394,12 @@
                   <path d="M7 17 17 7M9 7h8v8" />
                 </svg>
               </div>
-              <h4 class="quick-card-title">Together</h4>
-              <p class="quick-card-desc">College leaderboards &amp; groups.</p>
+              <h4 class="quick-card-title">Leaderboard</h4>
+              <p class="quick-card-desc">College streaks &amp; points, live.</p>
             </div>
             <div class="quick-card-tags">
               <span class="q-tag">Pazhassi</span>
-              <span class="q-tag highlight">Fellowship</span>
+              <span class="q-tag highlight">Rank</span>
             </div>
           </div>
         </div>
@@ -484,19 +483,17 @@
         <div class="points-card" id="pointsBreakdown"></div>
       </section>
 
-      <!-- Together -->
-      <section class="view" id="view-together" aria-label="Groups and leaderboard" hidden>
+      <!-- Leaderboard -->
+      <section class="view" id="view-together" aria-label="College leaderboard" hidden>
         <div class="section-head">
-          <h2>Together</h2>
-          <p class="muted">Read with friends. Groups are up to four.</p>
+          <h2>Leaderboard</h2>
+          <p class="muted">Every reader in the college, ranked by streaks and points.</p>
         </div>
-        <div class="my-group" id="myGroup"></div>
 
         <div class="board-head">
           <div class="board-tabs" id="boardTabs" role="group" aria-label="Leaderboard type">
             <button type="button" data-board="streaks" aria-pressed="true">Streaks</button>
             <button type="button" data-board="points" aria-pressed="false">Points</button>
-            <button type="button" data-board="groups" aria-pressed="false">Groups</button>
           </div>
           <div class="board-tools">
             <button class="icon-btn small" id="refreshBoard" type="button" aria-label="Refresh leaderboard"
@@ -568,7 +565,7 @@
           <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
-        <span>Together</span>
+        <span>Leaderboard</span>
       </button>
       <button type="button" class="nav-btn" data-view="notes" aria-current="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -732,27 +729,6 @@
         <div class="form-actions">
           <button class="btn btn-ghost" id="extraCancel" type="button">Cancel</button>
           <button class="btn btn-primary" type="submit">Log reading</button>
-        </div>
-      </form>
-    </div>
-  </dialog>
-
-  <!-- ── Create group ──────────────────────────────────────────── -->
-  <dialog class="sheet" id="groupDialog" aria-labelledby="groupTitle">
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <h2 id="groupTitle">Create a group</h2>
-        <p class="muted">Up to four readers. The group board uses your average.</p>
-      </div>
-      <form id="groupForm" class="form" autocomplete="off">
-        <label class="field" for="groupName">
-          <span class="field-label">Group name</span>
-          <input type="text" id="groupName" maxlength="30" required placeholder="e.g. The Waiting Room">
-        </label>
-        <p class="form-error" id="groupError" role="alert"></p>
-        <div class="form-actions">
-          <button class="btn btn-ghost" id="groupCancel" type="button">Cancel</button>
-          <button class="btn btn-primary" type="submit">Create group</button>
         </div>
       </form>
     </div>

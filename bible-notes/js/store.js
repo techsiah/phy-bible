@@ -127,7 +127,7 @@ export function saveMilestones(milestones) {
 
 export function loadCache() {
   const cache = readJSON(KEYS.cache, null);
-  if (!cache || !Array.isArray(cache.readers) || !Array.isArray(cache.groups)) return null;
+  if (!cache || !Array.isArray(cache.readers)) return null;
   return cache;
 }
 

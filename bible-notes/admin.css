@@ -595,19 +595,6 @@ html[data-theme="candle"] .admin-actions .sync-badge[data-mode="firebase"] {
   gap: 4px;
 }
 
-.group-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--pastel-mint);
-  color: var(--pastel-mint-ink);
-  font-size: 0.75rem;
-  font-weight: 700;
-  font-family: var(--font-mono);
-}
-
 .early-pill {
   display: inline-flex;
   align-items: center;
@@ -695,24 +682,6 @@ html[data-theme="candle"] .admin-actions .sync-badge[data-mode="firebase"] {
   justify-content: flex-end;
   gap: 10px;
   margin-top: 6px;
-}
-
-.member-edit-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.member-edit-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--panel-2);
-  border: 1px solid var(--line-soft);
-  font-size: 0.84rem;
 }
 
 /* Device Recovery Box */

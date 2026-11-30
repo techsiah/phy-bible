@@ -122,18 +122,6 @@
         <span>Participants</span>
         <span class="tab-count" id="tabCountParticipants">0</span>
       </button>
-      <button class="admin-tab" data-tab="groups" data-pane="pane-groups" type="button">
-        <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-          <path d="M4 22h16" />
-          <path
-            d="M10 14.66V17c0 .55-.45 1-1 1H7.5c-.55 0-1 .45-1 1v1h11v-1c0-.55-.45-1-1-1H15c-.55 0-1-.45-1-1v-2.34c3.27-.77 5-3.3 5-6.66V4H5v4c0 3.36 1.73 5.89 5 6.66Z" />
-        </svg>
-        <span>Groups</span>
-        <span class="tab-count" id="tabCountGroups">0</span>
-      </button>
       <button class="admin-tab" data-tab="export" data-pane="pane-export" type="button">
         <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
@@ -194,23 +182,6 @@
           </div>
           <div class="stat-value" id="metricActiveStreaks">0</div>
           <div class="stat-sub">Reading today (streak > 0)</div>
-        </div>
-
-        <div class="stat-card peach">
-          <div class="stat-card-head">
-            <span class="stat-label">College Groups</span>
-            <span class="stat-icon">
-              <svg class="stat-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-          </div>
-          <div class="stat-value" id="metricTotalGroups">0</div>
-          <div class="stat-sub">Max 4 members per team</div>
         </div>
 
         <div class="stat-card purple">
@@ -352,7 +323,7 @@
               <line x1="21" y1="21" x2="16.65" y2="16.65" />
             </svg>
           </span>
-          <input type="search" id="searchParticipants" placeholder="Search by Name, Roll, Dept, or Group..."
+          <input type="search" id="searchParticipants" placeholder="Search by Name, Roll, or Dept..."
             autocomplete="off">
         </div>
 
@@ -368,8 +339,6 @@
           <option value="all">All Streaks</option>
           <option value="active">Active Streaks (> 0)</option>
           <option value="broken">Inactive / Missed (0)</option>
-          <option value="grouped">In a Group</option>
-          <option value="solo">Companions</option>
         </select>
 
         <select id="sortParticipants" class="filter-select">
@@ -398,7 +367,6 @@
               <th>Longest</th>
               <th>Days</th>
               <th>Points</th>
-              <th>Group</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -409,39 +377,7 @@
       </div>
     </section>
 
-    <!-- ── Pane 3: Groups Management ──────────────────────────── -->
-    <section class="tab-pane" id="pane-groups" hidden>
-      <div class="admin-card-head" style="margin-bottom: 14px;">
-        <div>
-          <h2 class="admin-card-title">College Teams & Groups</h2>
-          <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--ink-soft);" id="filteredGroupsCount">
-            Teams of up to four students reading together.
-          </p>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th>Group Code</th>
-              <th>Group Name</th>
-              <th>Members</th>
-              <th>Member Rolls</th>
-              <th>Avg Streak</th>
-              <th>Avg Points</th>
-              <th>Moderation</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="groupsTableBody">
-            <!-- Dynamically populated -->
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- ── Pane 4: Export & Reports ───────────────────────────── -->
+    <!-- ── Pane 3: Export & Reports ───────────────────────────── -->
     <section class="tab-pane" id="pane-export" hidden>
       <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
         <div class="admin-card">
@@ -468,25 +404,6 @@
           <h3 style="margin: 0 0 8px; font-size: 1.1rem; display: flex; align-items: center;">
             <svg class="heading-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg>
-            <span>Teams & Groups CSV</span>
-          </h3>
-          <p style="font-size: 0.84rem; color: var(--ink-soft); margin-bottom: 16px;">
-            Export all group codes, group names, member rolls, and registration timestamps.
-          </p>
-          <button class="btn btn-primary small" id="exportGroupsCsvBtn" type="button">
-            Download Groups CSV
-          </button>
-        </div>
-
-        <div class="admin-card">
-          <h3 style="margin: 0 0 8px; font-size: 1.1rem; display: flex; align-items: center;">
-            <svg class="heading-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
               <polyline points="17 21 17 13 7 13 7 21" />
               <polyline points="7 3 7 8 15 8" />
@@ -494,7 +411,7 @@
             <span>Complete JSON Backup</span>
           </h3>
           <p style="font-size: 0.84rem; color: var(--ink-soft); margin-bottom: 16px;">
-            Full structured JSON snapshot of event config, readers, and groups for offline archiving.
+            Full structured JSON snapshot of event config and readers for offline archiving.
           </p>
           <button class="btn btn-quiet small" id="exportJsonBackupBtn" type="button">
             Download JSON Backup
@@ -521,7 +438,7 @@
       </div>
     </section>
 
-    <!-- ── Pane 6: Event Settings ─────────────────────────────── -->
+    <!-- ── Pane 4: Event Settings ─────────────────────────────── -->
     <section class="tab-pane" id="pane-config" hidden>
       <div class="admin-card" style="margin-bottom: 24px;">
         <h2 class="admin-card-title" style="margin-bottom: 14px;">Event Configuration (from js/config.js)</h2>
@@ -539,15 +456,11 @@
             <span style="color: var(--ink-faint); display: block;">Points Formula</span>
             <strong id="cfgPointsRules">—</strong>
           </div>
-          <div>
-            <span style="color: var(--ink-faint); display: block;">Group Size Limit</span>
-            <strong id="cfgGroupMax">—</strong>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- ── Pane 7: Firebase Usage & Quota ───────────────────────── -->
+    <!-- ── Pane 5: Firebase Usage & Quota ───────────────────────── -->
     <section class="tab-pane" id="pane-firebase" hidden>
       <div class="stat-grid">
         <div class="stat-card">
@@ -665,10 +578,6 @@
           <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Year & Program</span>
           <span id="modalYear">—</span>
         </div>
-        <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Group Code</span>
-          <span id="modalGroup">—</span>
-        </div>
         <div
           style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background: var(--panel-2); border-radius: var(--radius-sm);">
           <div>
@@ -729,45 +638,10 @@
             <select id="editReaderProgram" required></select>
           </div>
         </div>
-        <div class="input-group">
-          <label for="editReaderGroup">Group Code (leave blank for Companion)</label>
-          <input type="text" id="editReaderGroup" maxlength="6" placeholder="e.g. ABC123"
-            style="text-transform: uppercase;">
-        </div>
         <p id="editReaderError" style="color: var(--red); font-size: 0.82rem; margin: 0;" hidden></p>
         <div class="admin-modal-actions">
           <button type="button" class="action-btn" id="cancelEditReaderBtn">Cancel</button>
           <button type="submit" class="btn btn-primary small" id="saveEditReaderBtn">Save Changes</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ── Edit Group Modal ─────────────────────────────────────── -->
-  <div class="admin-modal-backdrop" id="editGroupModalBackdrop" hidden>
-    <div class="admin-modal">
-      <div class="admin-modal-head">
-        <h2>Edit Group</h2>
-        <button class="action-btn" id="closeEditGroupModal" type="button">✕</button>
-      </div>
-      <form id="editGroupForm" class="admin-modal-form" autocomplete="off">
-        <input type="hidden" id="editGroupCodeHidden">
-        <div class="input-group">
-          <label for="editGroupCodeDisplay">Group Code</label>
-          <input type="text" id="editGroupCodeDisplay" readonly style="opacity: 0.7; font-family: var(--font-mono);">
-        </div>
-        <div class="input-group">
-          <label for="editGroupName">Group Name</label>
-          <input type="text" id="editGroupName" minlength="2" maxlength="30" required>
-        </div>
-        <div class="input-group">
-          <label>Members (First / Companion manages the group)</label>
-          <div id="editGroupMembersList" class="member-edit-list"></div>
-        </div>
-        <p id="editGroupError" style="color: var(--red); font-size: 0.82rem; margin: 0;" hidden></p>
-        <div class="admin-modal-actions">
-          <button type="button" class="action-btn" id="cancelEditGroupBtn">Cancel</button>
-          <button type="submit" class="btn btn-primary small" id="saveEditGroupBtn">Save Changes</button>
         </div>
       </form>
     </div>

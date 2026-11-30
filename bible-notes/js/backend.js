@@ -5,7 +5,6 @@
      readers/{roll}/days/{d}   reading history (owner only)
      readers/{roll}/notes/{n}  private notes (owner only)
      board/{roll}              public projection for the leaderboard
-     groups/{code}             { name, code, memberRolls[<=4], ... } (public read)
 
    A student signs in with their roll number and the phone number they
    registered with. There is no device code: registering that pair on a new
@@ -148,7 +147,6 @@ function createFirestoreBackend(db, initialUid) {
   }
   const readerRef = (idOrProfile) => db.collection('readers').doc(readerKey(idOrProfile));
   const boardRef = (idOrProfile) => db.collection('board').doc(readerKey(idOrProfile));
-  const groupRef = (code) => db.collection('groups').doc(code);
 
   function boardDoc(data) {
     return {
@@ -158,7 +156,6 @@ function createFirestoreBackend(db, initialUid) {
       dept: data.dept || '',
       year: data.year || '',
       program: data.program || '',
-      groupCode: data.groupCode || null,
       currentStreak: Number(data.currentStreak) || 0,
       longestStreak: Number(data.longestStreak) || 0,
       totalDays: Number(data.totalDays) || 0,
@@ -367,7 +364,6 @@ function createFirestoreBackend(db, initialUid) {
             dept: data.dept || '',
             year: data.year || '',
             program: data.program || '',
-            groupCode: data.groupCode || null,
             currentStreak: Number(data.currentStreak) || 0,
             longestStreak: Number(data.longestStreak) || 0,
             totalDays: Number(data.totalDays) || 0,
@@ -438,8 +434,7 @@ function createFirestoreBackend(db, initialUid) {
                     const boardData = {
                       roll, name: data.name || '', gender: data.gender || '',
                       dept: data.dept || '', year: data.year || '',
-                      program: data.program || '', groupCode: data.groupCode || null,
-                      currentStreak: Number(data.currentStreak) || 0,
+                      program: data.program || '', currentStreak: Number(data.currentStreak) || 0,
                       longestStreak: Number(data.longestStreak) || 0,
                       totalDays: Number(data.totalDays) || 0,
                       points: Number(data.points) || 0,
@@ -459,114 +454,6 @@ function createFirestoreBackend(db, initialUid) {
         if (unsubReaders) unsubReaders();
       };
     },
-    /**
-     * Real-time subscription to the groups collection.
-     * cb(groups) is called immediately and on every change.
-     * Returns an unsubscribe function.
-     */
-    subscribeGroups(cb) {
-      return db.collection('groups').limit(500).onSnapshot((snap) => {
-        const out = [];
-        snap.forEach((doc) => out.push({ ...doc.data(), code: doc.id }));
-        cb(out);
-      }, (err) => console.warn('groups subscription error', err));
-    },
-    async listGroups() {
-      const snap = await db.collection('groups').limit(500).get();
-      const out = [];
-      snap.forEach((doc) => out.push({ ...doc.data(), code: doc.id }));
-      return out;
-    },
-    async findGroup(code) {
-      const snap = await groupRef(code).get();
-      return snap.exists ? { ...snap.data(), code } : null;
-    },
-    async createGroup(name, code, profile) {
-      const memberId = readerKey(profile);
-      await db.runTransaction(async (tx) => {
-        const ref = groupRef(code);
-        const snap = await tx.get(ref);
-        if (snap.exists) throw new BackendError('GROUP_EXISTS', 'That code is already taken.');
-        tx.set(ref, {
-          name,
-          code,
-          memberRolls: [memberId],
-          companionRoll: memberId,
-          createdBy: uid,
-          createdAt: Date.now(),
-          updatedAt: Date.now()
-        });
-        tx.set(readerRef(memberId), { groupCode: code, updatedAt: Date.now() }, { merge: true });
-      });
-      return { name, code, memberRolls: [memberId], companionRoll: memberId, createdBy: uid };
-    },
-    async joinGroup(code, profile) {
-      const memberId = readerKey(profile);
-      let result = null;
-      await db.runTransaction(async (tx) => {
-        const ref = groupRef(code);
-        const snap = await tx.get(ref);
-        if (!snap.exists) throw new BackendError('GROUP_NOT_FOUND', 'No group has that code.');
-        const data = snap.data();
-        const memberRolls = Array.isArray(data.memberRolls) ? data.memberRolls : [];
-        if (memberRolls.includes(memberId)) {
-          result = { ...data, memberRolls, code };
-          return;
-        }
-        if (memberRolls.length >= EVENT.groupMax) {
-          throw new BackendError('GROUP_FULL', 'That group already has four members.');
-        }
-        const next = [...memberRolls, memberId];
-        tx.update(ref, { memberRolls: next, updatedAt: Date.now() });
-        tx.set(readerRef(memberId), { groupCode: code, updatedAt: Date.now() }, { merge: true });
-        result = { ...data, memberRolls: next, code };
-      });
-      return result;
-    },
-    async leaveGroup(code, profile) {
-      const memberId = readerKey(profile);
-      await db.runTransaction(async (tx) => {
-        const ref = groupRef(code);
-        const snap = await tx.get(ref);
-        if (snap.exists) {
-          const data = snap.data();
-          const current = Array.isArray(data.memberRolls) ? data.memberRolls : [];
-          if (current.includes(memberId)) {
-            const memberRolls = current.filter((id) => id !== memberId);
-            if (!memberRolls.length) tx.delete(ref);
-            else tx.update(ref, { memberRolls, updatedAt: Date.now() });
-          }
-        }
-        tx.set(readerRef(memberId), { groupCode: null, updatedAt: Date.now() }, { merge: true });
-      });
-    },
-    /* The group owner removes one member. The removed reader's own entry is
-       left untouched (rules only let a device write its own entry), so their
-       app clears the stale code the next time it loads the group. */
-    async removeGroupMember(code, memberId) {
-      await db.runTransaction(async (tx) => {
-        const ref = groupRef(code);
-        const snap = await tx.get(ref);
-        if (!snap.exists) throw new BackendError('GROUP_NOT_FOUND', 'That group no longer exists.');
-        const current = Array.isArray(snap.data().memberRolls) ? snap.data().memberRolls : [];
-        const next = current.filter((id) => id !== memberId);
-        if (next.length === current.length) return;
-        if (!next.length) tx.delete(ref);
-        else tx.update(ref, { memberRolls: next, updatedAt: Date.now() });
-      });
-    },
-    /* The owner clears the whole group: everyone else is removed first so the
-       one-at-a-time membership rule still holds, then the owner leaves. */
-    async dissolveGroup(code, profile) {
-      const memberId = readerKey(profile);
-      const snap = await groupRef(code).get();
-      if (snap.exists) {
-        const others = (Array.isArray(snap.data().memberRolls) ? snap.data().memberRolls : [])
-          .filter((id) => id !== memberId);
-        for (const id of others) await this.removeGroupMember(code, id);
-      }
-      await this.leaveGroup(code, profile);
-    },
     async adminUpdateReader(id, patch) {
       const clean = {
         roll: String(patch.roll || '').trim(),
@@ -575,7 +462,6 @@ function createFirestoreBackend(db, initialUid) {
         dept: String(patch.dept || ''),
         year: String(patch.year || ''),
         program: String(patch.program || ''),
-        groupCode: patch.groupCode ? String(patch.groupCode).trim().toUpperCase() : null,
         updatedAt: Date.now()
       };
       await boardRef(id).set(clean, { merge: true });
@@ -585,7 +471,7 @@ function createFirestoreBackend(db, initialUid) {
         /* Reader doc may not exist or may be legacy; board is already updated. */
       }
     },
-    async adminDeleteReader(id, groupCode) {
+    async adminDeleteReader(id) {
       // Delete private reader doc first so subscribeReaders fallback never backfills board
       try {
         await readerRef(id).delete();
@@ -601,46 +487,6 @@ function createFirestoreBackend(db, initialUid) {
           throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
         }
         throw err;
-      }
-      if (groupCode) {
-        try {
-          await this.removeGroupMember(groupCode, id);
-        } catch (err) {
-          /* Group may already be deleted */
-        }
-      }
-    },
-    async adminUpdateGroup(code, patch, removedMemberIds = []) {
-      const updateData = {
-        name: String(patch.name || '').trim(),
-        updatedAt: Date.now()
-      };
-      if (Array.isArray(patch.memberRolls)) {
-        updateData.memberRolls = patch.memberRolls;
-      }
-      await groupRef(code).update(updateData);
-      for (const memberId of removedMemberIds) {
-        try {
-          await boardRef(memberId).set({ groupCode: null, updatedAt: Date.now() }, { merge: true });
-          await readerRef(memberId).update({ groupCode: null, updatedAt: Date.now() });
-        } catch (err) {
-          /* Best-effort cleanup on removed member */
-        }
-      }
-    },
-    async adminDeleteGroup(code) {
-      const snap = await groupRef(code).get();
-      const memberRolls = snap.exists && Array.isArray(snap.data().memberRolls)
-        ? snap.data().memberRolls
-        : [];
-      await groupRef(code).delete();
-      for (const memberId of memberRolls) {
-        try {
-          await boardRef(memberId).set({ groupCode: null, updatedAt: Date.now() }, { merge: true });
-          await readerRef(memberId).update({ groupCode: null, updatedAt: Date.now() });
-        } catch (err) {
-          /* Best-effort cleanup */
-        }
       }
     },
     async signOut() {

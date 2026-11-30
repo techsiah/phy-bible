@@ -14,7 +14,6 @@ rules_version = '2';
    readers/{roll}/days/{d}   owner-only reading history (one doc per day).
    readers/{roll}/notes/{n}  owner-only notes.
    board/{roll}              public projection used by the leaderboard.
-   groups/{code}             public read, max four member rolls.
 
    The public board deliberately has no phone number, UID, notes, or reading
    history, so the sign-in pair and private entries stay private.
@@ -107,10 +106,10 @@ service cloud.firestore {
                 && request.resource.data.year == resource.data.year
               )
             ))
-          // Student patches only safe profile fields (name/gender/dept/year/groupCode)
+          // Student patches only safe profile fields (name/gender/dept/year)
           || (resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['name', 'gender', 'dept', 'year', 'program', 'groupCode', 'updatedAt']))
+              .hasOnly(['name', 'gender', 'dept', 'year', 'program', 'updatedAt']))
           // Organizer admin can patch anything
           || isAdmin()
         );
@@ -174,9 +173,6 @@ service cloud.firestore {
         && request.resource.data.year.size() <= 8
         && request.resource.data.program is string
         && request.resource.data.program.size() <= 8
-        && (request.resource.data.groupCode == null
-          || (request.resource.data.groupCode is string
-            && request.resource.data.groupCode.size() == 6))
         && request.resource.data.currentStreak is int
         && request.resource.data.currentStreak >= 0
         && request.resource.data.currentStreak <= 25
@@ -212,9 +208,6 @@ service cloud.firestore {
             && request.resource.data.year.size() <= 8
             && request.resource.data.program is string
             && request.resource.data.program.size() <= 8
-            && (request.resource.data.groupCode == null
-              || (request.resource.data.groupCode is string
-                && request.resource.data.groupCode.size() == 6))
             && request.resource.data.currentStreak is int
             && request.resource.data.currentStreak >= 0
             && request.resource.data.currentStreak <= 25
@@ -231,7 +224,7 @@ service cloud.firestore {
           // Owner patches safe profile fields
           || (isOwner(roll)
             && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['roll', 'name', 'gender', 'dept', 'year', 'program', 'groupCode', 'updatedAt'])
+              .hasOnly(['roll', 'name', 'gender', 'dept', 'year', 'program', 'updatedAt'])
             && request.resource.data.roll is string
             && request.resource.data.roll.size() >= 1
             && request.resource.data.roll.size() <= 24)
@@ -246,42 +239,6 @@ service cloud.firestore {
 
       // Only the owner or an admin may delete a board entry.
       allow delete: if isOwner(roll) || isAdmin();
-    }
-
-    /* ── Groups (max four) ──────────────────────────────────── */
-
-    match /groups/{code} {
-      allow read: if signedIn();
-
-      allow create: if signedIn()
-        && request.resource.data.code == code
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 30
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt is number
-        && request.resource.data.updatedAt is number
-        && request.resource.data.memberRolls is list
-        && request.resource.data.memberRolls.size() == 1
-        && request.resource.data.memberRolls[0] is string
-        && request.resource.data.memberRolls[0].size() >= 1
-        && request.resource.data.memberRolls[0].size() <= 160;
-
-      /* Any signed-in device may join or leave (membership update).
-         Only the creator or an admin may rename or remove other members.
-         Membership is always capped at 4. */
-      allow update: if signedIn()
-        && request.resource.data.code == resource.data.code
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
-        && request.resource.data.name.size() <= 30
-        && request.resource.data.updatedAt is number
-        && request.resource.data.memberRolls is list
-        && request.resource.data.memberRolls.size() <= 4;
-
-      // Only the group creator or an admin may dissolve a group.
-      allow delete: if signedIn()
-        && (resource.data.createdBy == request.auth.uid || isAdmin());
     }
   }
 }

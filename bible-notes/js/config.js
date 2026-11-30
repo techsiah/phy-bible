@@ -20,9 +20,6 @@ export const EVENT = {
     { days: 14, points: 50, label: 'Halfway Star', desc: 'Fourteen days of reading' },
     { days: 25, points: 100, label: 'Christmas Crown', desc: 'Every door opened' }
   ],
-  groupMax: 4,
-  groupCodeLength: 6,
-  groupCodeAlphabet: 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
   leaderboardLimit: 1000,
   boardCacheMs: 5 * 60 * 1000,
   maxNotes: 500,
@@ -59,18 +56,6 @@ export const GENDERS = [
   { value: 'other', label: 'Other' },
   { value: 'prefer-not', label: 'Prefer not to say' }
 ];
-
-/* A light first line of defence for group names. The organizer can delete a
-   group from the Firebase console if something unpleasant slips through. */
-export const PROFANITY = [
-  'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dick', 'piss', 'slut',
-  'whore', 'rape', 'sex', 'porn', 'nude', 'kill', 'hate'
-];
-
-export function isCleanName(name) {
-  const lower = String(name || '').toLowerCase();
-  return !PROFANITY.some((word) => lower.includes(word));
-}
 
 export function yearLabel(year) {
   if (year === 'PG') return 'PG';

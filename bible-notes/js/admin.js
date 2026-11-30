@@ -3,7 +3,7 @@
    Admin & Organizer Portal Controller
    ============================================================ */
 
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, isCleanName } from './config.js';
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS } from './config.js';
 import { initBackend } from './backend.js';
 
 // Firebase Google Auth is used here — no passcodes in source code.
@@ -15,10 +15,7 @@ let _firebaseAdminAuth = null; // set in initAdminFirebase()
 // Professional SVG Icon Library
 const ICONS = {
   flame: '<svg class="table-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
-  star: '<svg class="table-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
-  users: '<svg class="table-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-  alert: '<svg class="table-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
-  check: '<svg class="table-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+  star: '<svg class="table-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
 };
 
 // Global Admin State
@@ -27,7 +24,6 @@ const adminState = {
   warning: null,
   authenticated: false,
   readers: [],
-  groups: [],
   activeTab: 'overview',
   filters: {
     search: '',
@@ -37,10 +33,8 @@ const adminState = {
     sort: 'points_desc'
   },
   selectedReader: null,
-  selectedGroup: null,
   // Real-time listener cleanup functions
-  _unsubReaders: null,
-  _unsubGroups: null
+  _unsubReaders: null
 };
 
 // DOM Helper
@@ -232,7 +226,6 @@ function startRealtimeSync() {
   stopRealtimeSync();
 
   let firstReaders = true;
-  let firstGroups = true;
 
   adminState._unsubReaders = adminState.backend.subscribeReaders((readers) => {
     adminState.readers = Array.isArray(readers) ? readers : [];
@@ -240,18 +233,10 @@ function startRealtimeSync() {
     if (!firstReaders) flashLiveBadge();
     firstReaders = false;
   });
-
-  adminState._unsubGroups = adminState.backend.subscribeGroups((groups) => {
-    adminState.groups = Array.isArray(groups) ? groups : [];
-    renderAll();
-    if (!firstGroups) flashLiveBadge();
-    firstGroups = false;
-  });
 }
 
 function stopRealtimeSync() {
   if (adminState._unsubReaders) { adminState._unsubReaders(); adminState._unsubReaders = null; }
-  if (adminState._unsubGroups) { adminState._unsubGroups(); adminState._unsubGroups = null; }
 }
 
 /** Briefly pulse the live badge to signal a real-time update arrived. */
@@ -288,7 +273,6 @@ async function refreshData() {
 function renderAll() {
   renderOverview();
   renderParticipants();
-  renderGroups();
   renderConfigInfo();
   renderFirebaseUsage();
 }
@@ -314,26 +298,22 @@ function initTabs() {
 
 function renderOverview() {
   const readers = adminState.readers;
-  const groups = adminState.groups;
 
   // Key metrics
   const totalReaders = readers.length;
   const activeStreaks = readers.filter((r) => Number(r.currentStreak) > 0).length;
-  const totalGroups = groups.length;
   const totalPoints = readers.reduce((acc, r) => acc + (Number(r.points) || 0), 0);
   const maxStreak = readers.reduce((max, r) => Math.max(max, Number(r.currentStreak) || 0), 0);
   const maxPoints = readers.reduce((max, r) => Math.max(max, Number(r.points) || 0), 0);
 
   $('metricTotalReaders').textContent = totalReaders;
   $('metricActiveStreaks').textContent = activeStreaks;
-  $('metricTotalGroups').textContent = totalGroups;
   $('metricTotalPoints').textContent = totalPoints.toLocaleString();
   $('metricMaxStreak').textContent = `${maxStreak} days`;
   $('metricMaxPoints').textContent = `${maxPoints} pts`;
 
   // Update tab counts
   $('tabCountParticipants').textContent = totalReaders;
-  $('tabCountGroups').textContent = totalGroups;
 
   // Department Breakdown
   renderDepartmentBars();
@@ -422,8 +402,7 @@ function filterAndSortReaders() {
       const matchName = (r.name || '').toLowerCase().includes(q);
       const matchRoll = (r.roll || '').toLowerCase().includes(q);
       const matchDept = (r.dept || '').toLowerCase().includes(q);
-      const matchGroup = (r.groupCode || '').toLowerCase().includes(q);
-      if (!matchName && !matchRoll && !matchDept && !matchGroup) return false;
+      if (!matchName && !matchRoll && !matchDept) return false;
     }
 
     // Department filter
@@ -435,8 +414,6 @@ function filterAndSortReaders() {
     // Status filter
     if (status === 'active' && Number(r.currentStreak || 0) <= 0) return false;
     if (status === 'broken' && Number(r.currentStreak || 0) > 0) return false;
-    if (status === 'grouped' && !r.groupCode) return false;
-    if (status === 'solo' && r.groupCode) return false;
 
     return true;
   });
@@ -478,7 +455,7 @@ function renderParticipants() {
   if (!filtered.length) {
     tbody.innerHTML = `
       <tr>
-        <td colspan="9" style="text-align: center; padding: 32px; color: var(--ink-faint);">
+        <td colspan="8" style="text-align: center; padding: 32px; color: var(--ink-faint);">
           No participants match the selected filters.
         </td>
       </tr>
@@ -500,9 +477,6 @@ function renderParticipants() {
     const deptShort = displayDept.replace(/^Department of\s+/i, '');
     const yrRaw = r.year || (idParts[2] ? idParts[2].match(/^(\d+)/)?.[1] || (idParts[2].startsWith('PG') ? 'PG' : '') : '');
     const yrLabel = yrRaw === 'PG' ? 'PG' : (yrRaw ? `${yrRaw}Y` : '—');
-    const groupBadge = r.groupCode
-      ? `<span class="group-badge" title="Group: ${esc(r.groupCode)}">${ICONS.users}${esc(r.groupCode)}</span>`
-      : `<span style="color: var(--ink-faint); font-size: 0.75rem;">Companion</span>`;
 
     return `
       <tr data-roll="${displayRoll}">
@@ -524,7 +498,6 @@ function renderParticipants() {
         <td>
           <span class="points-val">${ICONS.star}${r.points || 0}</span>
         </td>
-        <td>${groupBadge}</td>
         <td>
           <div class="action-btn-row">
             <button class="action-btn" data-action="view-reader" data-id="${esc(r.id || r.roll)}">Details</button>
@@ -634,99 +607,6 @@ function initParticipantsFilters() {
   });
 }
 
-/* ── Groups Management ─────────────────────────────────────── */
-
-function renderGroups() {
-  const tbody = $('groupsTableBody');
-  if (!tbody) return;
-
-  const groups = adminState.groups;
-  $('filteredGroupsCount').textContent = `Total ${groups.length} groups created`;
-
-  if (!groups.length) {
-    tbody.innerHTML = `
-      <tr>
-        <td colspan="8" style="text-align: center; padding: 32px; color: var(--ink-faint);">
-          No groups have been created yet.
-        </td>
-      </tr>
-    `;
-    return;
-  }
-
-  // Calculate each group's average streak & points from members on the board
-  const readerMap = new Map();
-  adminState.readers.forEach((r) => {
-    if (r.id) readerMap.set(r.id, r);
-    readerMap.set(r.roll, r);
-  });
-
-  tbody.innerHTML = groups.map((g) => {
-    const rolls = Array.isArray(g.memberRolls) ? g.memberRolls : [];
-    const companionId = g.companionRoll || rolls[0];
-    const members = rolls.map((roll) => readerMap.get(roll)).filter(Boolean);
-
-    const avgStreak = members.length
-      ? (members.reduce((acc, m) => acc + (Number(m.currentStreak) || 0), 0) / members.length).toFixed(1)
-      : '0.0';
-
-    const avgPoints = members.length
-      ? Math.round(members.reduce((acc, m) => acc + (Number(m.points) || 0), 0) / members.length)
-      : 0;
-
-    const isClean = isCleanName(g.name);
-    const modBadge = isClean
-      ? `<span class="group-badge" style="background: var(--pastel-mint); color: var(--pastel-mint-ink);">${ICONS.check}Clean</span>`
-      : `<span class="group-badge" style="background: var(--pastel-peach); color: var(--pastel-peach-ink);" title="Flagged by profanity filter">${ICONS.alert}Review</span>`;
-
-    const memberRollChips = rolls
-      .map((roll) => {
-        const shortRoll = String(roll).split('|')[0];
-        const isComp = roll === companionId;
-        return `<span style="font-family: var(--font-mono); font-size: 0.74rem; background: ${isComp ? 'var(--gold-soft)' : 'var(--panel-3)'}; color: ${isComp ? 'var(--gold-deep)' : 'inherit'}; padding: 2px 6px; border-radius: 4px;" title="${isComp ? 'Companion' : 'Member'}: ${esc(roll)}">${esc(shortRoll)}${isComp ? ' ★' : ''}</span>`;
-      })
-      .join(' ');
-
-    return `
-      <tr>
-        <td>
-          <code style="font-weight: 700; color: var(--gold-deep); font-size: 0.95rem;">${esc(g.code)}</code>
-        </td>
-        <td>
-          <strong>${esc(g.name)}</strong>
-        </td>
-        <td>
-          <span>${rolls.length} / ${EVENT.groupMax}</span>
-        </td>
-        <td>
-          <div style="display: flex; flex-wrap: wrap; gap: 4px;">${memberRollChips || '—'}</div>
-        </td>
-        <td>
-          <span class="streak-val">${ICONS.flame}${avgStreak}d</span>
-        </td>
-        <td>
-          <span class="points-val">${ICONS.star}${avgPoints}</span>
-        </td>
-        <td>${modBadge}</td>
-        <td>
-          <div class="action-btn-row">
-            <button class="action-btn" data-action="edit-group" data-code="${esc(g.code)}">Edit</button>
-            <button class="action-btn danger" data-action="delete-group" data-code="${esc(g.code)}">Delete</button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join('');
-
-  tbody.querySelectorAll('button[data-action="edit-group"]').forEach((btn) => {
-    btn.addEventListener('click', () => openEditGroupModal(btn.dataset.code));
-  });
-
-  tbody.querySelectorAll('button[data-action="delete-group"]').forEach((btn) => {
-    btn.addEventListener('click', () => deleteGroup(btn.dataset.code, btn));
-  });
-}
-
 /* ── Participant Details Modal ─────────────────────────────── */
 
 function openReaderModal(id) {
@@ -739,7 +619,6 @@ function openReaderModal(id) {
   $('modalGender').textContent = genderLabel(reader.gender) || '—';
   $('modalDept').textContent = reader.dept || '—';
   $('modalYear').textContent = reader.year ? `${reader.year} Year (${reader.program || 'UG'})` : '—';
-  $('modalGroup').textContent = reader.groupCode || 'Companion';
   $('modalStreak').textContent = `${reader.currentStreak || 0} days (Record: ${reader.longestStreak || 0} days)`;
   $('modalTotalDays').textContent = `${reader.totalDays || 0} days active`;
   $('modalPoints').textContent = `${reader.points || 0} points`;
@@ -767,14 +646,6 @@ function initModals() {
     if (e.target === $('editReaderModalBackdrop')) $('editReaderModalBackdrop').hidden = true;
   });
   $('editReaderForm')?.addEventListener('submit', handleEditReaderSubmit);
-
-  // Edit Group Modal
-  $('closeEditGroupModal')?.addEventListener('click', () => { $('editGroupModalBackdrop').hidden = true; });
-  $('cancelEditGroupBtn')?.addEventListener('click', () => { $('editGroupModalBackdrop').hidden = true; });
-  $('editGroupModalBackdrop')?.addEventListener('click', (e) => {
-    if (e.target === $('editGroupModalBackdrop')) $('editGroupModalBackdrop').hidden = true;
-  });
-  $('editGroupForm')?.addEventListener('submit', handleEditGroupSubmit);
 }
 
 function populateEditReaderSelects() {
@@ -808,7 +679,6 @@ function openEditReaderModal(id) {
   $('editReaderDept').value = reader.dept || DEPARTMENTS[0];
   $('editReaderYear').value = reader.year || '1';
   $('editReaderProgram').value = reader.program || 'UG';
-  $('editReaderGroup').value = reader.groupCode || '';
   $('editReaderError').hidden = true;
   $('editReaderModalBackdrop').hidden = false;
 }
@@ -826,7 +696,6 @@ async function handleEditReaderSubmit(e) {
   const dept = $('editReaderDept').value;
   const year = $('editReaderYear').value;
   const program = $('editReaderProgram').value;
-  const groupCode = $('editReaderGroup').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const errEl = $('editReaderError');
 
   if (name.length < 2) {
@@ -839,17 +708,12 @@ async function handleEditReaderSubmit(e) {
     errEl.hidden = false;
     return;
   }
-  if (groupCode && groupCode.length !== EVENT.groupCodeLength) {
-    errEl.textContent = `Group code must be ${EVENT.groupCodeLength} characters or left blank.`;
-    errEl.hidden = false;
-    return;
-  }
 
   errEl.hidden = true;
   const btn = $('saveEditReaderBtn');
   btn.disabled = true;
   try {
-    const patch = { name, roll, gender, dept, year, program, groupCode: groupCode || null };
+    const patch = { name, roll, gender, dept, year, program };
     await adminState.backend.adminUpdateReader(id, patch);
     const local = adminState.readers.find((r) => (r.id || r.roll) === id);
     if (local) Object.assign(local, patch);
@@ -876,7 +740,7 @@ async function deleteReader(id, btn) {
 
   btn.disabled = true;
   try {
-    await adminState.backend.adminDeleteReader(id, reader.groupCode || null);
+    await adminState.backend.adminDeleteReader(id);
     adminState.readers = adminState.readers.filter((r) => (r.id || r.roll) !== id);
     renderAll();
     showToast(`Deleted participant ${label}.`);
@@ -887,120 +751,11 @@ async function deleteReader(id, btn) {
   }
 }
 
-let editGroupMembers = [];
-let editGroupOriginalMembers = [];
-
-function openEditGroupModal(code) {
-  const group = adminState.groups.find((g) => g.code === code);
-  if (!group) return;
-
-  $('editGroupCodeHidden').value = group.code;
-  $('editGroupCodeDisplay').value = group.code;
-  $('editGroupName').value = group.name || '';
-  $('editGroupError').hidden = true;
-
-  editGroupOriginalMembers = Array.isArray(group.memberRolls) ? [...group.memberRolls] : [];
-  editGroupMembers = [...editGroupOriginalMembers];
-  renderEditGroupMembers(group.companionRoll || editGroupMembers[0]);
-  $('editGroupModalBackdrop').hidden = false;
-}
-
-function renderEditGroupMembers(companionId) {
-  const list = $('editGroupMembersList');
-  if (!list) return;
-  if (!editGroupMembers.length) {
-    list.innerHTML = `<span style="font-size: 0.82rem; color: var(--ink-faint);">No members remaining.</span>`;
-    return;
-  }
-  list.innerHTML = editGroupMembers.map((m) => {
-    const shortRoll = String(m).split('|')[0];
-    const isComp = m === companionId;
-    return `
-      <div class="member-edit-row">
-        <span><code>${esc(shortRoll)}</code>${isComp ? ' <strong style="color: var(--gold-deep);">(Companion)</strong>' : ''}</span>
-        <button type="button" class="action-btn danger" data-remove-member="${esc(m)}">Remove</button>
-      </div>
-    `;
-  }).join('');
-
-  list.querySelectorAll('button[data-remove-member]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.removeMember;
-      editGroupMembers = editGroupMembers.filter((m) => m !== target);
-      renderEditGroupMembers(companionId);
-    });
-  });
-}
-
-async function handleEditGroupSubmit(e) {
-  e.preventDefault();
-  if (!adminState.backend) {
-    showToast('Connect to Firebase before editing groups.');
-    return;
-  }
-  const code = $('editGroupCodeHidden').value;
-  const name = $('editGroupName').value.trim().replace(/\s+/g, ' ');
-  const errEl = $('editGroupError');
-
-  if (name.length < 2 || name.length > 30) {
-    errEl.textContent = 'Group name must be between 2 and 30 characters.';
-    errEl.hidden = false;
-    return;
-  }
-
-  errEl.hidden = true;
-  const btn = $('saveEditGroupBtn');
-  btn.disabled = true;
-  try {
-    const removed = editGroupOriginalMembers.filter((m) => !editGroupMembers.includes(m));
-    await adminState.backend.adminUpdateGroup(code, { name, memberRolls: editGroupMembers }, removed);
-    const local = adminState.groups.find((g) => g.code === code);
-    if (local) {
-      local.name = name;
-      local.memberRolls = [...editGroupMembers];
-    }
-    $('editGroupModalBackdrop').hidden = true;
-    renderAll();
-    showToast(`Updated group ${name}.`);
-  } catch (err) {
-    errEl.textContent = err.message || 'Could not update group.';
-    errEl.hidden = false;
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function deleteGroup(code, btn) {
-  const group = adminState.groups.find((g) => g.code === code);
-  if (!group) return;
-  if (!adminState.backend) {
-    showToast('Connect to Firebase before deleting groups.');
-    return;
-  }
-  if (!window.confirm(`Delete group "${group.name}" (${code})? Members will become Companions again.`)) return;
-
-  btn.disabled = true;
-  try {
-    await adminState.backend.adminDeleteGroup(code);
-    adminState.groups = adminState.groups.filter((g) => g.code !== code);
-    renderAll();
-    showToast(`Deleted group ${group.name}.`);
-  } catch (err) {
-    showToast(err.message || 'Could not delete group.');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
 /* ── Export & Print ─────────────────────────────────────────── */
 
 function initExportHandlers() {
   $('exportParticipantsCsvBtn')?.addEventListener('click', () => {
     exportParticipantsCSV();
-  });
-
-  $('exportGroupsCsvBtn')?.addEventListener('click', () => {
-    exportGroupsCSV();
   });
 
   $('exportJsonBackupBtn')?.addEventListener('click', () => {
@@ -1039,7 +794,7 @@ function exportParticipantsCSV() {
     return;
   }
 
-  const headers = ['Roll Number', 'Name', 'Gender', 'Department', 'Year', 'Program', 'Group Code', 'Current Streak', 'Longest Streak', 'Total Days', 'Points', 'Last Updated'];
+  const headers = ['Roll Number', 'Name', 'Gender', 'Department', 'Year', 'Program', 'Current Streak', 'Longest Streak', 'Total Days', 'Points', 'Last Updated'];
   const rows = readers.map((r) => [
     r.roll,
     r.name || '',
@@ -1047,7 +802,6 @@ function exportParticipantsCSV() {
     r.dept || '',
     r.year || '',
     r.program || '',
-    r.groupCode || '',
     r.currentStreak || 0,
     r.longestStreak || 0,
     r.totalDays || 0,
@@ -1060,33 +814,11 @@ function exportParticipantsCSV() {
   showToast('Participants CSV exported!');
 }
 
-function exportGroupsCSV() {
-  const groups = adminState.groups;
-  if (!groups.length) {
-    showToast('No groups to export.');
-    return;
-  }
-
-  const headers = ['Group Code', 'Group Name', 'Members Count', 'Member Rolls', 'Created Date'];
-  const rows = groups.map((g) => [
-    g.code,
-    g.name,
-    Array.isArray(g.memberRolls) ? g.memberRolls.length : 0,
-    Array.isArray(g.memberRolls) ? g.memberRolls.join('; ') : '',
-    g.createdAt ? new Date(g.createdAt).toISOString() : ''
-  ]);
-
-  const csv = [headers.map(escapeCSV).join(','), ...rows.map((row) => row.map(escapeCSV).join(','))].join('\r\n');
-  downloadFile(csv, `advent-2026-groups-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
-  showToast('Groups CSV exported!');
-}
-
 function exportFullJSON() {
   const backup = {
     event: EVENT,
     exportedAt: new Date().toISOString(),
-    participants: adminState.readers,
-    groups: adminState.groups
+    participants: adminState.readers
   };
   const json = JSON.stringify(backup, null, 2);
   downloadFile(json, `advent-2026-full-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
@@ -1099,7 +831,6 @@ function renderConfigInfo() {
   $('cfgOrg').textContent = `${EVENT.org} · ${EVENT.college}`;
   $('cfgDates').textContent = `${EVENT.start} to ${EVENT.end} (${EVENT.timezone})`;
   $('cfgPointsRules').textContent = `Plan: +${EVENT.points.plan} pts, Extras: +${EVENT.points.extra} pts (max ${EVENT.points.maxExtras}/day), Daily Cap: ${EVENT.points.dailyCap} pts`;
-  $('cfgGroupMax').textContent = `Max ${EVENT.groupMax} members per group`;
 }
 
 /* ── Firebase Usage & Quota ─────────────────────────────────── */
@@ -1124,34 +855,31 @@ function renderFirebaseUsage() {
   if ($('fbProjectSub')) $('fbProjectSub').textContent = `Project: ${projectId}`;
 
   const readers = adminState.readers || [];
-  const groups = adminState.groups || [];
   const readerCount = readers.length;
-  const groupCount = groups.length;
   const dayDocCount = readers.reduce((sum, r) => sum + (Number(r.totalDays) || 0), 0);
   const configCount = 1; // config/earlyAccess
-  const totalDocs = readerCount * 2 + dayDocCount + groupCount + configCount;
+  const totalDocs = readerCount * 2 + dayDocCount + configCount;
 
   // Conservative average Firestore document sizes (including field names & metadata overhead)
   const boardBytes = readerCount * 420;
   const readerBytes = readerCount * 520;
   const dayBytes = dayDocCount * 220;
-  const groupBytes = groupCount * 320;
   const configBytes = configCount * 140;
-  const totalBytes = boardBytes + readerBytes + dayBytes + groupBytes + configBytes;
+  const totalBytes = boardBytes + readerBytes + dayBytes + configBytes;
 
   // Conservative daily read/write estimates:
-  // Each active reader opens app ~2x/day (hydrating self + board + group) + live listener updates
+  // Each active reader opens app ~2x/day (hydrating self + board) + live listener updates
   const activeCount = Math.max(readerCount, 1);
   const estReadsPerDay = readerCount === 0
     ? 0
-    : activeCount * (readerCount + groupCount + 6);
+    : activeCount * (readerCount + 6);
   const estWritesPerDay = readerCount === 0
     ? 0
     : activeCount * 3; // daily day doc + reader + board sync
 
   if ($('fbTotalDocs')) $('fbTotalDocs').textContent = totalDocs.toLocaleString();
   if ($('fbDocsSub')) {
-    $('fbDocsSub').textContent = `${readerCount} profiles · ${groupCount} groups · ${dayDocCount} check-ins`;
+    $('fbDocsSub').textContent = `${readerCount} profiles · ${dayDocCount} check-ins`;
   }
   if ($('fbStorageUsed')) $('fbStorageUsed').textContent = formatBytes(totalBytes);
   if ($('fbEstReads')) $('fbEstReads').textContent = estReadsPerDay.toLocaleString();
@@ -1214,7 +942,6 @@ function renderFirebaseUsage() {
       { path: 'board/{key}', purpose: 'Public leaderboard projections', docs: readerCount, bytes: boardBytes, rule: 'Signed-in read · Owner write' },
       { path: 'readers/{key}', purpose: 'Private student profiles & phones', docs: readerCount, bytes: readerBytes, rule: 'Owner-only read/write' },
       { path: 'readers/{key}/days/{day}', purpose: 'Daily reading & points check-ins', docs: dayDocCount, bytes: dayBytes, rule: 'Owner-only read/write' },
-      { path: 'groups/{code}', purpose: 'Reading teams (max 4 members)', docs: groupCount, bytes: groupBytes, rule: 'Signed-in read/write' },
       { path: 'config/earlyAccess', purpose: 'Global early access toggle', docs: configCount, bytes: configBytes, rule: 'Public read' }
     ];
     tbody.innerHTML = collections.map((c) => `

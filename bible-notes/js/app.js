@@ -1,11 +1,11 @@
 /* Christmas 2026 — Jesus Youth · Pazhassi Raja College
-   Local-first reading, streaks, notes, groups, and a shared leaderboard. */
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, COUNTER_ACTIVITIES, isCleanName, yearLabel, readerKey } from './config.js';
+   Local-first reading, streaks, notes, and a shared leaderboard. */
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, COUNTER_ACTIVITIES, yearLabel, readerKey } from './config.js';
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
 import { PLAN_ML } from './plan-ml.js';
 import {
   BOOKS, chaptersFor, formatBookName, parseReference, assembleReference, formatReference,
-  parseTags, normalizeRoll, isValidRoll, normalizeGroupCode
+  parseTags, normalizeRoll, isValidRoll
 } from './refs.js';
 import {
   dayKey, daysBetween, dateForDay, eventPhase, todayIndex, dayPoints, computeStats,
@@ -68,7 +68,6 @@ const dom = {
   boardTabs: $('boardTabs'),
   refreshBoard: $('refreshBoard'),
   exportBoard: $('exportBoard'),
-  myGroup: $('myGroup'),
   boardList: $('boardList'),
   boardFoot: $('boardFoot'),
   noteSearch: $('noteSearch'),
@@ -94,7 +93,7 @@ const dom = {
   openReadingBtn: $('openReadingBtn'),
   quickReflectBtn: $('quickReflectBtn'),
   quickStreakBtn: $('quickStreakBtn'),
-  quickTogetherBtn: $('quickTogetherBtn'),
+  quickBoardBtn: $('quickBoardBtn'),
   centerActionBtn: $('centerActionBtn'),
   onboarding: $('onboarding'),
   registerBtn: $('registerBtn'),
@@ -147,11 +146,6 @@ const dom = {
   extraVerse: $('extraVerse'),
   extraPreview: $('extraPreview'),
   extraCancel: $('extraCancel'),
-  groupDialog: $('groupDialog'),
-  groupForm: $('groupForm'),
-  groupName: $('groupName'),
-  groupError: $('groupError'),
-  groupCancel: $('groupCancel'),
   recoveryDialog: $('recoveryDialog'),
   recoveryTitle: $('recoveryTitle'),
   recoveryText: $('recoveryText'),
@@ -190,7 +184,6 @@ const state = {
   board: 'streaks',
   earlyAccess: false,
   cache: null,
-  group: null,
   noteQuery: '',
   editingNoteId: null,
   entered: false,
@@ -560,7 +553,6 @@ function init() {
 
 let unsubSelf = null;
 let unsubBoardReaders = null;
-let unsubBoardGroups = null;
 
 function stopSelfRealtime() {
   if (unsubSelf) {
@@ -574,17 +566,12 @@ function stopBoardRealtime() {
     unsubBoardReaders();
     unsubBoardReaders = null;
   }
-  if (unsubBoardGroups) {
-    unsubBoardGroups();
-    unsubBoardGroups = null;
-  }
 }
 
 async function revokeDeletedAccount() {
   stopSelfRealtime();
   state.profile = null;
   state.reader = null;
-  state.group = null;
   state.earlyAccess = false;
   state.reads = {};
   state.notes = [];
@@ -592,7 +579,7 @@ async function revokeDeletedAccount() {
   store.clearData();
   await safe(() => state.backend && state.backend.signOut());
   recompute();
-  [dom.settingsDialog, dom.groupDialog, dom.noteDialog, dom.recoveryDialog, dom.dayCompleteDialog, dom.onboarding].forEach((dlg) => {
+  [dom.settingsDialog, dom.noteDialog, dom.recoveryDialog, dom.dayCompleteDialog, dom.onboarding].forEach((dlg) => {
     if (dlg && dlg.open) closeDialog(dlg);
   });
   renderCover();
@@ -608,8 +595,6 @@ function startSelfRealtime() {
     onBoard(board) {
       if (!state.profile) return;
       const nextEarly = Boolean(board.earlyAccess);
-      const nextGroupCode = board.groupCode || null;
-      const prevGroupCode = state.profile.groupCode || null;
       let changed = nextEarly !== state.earlyAccess;
       state.earlyAccess = nextEarly;
 
@@ -619,15 +604,6 @@ function startSelfRealtime() {
           changed = true;
         }
       });
-      if (nextGroupCode !== prevGroupCode) {
-        state.profile.groupCode = nextGroupCode;
-        if (!nextGroupCode) {
-          state.group = null;
-        } else if (state.cache?.groups) {
-          state.group = state.cache.groups.find((g) => g.code === nextGroupCode) || null;
-        }
-        changed = true;
-      }
       if (changed) {
         persist();
         renderAll();
@@ -638,7 +614,7 @@ function startSelfRealtime() {
       if (!state.profile) return;
       state.reader = reader;
       let changed = false;
-      ['name', 'gender', 'dept', 'year', 'program', 'groupCode'].forEach((field) => {
+      ['name', 'gender', 'dept', 'year', 'program'].forEach((field) => {
         if (reader[field] !== undefined && reader[field] !== state.profile[field]) {
           state.profile[field] = reader[field];
           changed = true;
@@ -660,23 +636,14 @@ function startBoardRealtime() {
   stopBoardRealtime();
   if (!state.backend || typeof state.backend.subscribeReaders !== 'function') return;
   let liveReaders = state.cache?.readers || [];
-  let liveGroups = state.cache?.groups || [];
   const commit = () => {
-    state.cache = { at: Date.now(), readers: liveReaders, groups: liveGroups };
+    state.cache = { at: Date.now(), readers: liveReaders };
     store.saveCache(state.cache);
-    if (state.profile?.groupCode) {
-      state.group = liveGroups.find((g) => g.code === state.profile.groupCode) || null;
-    }
-    renderMyGroup();
     renderProfile();
     renderBoard();
   };
   unsubBoardReaders = state.backend.subscribeReaders((readers) => {
     liveReaders = readers;
-    commit();
-  });
-  unsubBoardGroups = state.backend.subscribeGroups((groups) => {
-    liveGroups = groups;
     commit();
   });
 }
@@ -756,9 +723,6 @@ async function hydrate(options = {}) {
   state.notes = mergeNotes(state.notes, remoteNotes || []);
   if (reader) state.profile = { ...state.profile, ...reader };
   state.reader = reader || null;
-  if (state.profile.groupCode) {
-    state.group = await safe(() => state.backend.findGroup(state.profile.groupCode), null);
-  }
   state.milestones = uniqueNumbers([
     ...state.milestones,
     ...((reader && Array.isArray(reader.milestones)) ? reader.milestones : [])
@@ -863,7 +827,6 @@ async function syncReader() {
     dept: state.profile.dept,
     year: state.profile.year,
     program: state.profile.program,
-    groupCode: state.profile.groupCode || null,
     createdAt: state.profile.createdAt || Date.now(),
     currentStreak: state.stats.currentStreak,
     longestStreak: state.stats.longestStreak,
@@ -893,7 +856,7 @@ function updateSyncNotes() {
   const connected = Boolean(state.backend);
   if (dom.syncNote) {
     dom.syncNote.textContent = connected
-      ? 'Your notes and reading history sync privately. Only your name, roll, gender, department, year, program, group, streak and points are public.'
+      ? 'Your notes and reading history sync privately. Only your name, roll, gender, department, year, program, streak and points are public.'
       : (state.warning || 'Cannot reach the reading server. Check your connection and try again.');
   }
   if (dom.syncNote2) {
@@ -998,7 +961,7 @@ function renderCover() {
     const year = profile?.year ? yearLabel(profile.year) : '';
     dom.coverIdentitySub.textContent = profile
       ? [`Roll ${profile.roll}`, year].filter(Boolean).join(' · ')
-      : 'Save streaks & join your college group';
+      : 'Save streaks & join the college leaderboard';
   }
   if (dom.coverRegBtn) {
     dom.coverRegBtn.classList.toggle('is-profile', Boolean(profile));
@@ -1534,118 +1497,6 @@ function renderNotes() {
   }
 }
 
-function renderMyGroup() {
-  if (!dom.myGroup) return;
-  clear(dom.myGroup);
-  if (!state.profile) {
-    const card = el('div', 'group-card');
-    card.append(
-      el('p', 'kicker', 'Jesus Youth Groups'),
-      el('h3', '', 'Reading together with your friends?'),
-      el('p', 'muted', 'Register your roll number to form a group of 4, or join with a code.')
-    );
-    const regBtn = document.createElement('button');
-    regBtn.type = 'button';
-    regBtn.className = 'btn btn-primary small';
-    regBtn.style.marginTop = '10px';
-    regBtn.textContent = 'Register to join a group';
-    regBtn.onclick = showOnboarding;
-    card.append(regBtn);
-    dom.myGroup.append(card);
-    return;
-  }
-
-  if (state.group) {
-    const card = el('div', 'group-card');
-    const owner = isGroupOwner();
-    const head = el('div', 'group-head');
-    head.append(el('p', 'kicker', 'Your group'), el('h3', '', state.group.name));
-    const code = el('button', 'group-code', state.group.code);
-    code.type = 'button';
-    code.dataset.act = 'copy-code';
-    code.title = 'Copy join code';
-    head.append(code);
-    card.append(head);
-
-    const members = Array.isArray(state.group.memberRolls) ? state.group.memberRolls : [];
-    const myKey = readerKey(state.profile);
-    const companionId = state.group.companionRoll || members[0];
-    card.append(el('p', 'group-count', `${members.length} of ${EVENT.groupMax} members · ${owner ? 'You are the Companion' : 'The Companion manages the group'}`));
-    if (members.length) {
-      const list = el('ul', 'group-members');
-      members.forEach((m) => {
-        const isMe = m === myKey || m === state.profile.roll;
-        const isCompanion = m === companionId;
-        const label = m.includes('|') ? m.split('|').slice(0, 2).join(' · ') : m;
-        const tags = [isMe ? 'you' : '', isCompanion ? 'Companion' : ''].filter(Boolean).join(' · ');
-        const item = el('li', isMe ? 'is-me' : '');
-        item.append(el('span', 'member-name', tags ? `${label} (${tags})` : label));
-        if (owner && !isMe) {
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.className = 'member-remove';
-          remove.dataset.act = 'remove-member';
-          remove.dataset.member = m;
-          remove.setAttribute('aria-label', `Remove roll ${memberShortLabel(m)}`);
-          remove.title = `Remove roll ${memberShortLabel(m)}`;
-          remove.textContent = '×';
-          item.append(remove);
-        }
-        list.append(item);
-      });
-      card.append(list);
-    }
-
-    const leave = document.createElement('button');
-    leave.type = 'button';
-    leave.className = 'link-btn danger';
-    leave.dataset.act = 'leave-group';
-    leave.textContent = 'Leave group';
-    card.append(leave);
-    dom.myGroup.append(card);
-    return;
-  }
-
-  const card = el('div', 'group-card');
-  const soloHead = el('div', 'group-head');
-  soloHead.append(
-    el('p', 'kicker', 'Your group'),
-    el('span', 'group-status-pill', 'Solo')
-  );
-  card.append(
-    soloHead,
-    el('p', 'group-desc', 'Read with friends in groups of up to 4. Create a group or join with an invite code.')
-  );
-  const create = document.createElement('button');
-  create.type = 'button';
-  create.className = 'btn btn-ghost group-create-btn';
-  create.dataset.act = 'create-group';
-  create.textContent = 'Create a group';
-  card.append(create);
-
-  const divider = el('div', 'group-divider');
-  divider.append(el('span', '', 'or join with a code'));
-  card.append(divider);
-
-  const form = document.createElement('form');
-  form.className = 'join-form';
-  form.dataset.act = 'join-form';
-  const input = document.createElement('input');
-  input.id = 'joinCode';
-  input.name = 'joinCode';
-  input.maxLength = EVENT.groupCodeLength;
-  input.placeholder = 'Enter 6-letter code';
-  input.autocomplete = 'off';
-  input.setAttribute('aria-label', 'Group join code');
-  const join = document.createElement('button');
-  join.type = 'submit';
-  join.className = 'btn btn-primary';
-  join.textContent = 'Join';
-  form.append(input, join);
-  card.append(form);
-  dom.myGroup.append(card);
-}
-
 function renderBoard() {
   if (!dom.boardList) return;
   const cache = state.cache;
@@ -1660,116 +1511,61 @@ function renderBoard() {
   }
 
   const readers = Array.isArray(cache.readers) ? cache.readers : [];
-  const groups = Array.isArray(cache.groups) ? cache.groups : [];
 
-  if (state.board === 'groups') {
-    const byRoll = new Map();
-    readers.forEach((reader) => {
-      if (reader.id) byRoll.set(reader.id, reader);
-      byRoll.set(readerKey(reader), reader);
-      if (!byRoll.has(reader.roll)) byRoll.set(reader.roll, reader);
-    });
-    const rows = groups.map((group) => {
-      const memberRolls = Array.isArray(group.memberRolls) ? group.memberRolls : [];
-      const members = memberRolls.map((roll) => byRoll.get(roll)).filter(Boolean);
-      const avgStreak = members.length
-        ? members.reduce((sum, reader) => sum + (Number(reader.currentStreak) || 0), 0) / members.length
-        : 0;
-      const avgPoints = members.length
-        ? members.reduce((sum, reader) => sum + (Number(reader.points) || 0), 0) / members.length
-        : 0;
-      return { group, members, memberRolls, avgStreak, avgPoints };
-    }).filter((row) => row.memberRolls.length > 0);
-
-    rows.sort((a, b) =>
-      (b.avgStreak - a.avgStreak) ||
-      (b.avgPoints - a.avgPoints) ||
-      String(a.group.name).localeCompare(String(b.group.name))
-    );
-
-    if (!rows.length) {
-      dom.boardList.replaceChildren(el('li', 'board-empty', 'No groups yet. Start one from the card above.'));
-    } else {
-      const fragment = document.createDocumentFragment();
-      rows.slice(0, 100).forEach((row, index) => {
-        const item = el('li', 'board-row');
-        if (row.group.code === state.profile?.groupCode) item.classList.add('is-me');
-        item.append(
-          el('span', 'board-rank', String(index + 1)),
-          (() => {
-            const main = el('span', 'board-main');
-            main.append(
-              el('span', 'board-name', row.group.name),
-              el('span', 'board-sub', `${row.memberRolls.length}/${EVENT.groupMax} members · avg ${row.avgPoints.toFixed(0)} pts`)
-            );
-            return main;
-          })(),
-          (() => {
-            const value = el('span', 'board-value');
-            value.append(el('strong', '', row.avgStreak.toFixed(1)), el('small', '', 'avg streak'));
-            return value;
-          })()
-        );
-        fragment.append(item);
-      });
-      dom.boardList.replaceChildren(fragment);
+  const sorted = [...readers].sort((x, y) => {
+    if (state.board === 'points') {
+      return (Number(y.points) || 0) - (Number(x.points) || 0) ||
+        (Number(y.currentStreak) || 0) - (Number(x.currentStreak) || 0) ||
+        String(x.roll).localeCompare(String(y.roll));
     }
+    return (Number(y.currentStreak) || 0) - (Number(x.currentStreak) || 0) ||
+      (Number(y.points) || 0) - (Number(x.points) || 0) ||
+      (Number(y.totalDays) || 0) - (Number(x.totalDays) || 0) ||
+      String(x.roll).localeCompare(String(y.roll));
+  });
+
+  if (!sorted.length) {
+    dom.boardList.replaceChildren(el('li', 'board-empty', 'No readers yet. Be the first.'));
   } else {
-    const sorted = [...readers].sort((a, b) => {
+    const fragment = document.createDocumentFragment();
+    const myId = state.profile ? readerKey(state.profile) : null;
+    sorted.slice(0, 100).forEach((reader, index) => {
+      const item = el('li', 'board-row');
+      const rId = reader.id || readerKey(reader);
+      if (myId && rId === myId) item.classList.add('is-me');
+      const rank = el('span', 'board-rank', String(index + 1));
+      if (index === 0) rank.classList.add('rank-1');
+      else if (index === 1) rank.classList.add('rank-2');
+      else if (index === 2) rank.classList.add('rank-3');
+
+      const value = el('span', 'board-value');
       if (state.board === 'points') {
-        return (Number(b.points) || 0) - (Number(a.points) || 0) ||
-          (Number(b.currentStreak) || 0) - (Number(a.currentStreak) || 0) ||
-          String(a.roll).localeCompare(String(b.roll));
+        value.append(el('strong', '', String(Number(reader.points) || 0)), el('small', '', 'points'));
+      } else {
+        value.append(el('strong', '', String(Number(reader.currentStreak) || 0)), el('small', '', 'day streak'));
       }
-      return (Number(b.currentStreak) || 0) - (Number(a.currentStreak) || 0) ||
-        (Number(b.points) || 0) - (Number(a.points) || 0) ||
-        (Number(b.totalDays) || 0) - (Number(a.totalDays) || 0) ||
-        String(a.roll).localeCompare(String(b.roll));
+      const shortDept = String(reader.dept || '').replace(/^Department of\s+/i, '');
+      const yr = yearLabel(reader.year);
+      const level = [yr, reader.program].filter(Boolean).join(' ');
+      const meta = [shortDept, level].filter(Boolean).join(' · ');
+      const statText = state.board === 'points'
+        ? `${Number(reader.totalDays) || 0}d · Best ${Number(reader.longestStreak) || 0}`
+        : `Best ${Number(reader.longestStreak) || 0} · ${Number(reader.points) || 0} pts`;
+      const subText = [meta, statText].filter(Boolean).join(' · ');
+      const titleName = String(reader.name || '').trim() || `Roll ${reader.roll || ''}`.trim();
+      const titleText = reader.roll && String(reader.name || '').trim()
+        ? `${titleName} · #${reader.roll}`
+        : titleName;
+
+      const main = el('span', 'board-main');
+      main.append(
+        el('span', 'board-name', titleText),
+        el('span', 'board-sub', subText)
+      );
+      item.append(rank, main, value);
+      fragment.append(item);
     });
-
-    if (!sorted.length) {
-      dom.boardList.replaceChildren(el('li', 'board-empty', 'No readers yet. Be the first.'));
-    } else {
-      const fragment = document.createDocumentFragment();
-      const myId = state.profile ? readerKey(state.profile) : null;
-      sorted.slice(0, 100).forEach((reader, index) => {
-        const item = el('li', 'board-row');
-        const rId = reader.id || readerKey(reader);
-        if (myId && rId === myId) item.classList.add('is-me');
-        const rank = el('span', 'board-rank', String(index + 1));
-        if (index === 0) rank.classList.add('rank-1');
-        else if (index === 1) rank.classList.add('rank-2');
-        else if (index === 2) rank.classList.add('rank-3');
-
-        const value = el('span', 'board-value');
-        if (state.board === 'points') {
-          value.append(el('strong', '', String(Number(reader.points) || 0)), el('small', '', 'points'));
-        } else {
-          value.append(el('strong', '', String(Number(reader.currentStreak) || 0)), el('small', '', 'day streak'));
-        }
-        const shortDept = String(reader.dept || '').replace(/^Department of\s+/i, '');
-        const yr = yearLabel(reader.year);
-        const level = [yr, reader.program].filter(Boolean).join(' ');
-        const meta = [shortDept, level].filter(Boolean).join(' · ');
-        const statText = state.board === 'points'
-          ? `${Number(reader.totalDays) || 0}d · Best ${Number(reader.longestStreak) || 0}`
-          : `Best ${Number(reader.longestStreak) || 0} · ${Number(reader.points) || 0} pts`;
-        const subText = [meta, statText].filter(Boolean).join(' · ');
-        const titleName = String(reader.name || '').trim() || `Roll ${reader.roll || ''}`.trim();
-        const titleText = reader.roll && String(reader.name || '').trim()
-          ? `${titleName} · #${reader.roll}`
-          : titleName;
-
-        const main = el('span', 'board-main');
-        main.append(
-          el('span', 'board-name', titleText),
-          el('span', 'board-sub', subText)
-        );
-        item.append(rank, main, value);
-        fragment.append(item);
-      });
-      dom.boardList.replaceChildren(fragment);
-    }
+    dom.boardList.replaceChildren(fragment);
   }
 
   if (dom.boardFoot) {
@@ -1817,8 +1613,7 @@ function renderProfile() {
   const rows = [
     ['Phone', state.profile.phone || '—'],
     ['Year', yearProgram || '—'],
-    ['Gender', genderLabel(state.profile.gender) || '—'],
-    ['Group', state.group ? `${state.group.name} (${state.group.code})` : 'Solo']
+    ['Gender', genderLabel(state.profile.gender) || '—']
   ];
   const details = el('div', 'profile-details');
   rows.forEach(([label, value]) => {
@@ -1837,7 +1632,6 @@ function renderAll() {
   renderJourney();
   renderNotes();
   renderProfile();
-  renderMyGroup();
   renderBoard();
   updateSyncNotes();
   const isGuest = !state.profile;
@@ -2120,29 +1914,12 @@ async function submitOnboarding(event) {
   } catch (err) {
     if (err.code === 'PHONE_MISMATCH') {
       dom.obError.textContent = `Roll ${dom.obRoll?.value || ''} in that department and year is already registered with a different phone number. Use the original phone number or “Restore my entry”.`;
-    } else if (err.code === 'GROUP_FULL') {
-      dom.obError.textContent = 'That group already has four members.';
-    } else if (err.code === 'GROUP_NOT_FOUND') {
-      dom.obError.textContent = 'No group has that code.';
     } else {
       dom.obError.textContent = err.message || 'Could not register. Check your connection and try again.';
     }
   } finally {
     setBusy(submit, false);
   }
-}
-
-async function generateGroupCode() {
-  const alphabet = EVENT.groupCodeAlphabet;
-  for (let attempt = 0; attempt < 12; attempt += 1) {
-    let code = '';
-    for (let i = 0; i < EVENT.groupCodeLength; i += 1) {
-      code += alphabet[Math.floor(Math.random() * alphabet.length)];
-    }
-    const existing = await safe(() => state.backend.findGroup(code), null);
-    if (!existing) return code;
-  }
-  throw new Error('Could not generate a group code. Try again.');
 }
 
 /* ── Reading actions ───────────────────────────────────────── */
@@ -2395,215 +2172,6 @@ async function togglePin(id) {
   showToast(note.pinned ? 'Pinned to the top.' : 'Unpinned.');
 }
 
-/* ── Groups ────────────────────────────────────────────────── */
-
-/* Only a registered reader may create a group, and only while reading solo.
-   Everyone who creates one can manage it from the Together section. */
-function setGroupError(message) {
-  if (dom.groupError) dom.groupError.textContent = message;
-}
-
-async function waitForBackend() {
-  if (state.backend) return true;
-  if (state.backendReady) {
-    try { await state.backendReady; } catch (err) { /* bootBackend reports it */ }
-  }
-  return Boolean(state.backend);
-}
-
-function memberShortLabel(memberId) {
-  return String(memberId || '').split('|')[0] || 'this member';
-}
-
-function isGroupOwner() {
-  if (!state.group || !state.profile) return false;
-  const members = Array.isArray(state.group.memberRolls) ? state.group.memberRolls : [];
-  const myKey = readerKey(state.profile);
-  return state.group.createdBy === state.profile.uid
-    || state.group.companionRoll === myKey
-    || (members[0] && members[0] === myKey);
-}
-
-function openGroupDialog() {
-  if (!state.profile) {
-    showToast('Register your roll number first. Groups are for registered readers.');
-    showOnboarding();
-    return;
-  }
-  if (state.group || state.profile.groupCode) {
-    showToast('You are already in a group. Manage it from the Together section.');
-    return;
-  }
-  if (dom.groupForm) dom.groupForm.reset();
-  setGroupError('');
-  openDialog(dom.groupDialog);
-  window.setTimeout(() => dom.groupName?.focus(), 100);
-}
-
-async function submitGroup(event) {
-  event.preventDefault();
-  setGroupError('');
-  if (!state.profile) {
-    setGroupError('Register your roll number first. Groups are for registered readers.');
-    return;
-  }
-  if (state.group || state.profile.groupCode) {
-    setGroupError('You are already in a group. Leave it before creating another one.');
-    return;
-  }
-  if (!state.profile.program) {
-    setGroupError('Your registration is missing the program. Restore your entry first.');
-    return;
-  }
-  const name = dom.groupName.value.trim().replace(/\s+/g, ' ').slice(0, 30);
-  if (name.length < 2) {
-    setGroupError('Give your group a name (at least 2 characters).');
-    dom.groupName.focus();
-    return;
-  }
-  if (!isCleanName(name)) {
-    setGroupError('Please choose a different group name.');
-    dom.groupName.focus();
-    return;
-  }
-  const submit = dom.groupForm.querySelector('button[type="submit"]');
-  setBusy(submit, true, 'Creating…');
-  try {
-    if (!(await waitForBackend())) {
-      throw new Error('Cannot reach the reading server. Check your connection and try again.');
-    }
-    const code = await withTimeout(
-      generateGroupCode(),
-      12000,
-      'Could not reserve a group code. Check your connection and try again.'
-    );
-    const group = await withTimeout(
-      state.backend.createGroup(name, code, state.profile),
-      20000,
-      'Creating the group is taking too long. Check your internet connection and try again.'
-    );
-    state.profile.groupCode = group.code;
-    store.saveProfile(state.profile);
-    state.group = group;
-    closeDialog(dom.groupDialog);
-    renderMyGroup();
-    renderProfile();
-    loadBoard(true);
-    showToast(`Group created. Share code ${group.code}.`);
-    safe(() => syncReader());
-  } catch (err) {
-    setGroupError(err.message || 'Could not create the group. Check your connection and try again.');
-  } finally {
-    setBusy(submit, false);
-  }
-}
-
-async function joinGroup(code) {
-  if (!state.profile) {
-    showToast('Register your roll number first to join a group.');
-    showOnboarding();
-    return;
-  }
-  if (state.group || state.profile.groupCode) {
-    showToast('Leave your current group before joining another one.');
-    return;
-  }
-  const normalized = normalizeGroupCode(code);
-  if (normalized.length !== EVENT.groupCodeLength) {
-    showToast(`Enter the ${EVENT.groupCodeLength}-character group code.`);
-    return;
-  }
-  try {
-    if (!(await waitForBackend())) throw new Error('Cannot reach the reading server. Check your connection.');
-    const group = await withTimeout(
-      state.backend.joinGroup(normalized, state.profile),
-      20000,
-      'Joining is taking too long. Check your internet connection and try again.'
-    );
-    state.profile.groupCode = normalized;
-    store.saveProfile(state.profile);
-    state.group = group;
-    renderMyGroup();
-    renderProfile();
-    loadBoard(true);
-    showToast(`Joined ${group.name}.`);
-    safe(() => syncReader());
-  } catch (err) {
-    showToast(err.message || 'Could not join the group.');
-  }
-}
-
-async function leaveGroup() {
-  if (!state.profile || !state.profile.groupCode) return;
-  if (!window.confirm('Leave this group? You can join another one later.')) return;
-  const code = state.profile.groupCode;
-  try {
-    if (!(await waitForBackend())) throw new Error('Cannot reach the reading server. Check your connection.');
-    await withTimeout(
-      state.backend.leaveGroup(code, state.profile),
-      15000,
-      'Leaving is taking too long. Check your internet connection and try again.'
-    );
-    state.profile.groupCode = null;
-    store.saveProfile(state.profile);
-    state.group = null;
-    renderMyGroup();
-    renderProfile();
-    loadBoard(true);
-    showToast('You are reading solo again.');
-    safe(() => syncReader());
-  } catch (err) {
-    showToast(err.message || 'Could not leave the group.');
-  }
-}
-
-async function removeGroupMember(memberId) {
-  if (!state.group || !isGroupOwner()) return;
-  const label = memberShortLabel(memberId);
-  if (!window.confirm(`Remove roll ${label} from ${state.group.name}?`)) return;
-  try {
-    if (!(await waitForBackend())) throw new Error('Cannot reach the reading server. Check your connection.');
-    await withTimeout(
-      state.backend.removeGroupMember(state.group.code, memberId),
-      15000,
-      'Removing the member is taking too long. Check your internet connection and try again.'
-    );
-    state.group = {
-      ...state.group,
-      memberRolls: (state.group.memberRolls || []).filter((id) => id !== memberId)
-    };
-    renderMyGroup();
-    loadBoard(true);
-    showToast(`Roll ${label} was removed from the group.`);
-  } catch (err) {
-    showToast(err.message || 'Could not remove that member.');
-  }
-}
-
-async function deleteGroup() {
-  if (!state.group || !isGroupOwner()) return;
-  const name = state.group.name;
-  if (!window.confirm(`Delete ${name}? Every member will be removed and the join code will stop working.`)) return;
-  try {
-    if (!(await waitForBackend())) throw new Error('Cannot reach the reading server. Check your connection.');
-    await withTimeout(
-      state.backend.dissolveGroup(state.group.code, state.profile),
-      30000,
-      'Deleting the group is taking too long. Check your internet connection and try again.'
-    );
-    state.profile.groupCode = null;
-    store.saveProfile(state.profile);
-    state.group = null;
-    renderMyGroup();
-    renderProfile();
-    loadBoard(true);
-    showToast(`${name} was deleted.`);
-    safe(() => syncReader());
-  } catch (err) {
-    showToast(err.message || 'Could not delete the group.');
-  }
-}
-
 /* ── Leaderboard ───────────────────────────────────────────── */
 
 async function loadBoard(force) {
@@ -2617,11 +2185,8 @@ async function loadBoard(force) {
   state.loadingBoard = true;
   renderBoard();
   try {
-    const [readers, groups] = await Promise.all([
-      state.backend.listReaders(),
-      state.backend.listGroups()
-    ]);
-    state.cache = { at: Date.now(), readers, groups };
+    const readers = await state.backend.listReaders();
+    state.cache = { at: Date.now(), readers };
     store.saveCache(state.cache);
   } catch (err) {
     console.warn(err);
@@ -2637,7 +2202,7 @@ function exportBoardCsv() {
     showToast('Load the board first.');
     return;
   }
-  const rows = [['rank', 'roll', 'department', 'year', 'program', 'group', 'current_streak', 'longest_streak', 'days_read', 'points']];
+  const rows = [['rank', 'roll', 'department', 'year', 'program', 'current_streak', 'longest_streak', 'days_read', 'points']];
   const readers = [...state.cache.readers].sort((a, b) =>
     (Number(b.currentStreak) || 0) - (Number(a.currentStreak) || 0) ||
     (Number(b.points) || 0) - (Number(a.points) || 0)
@@ -2649,7 +2214,6 @@ function exportBoardCsv() {
       reader.dept,
       reader.year,
       reader.program,
-      reader.groupCode || '',
       reader.currentStreak || 0,
       reader.longestStreak || 0,
       reader.totalDays || 0,
@@ -2846,8 +2410,8 @@ function bindEvents() {
   if (dom.quickStreakBtn) {
     dom.quickStreakBtn.addEventListener('click', () => switchView('journey'));
   }
-  if (dom.quickTogetherBtn) {
-    dom.quickTogetherBtn.addEventListener('click', () => switchView('together'));
+  if (dom.quickBoardBtn) {
+    dom.quickBoardBtn.addEventListener('click', () => switchView('together'));
   }
   if (dom.centerActionBtn) {
     dom.centerActionBtn.addEventListener('click', () => openNote());
@@ -2949,28 +2513,6 @@ function bindEvents() {
   if (dom.refreshBoard) dom.refreshBoard.addEventListener('click', () => loadBoard(true));
   if (dom.exportBoard) dom.exportBoard.addEventListener('click', exportBoardCsv);
 
-  if (dom.myGroup) {
-    dom.myGroup.addEventListener('click', (event) => {
-      const button = event.target.closest('button[data-act]');
-      if (!button) return;
-      const act = button.dataset.act;
-      if (act === 'create-group') openGroupDialog();
-      if (act === 'leave-group') leaveGroup();
-      if (act === 'copy-code') {
-        store.copyText(state.profile?.groupCode || '').then((ok) => {
-          showToast(ok ? 'Join code copied.' : 'Could not copy the code.');
-        });
-      }
-    });
-    dom.myGroup.addEventListener('submit', (event) => {
-      const form = event.target.closest('form[data-act="join-form"]');
-      if (!form) return;
-      event.preventDefault();
-      const input = form.querySelector('input');
-      if (input) joinGroup(input.value);
-    });
-  }
-
   if (dom.noteSearch) dom.noteSearch.addEventListener('input', () => {
     state.noteQuery = dom.noteSearch.value.trim();
     renderNotes();
@@ -3002,9 +2544,6 @@ function bindEvents() {
   if (dom.extraBook) dom.extraBook.addEventListener('input', updateExtraPreview);
   if (dom.extraChapter) dom.extraChapter.addEventListener('input', updateExtraPreview);
   if (dom.extraVerse) dom.extraVerse.addEventListener('input', updateExtraPreview);
-
-  if (dom.groupForm) dom.groupForm.addEventListener('submit', submitGroup);
-  if (dom.groupCancel) dom.groupCancel.addEventListener('click', () => closeDialog(dom.groupDialog));
 
   if (dom.recoveryRetry) dom.recoveryRetry.addEventListener('click', retryRecovery);
   if (dom.recoveryReset) dom.recoveryReset.addEventListener('click', resetThisDevice);
