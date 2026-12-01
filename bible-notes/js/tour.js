@@ -279,6 +279,12 @@ export function createTour({ layer, spot, tip, steps = TOUR_STEPS, prepare, onAc
       if (rect.top < 72 || rect.bottom > window.innerHeight - 72) {
         targetNode.scrollIntoView({ block: 'center', inline: 'nearest' });
       }
+      /* scrollIntoView changes scrollY but the browser fires the scroll event
+         asynchronously. App code that reacts to scroll (e.g. collapsing the
+         sticky header) therefore runs after place() measures the target, which
+         leaves the highlight at a stale position. Dispatch the event now so
+         scroll-driven layout changes settle before we measure. */
+      window.dispatchEvent(new Event('scroll'));
     }
 
     place(targetNode);

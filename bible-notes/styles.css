@@ -4937,6 +4937,19 @@ body.tour-open {
   overscroll-behavior: none;
 }
 
+/* The sticky app header collapses its hero spacer, greeting bar and nativity
+   background with CSS transitions when the page scrolls. During the spotlight
+   tour, scrollIntoView() moves a target into view and the collapse starts,
+   but place() measures the target before the transition settles, leaving the
+   highlight stale until the user scrolls again. Disable the transitions for
+   the duration of the tour so the header snaps to its final state at once. */
+body.tour-open .app-header,
+body.tour-open .app-header .header-hero-spacer,
+body.tour-open .app-header .header-nativity-bg,
+body.tour-open .app-header .header-greeting-bar {
+  transition: none !important;
+}
+
 .tour-layer {
   position: fixed;
   inset: 0;
