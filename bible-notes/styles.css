@@ -4987,13 +4987,18 @@ html[data-theme="candle"] .toast button {
   width: 27px;
   height: 27px;
   flex: 0 0 27px;
-  margin-top: -2px;
+  margin-top: -1px;
   border: 1px solid color-mix(in srgb, var(--gold) 26%, var(--line));
   border-radius: 10px;
   background: var(--gold-soft);
   color: var(--gold-deep);
   font-size: 0.74rem;
   font-weight: 700;
+}
+
+.quiz-question-copy {
+  min-width: 0;
+  flex: 1;
 }
 
 .quiz-options {
@@ -5135,8 +5140,14 @@ html[data-theme="candle"] .toast button {
 
 @media (max-width: 640px) {
   .quiz-sheet {
+    width: 100%;
+    max-width: 100%;
     height: auto;
     max-height: min(92dvh, 820px);
+    margin: auto 0 0;
+    padding-bottom: 0;
+    border-left: 0;
+    border-right: 0;
     border-radius: 24px 24px 0 0;
   }
 
@@ -5146,7 +5157,7 @@ html[data-theme="candle"] .toast button {
   }
 
   .quiz-head {
-    padding: 16px 18px 14px;
+    padding: 18px 18px 14px;
   }
 
   .quiz-head h2 {
@@ -5162,7 +5173,7 @@ html[data-theme="candle"] .toast button {
     align-items: center;
     justify-content: center;
     flex: 0 0 auto;
-    padding: 9px 16px;
+    padding: 10px 18px;
     border-bottom: 1px solid var(--line-soft);
   }
 
@@ -5171,7 +5182,7 @@ html[data-theme="candle"] .toast button {
   }
 
   .quiz-mobile-nav span {
-    padding: 5px 11px;
+    padding: 5px 12px;
     border-radius: 999px;
     background: var(--panel-2);
     color: var(--ink-soft);
@@ -5184,7 +5195,7 @@ html[data-theme="candle"] .toast button {
   .quiz-questions {
     flex: 0 1 auto;
     max-height: min(48dvh, 400px);
-    padding: 14px 16px 10px;
+    padding: 14px 18px 10px;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
   }
@@ -5208,13 +5219,15 @@ html[data-theme="candle"] .toast button {
   }
 
   .quiz-feedback {
-    min-height: 34px;
-    padding: 5px 18px;
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 6px 18px 8px;
   }
 
   .quiz-actions {
     gap: 10px;
-    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    padding: 12px 18px max(14px, env(safe-area-inset-bottom));
   }
 
   .quiz-actions .btn {
@@ -5229,10 +5242,7 @@ html[data-theme="candle"] .toast button {
 
   #quizSubmit:not(:disabled) {
     display: inline-flex;
-  }
-
-  #quizClose {
-    flex: 1 1 100%;
+    flex: 1.6 1 0;
   }
 }
 

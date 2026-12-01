@@ -42,6 +42,7 @@ test('mobile quiz provides question navigation and shows one question at a time'
     assert.match(html, new RegExp(`id="${id}"`));
   }
   assert.match(css, /\.quiz-sheet:not\(\[open\]\)\s*\{\s*display:\s*none;/);
+  assert.match(css, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.quiz-sheet\s*\{[\s\S]*?width:\s*100%;[\s\S]*?max-width:\s*100%;/);
   assert.match(css, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.quiz-mobile-nav\s*\{[\s\S]*?display:\s*flex;/);
   assert.match(css, /\.quiz-question:not\(\.is-active\)\s*\{\s*display:\s*none;/);
   assert.match(css, /\.quiz-questions\s*\{\s*flex:\s*0 1 auto;[\s\S]*?max-height:\s*min\(48dvh, 400px\);/);
@@ -52,6 +53,8 @@ test('mobile quiz provides question navigation and shows one question at a time'
 test('answers are checked immediately and locked after selection', async () => {
   const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
 
+  assert.doesNotMatch(app, /el\(['"]legend['"]/);
+  assert.match(app, /fieldset\.setAttribute\('role',\s*'radiogroup'\)/);
   assert.match(app, /quizQuestions\.addEventListener\('change',\s*checkQuizAnswer\)/);
   assert.match(app, /quizState\.checked\[index\]\s*=\s*true/);
   assert.match(app, /fieldset\.querySelectorAll\('input'\)\.forEach\(\(option\)\s*=>\s*\{\s*option\.disabled\s*=\s*true;/);

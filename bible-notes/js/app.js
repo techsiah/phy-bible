@@ -2284,11 +2284,16 @@ function renderQuizQuestions(questions) {
   if (!dom.quizQuestions) return;
   const fragment = document.createDocumentFragment();
   questions.forEach((item, index) => {
-    const fieldset = el('fieldset', `quiz-question${index === 0 ? ' is-active' : ''}`);
+    const fieldset = el('div', `quiz-question${index === 0 ? ' is-active' : ''}`);
+    fieldset.setAttribute('role', 'radiogroup');
+    fieldset.setAttribute('aria-labelledby', `quizQuestionTitle-${index}`);
     fieldset.dataset.quizIndex = String(index);
-    const legend = el('legend', 'quiz-question-text');
-    legend.append(el('span', 'quiz-question-num', String(index + 1)), document.createTextNode(item.q));
-    fieldset.append(legend);
+    const questionTitle = el('div', 'quiz-question-text');
+    questionTitle.id = `quizQuestionTitle-${index}`;
+    const numBadge = el('span', 'quiz-question-num', String(index + 1));
+    numBadge.setAttribute('aria-hidden', 'true');
+    questionTitle.append(numBadge, el('span', 'quiz-question-copy', item.q));
+    fieldset.append(questionTitle);
 
     const options = el('div', 'quiz-options');
     shuffle(item.options).forEach((option) => {
