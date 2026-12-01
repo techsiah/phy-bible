@@ -69,7 +69,7 @@ test('the offline shell caches the app, icons, and pwa glue', async () => {
   const assets = [...sw.matchAll(/'([^']+)'/g)].map((match) => match[1]);
 
   for (const file of ['index.html', 'styles.css', 'manifest.webmanifest', 'js/app.js', 'js/pwa.js',
-    'js/quiz.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
+    'js/quiz.js', 'js/quiz-ml.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']) {
     assert.ok(assets.includes(file), `sw.js does not cache ${file}`);
     await access(path.join(root, file));
   }

@@ -3,28 +3,33 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 import { QUIZZES, QUIZ_REWARDS } from '../js/quiz.js';
+import { QUIZZES_ML } from '../js/quiz-ml.js';
 import { PLAN } from '../js/plan.js';
 import { normalizeReads } from '../js/store.js';
 
 const days = Object.keys(QUIZZES).map(Number).sort((a, b) => a - b);
+const mlDays = Object.keys(QUIZZES_ML).map(Number).sort((a, b) => a - b);
 
 test('every day in the plan has a quiz', () => {
   assert.equal(PLAN.length, 25);
   for (const entry of PLAN) {
-    assert.ok(days.includes(entry.day), `Day ${entry.day} is missing a quiz`);
+    assert.ok(days.includes(entry.day), `Day ${entry.day} is missing an EN quiz`);
+    assert.ok(mlDays.includes(entry.day), `Day ${entry.day} is missing an ML quiz`);
   }
 });
 
 test('each quiz has three well-formed questions', () => {
-  for (const day of days) {
-    const questions = QUIZZES[day];
-    assert.ok(Array.isArray(questions) && questions.length === 3, `Day ${day} needs 3 questions`);
-    for (const item of questions) {
-      assert.ok(item.q, `Day ${day}: question text is empty`);
-      assert.ok(item.answer, `Day ${day}: answer is empty`);
-      assert.equal(item.options.length, 4, `Day ${day}: "${item.q}" needs 4 options`);
-      assert.equal(new Set(item.options).size, 4, `Day ${day}: "${item.q}" has duplicate options`);
-      assert.ok(item.options.includes(item.answer), `Day ${day}: answer is not one of the options`);
+  for (const [label, bank] of [['EN', QUIZZES], ['ML', QUIZZES_ML]]) {
+    for (const entry of PLAN) {
+      const questions = bank[entry.day];
+      assert.ok(Array.isArray(questions) && questions.length === 3, `${label} Day ${entry.day} needs 3 questions`);
+      for (const item of questions) {
+        assert.ok(item.q, `${label} Day ${entry.day}: question text is empty`);
+        assert.ok(item.answer, `${label} Day ${entry.day}: answer is empty`);
+        assert.equal(item.options.length, 4, `${label} Day ${entry.day}: "${item.q}" needs 4 options`);
+        assert.equal(new Set(item.options).size, 4, `${label} Day ${entry.day}: "${item.q}" has duplicate options`);
+        assert.ok(item.options.includes(item.answer), `${label} Day ${entry.day}: answer is not one of the options`);
+      }
     }
   }
 });

@@ -4877,6 +4877,15 @@ html[data-theme="candle"] .toast button {
   box-shadow: 0 36px 100px -28px rgba(0, 0, 0, 0.68), var(--shadow-card);
 }
 
+.quiz-questions.is-ml {
+  font-family: var(--font-ml);
+}
+
+.quiz-questions.is-ml .quiz-question-copy,
+.quiz-questions.is-ml .quiz-option-text {
+  line-height: 1.55;
+}
+
 .quiz-inner {
   display: flex;
   flex-direction: column;

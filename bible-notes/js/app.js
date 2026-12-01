@@ -4,6 +4,7 @@ import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, COUNTER_ACTI
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
 import { PLAN_ML } from './plan-ml.js';
 import { QUIZZES, QUIZ_REWARDS } from './quiz.js';
+import { QUIZZES_ML } from './quiz-ml.js';
 import {
   BOOKS, chaptersFor, formatBookName, parseReference, assembleReference, formatReference,
   parseTags, normalizeRoll, isValidRoll
@@ -2246,7 +2247,8 @@ function openQuiz() {
   clearTimeout(quizAdvanceTimer);
   quizAdvanceTimer = null;
   const day = state.selectedDay;
-  const questions = QUIZZES[day];
+  const lang = getBibleLang();
+  const questions = (lang === 'ml' ? QUIZZES_ML[day] : null) || QUIZZES[day];
   if (!questions || !questions.length) {
     markRead();
     return;
@@ -2262,6 +2264,10 @@ function openQuiz() {
     summary: ''
   };
 
+  if (dom.quizQuestions) {
+    dom.quizQuestions.classList.toggle('is-ml', lang === 'ml');
+    dom.quizQuestions.lang = lang;
+  }
   if (dom.quizKicker) dom.quizKicker.textContent = `Quick check · Day ${day}`;
   if (dom.quizTitle) dom.quizTitle.textContent = 'Before today’s task';
   if (dom.quizSubtitle) {
