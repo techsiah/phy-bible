@@ -6,6 +6,8 @@ day's passage, keep a streak, write notes that only you can open, and compare
 streaks and points with the college.
 
 - Scripture: **Catholic Public Domain Version (CPDV)**, bundled offline.
+- The 25 readings follow the **life of Jesus** through all four Gospels, from
+  the Word made flesh to the Great Commission, ending at the manger on Christmas Day.
 - No build step. Plain HTML, CSS, and ES modules.
 - Works offline. Syncs through Firebase when configured.
 
@@ -160,6 +162,18 @@ the app refreshes `board/{ROLL}` on next open.
 
 ---
 
+## Reading flow and the daily quiz
+
+Each open door has three steps: read the passage, answer a short multiple-choice
+quiz on it, then finish the day's counter activity. The **Take the quiz** button
+unlocks after 15 seconds of reading. Each answer is checked immediately and
+locked to prevent retries. After all three are answered, the result is recorded
+and the counter activity unlocks. Quiz questions live in `js/quiz.js`, with
+three questions per day and four options each. Options are shuffled every time;
+a quiz can only earn points once, based on the number of correct answers.
+
+---
+
 ## Streaks and points
 
 One reading per day keeps the streak. Any reading counts: the day's Advent
@@ -167,14 +181,16 @@ passage, or any passage the student chooses.
 
 - Plan or first reading of the day: **+10**
 - Each extra reading: **+5**, up to **3 extras** a day
-- Daily cap: **25 points**
+- Reading and extra points are capped at **25 per day**
+- Quiz bonus, added after the reading cap: **+10** for 3 correct, **+5** for 2,
+  **+3** for 1, or **+1** for participation
 - Milestones, based on the **longest** streak:
   - 3 days → **+10**
   - 7 days → **+25**
   - 14 days → **+50**
   - 25 days → **+100**
 
-Maximum possible score: **25 × 25 + 185 = 810**.
+Maximum possible score: **25 × (25 + 10) + 185 = 1,060**.
 
 The streak is **strict**: a missed IST day resets the current streak to zero at
 midnight. The longest streak and its milestone points are kept.
@@ -232,6 +248,8 @@ js/pwa.js                   Install prompt, standalone mode, shortcuts
 js/admin.js                 Admin portal controller, analytics, and reports
 js/config.js                Event, points, departments
 js/plan.js                  Generated CPDV passages (25 days + daily verses)
+js/plan-ml.js               Generated Malayalam (POC) passages
+js/quiz.js                  Daily multiple-choice quiz questions
 js/refs.js                  Bible book list, reference parsing, roll normalization
 js/streak.js                Pure date, streak, and points functions
 js/store.js                 localStorage, migration, backup, theme
@@ -240,7 +258,9 @@ js/backend.js               Firestore production backend
 js/tour.js                  First-visit spotlight tour engine
 js/app.js                   UI controller
 tools/fetch-cpdv.mjs        Regenerates js/plan.js from sacredbible.org
+tools/fetch-malayalam.mjs   Regenerates js/plan-ml.js from pocbible.com
 tests/streak.test.mjs       Date, streak, and points tests
+tests/quiz.test.mjs         Quiz shape and coverage tests
 tests/pwa.test.mjs          Manifest, icon, and offline-shell checks
 ```
 
@@ -260,8 +280,9 @@ npm test
 ```
 
 Covers the IST midnight boundary, month/year rollover, the 25-day window, strict
-streak resets, milestone bonuses, the daily cap, the 810-point ceiling, and door
-states.
+streak resets, milestone bonuses, reading caps, the 1,060-point ceiling, and
+door states. It also checks quiz coverage, reward tiers, saved quiz scores, and
+offline availability of the quiz module.
 
 ---
 

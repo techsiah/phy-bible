@@ -126,9 +126,9 @@
         <button class="cover-preview" id="coverPreviewBtn" type="button" aria-label="Peek inside the 25-day calendar">
           <span class="cover-preview-head">
             <span class="cover-preview-day">Day 1 · Hope</span>
-            <span class="cover-preview-ref">Isaiah 2:1–5</span>
+            <span class="cover-preview-ref">John 1:1–14</span>
           </span>
-          <span class="cover-preview-quote">“O house of Jacob, let us approach and walk in the light of the Lord.”</span>
+          <span class="cover-preview-quote">“And the Word became flesh, and he lived among us, and we saw his glory.”</span>
           <span class="cover-preview-foot">
             <span class="cover-advent-ticks" aria-hidden="true">
               <span class="is-first"></span><span></span><span></span><span></span><span></span>
@@ -313,9 +313,9 @@
 
           <!-- Daily scripture verse box -->
           <div class="daily-verse-box">
-            <p class="daily-verse" id="dailyText">“O house of Jacob, let us approach and walk in the light of the Lord.”
+            <p class="daily-verse" id="dailyText">“And the Word became flesh, and he lived among us, and we saw his glory.”
             </p>
-            <cite class="daily-ref" id="dailyRef">— Isaiah 2:5</cite>
+            <cite class="daily-ref" id="dailyRef">— John 1:14</cite>
           </div>
         </div>
 
@@ -431,7 +431,7 @@
           <div class="passage" id="passageText"></div>
           <p class="reading-prompt" id="readingPrompt"></p>
           <div class="reading-actions">
-            <button class="btn btn-primary" id="markReadBtn" type="button" hidden>Mark as read</button>
+            <button class="btn btn-primary" id="markReadBtn" type="button" hidden>Take the quiz</button>
             <button class="btn btn-ghost" id="writeNoteBtn" type="button">Write a note</button>
             <button class="btn btn-quiet" id="extraReadBtn" type="button" hidden>Read something else</button>
           </div>
@@ -439,7 +439,7 @@
           <div class="counter-activity" id="counterActivityBox" hidden>
             <div class="counter-activity-head">
               <span class="counter-activity-kicker">Counter Activity</span>
-              <span class="counter-activity-badge" id="counterActivityBadge">After reading</span>
+              <span class="counter-activity-badge" id="counterActivityBadge">After the quiz</span>
             </div>
             <h3 class="counter-activity-title" id="counterActivityTitle"></h3>
             <p class="counter-activity-desc" id="counterActivityDesc"></p>
@@ -935,7 +935,7 @@
       </div>
       <p class="kicker day-complete-kicker" id="dayCompleteKicker">Day 1 Complete</p>
       <h2 class="day-complete-title" id="dayCompleteTitle">You have completed the day!</h2>
-      <p class="muted day-complete-text" id="dayCompleteText">Today's Bible reading and counter activity are both
+      <p class="muted day-complete-text" id="dayCompleteText">Today's Bible reading, quiz, and counter activity are all
         finished.</p>
       <div class="day-complete-stats">
         <div class="day-complete-stat"><strong id="dayCompleteStreak">0</strong><span>Streak</span></div>
@@ -947,6 +947,28 @@
         <button class="btn btn-primary" id="dayCompleteClose" type="button">Continue</button>
       </div>
     </div>
+  </dialog>
+
+  <!-- ── Daily Quick Quiz ─────────────────────────────────────── -->
+  <dialog class="sheet quiz-sheet" id="quizDialog" aria-labelledby="quizTitle">
+    <form class="sheet-inner quiz-inner" id="quizForm" novalidate>
+      <div class="sheet-head quiz-head">
+        <p class="kicker" id="quizKicker">Quick check</p>
+        <h2 id="quizTitle">Before today’s task</h2>
+        <p class="muted" id="quizSubtitle">Answer the questions from today’s reading.</p>
+      </div>
+      <nav class="quiz-mobile-nav" aria-label="Quiz question navigation">
+        <button class="btn btn-ghost" id="quizPrev" type="button">Back</button>
+        <span id="quizProgress" aria-live="polite">Question 1 of 3</span>
+        <button class="btn btn-ghost" id="quizNext" type="button">Next</button>
+      </nav>
+      <div class="quiz-questions" id="quizQuestions"></div>
+      <p class="quiz-feedback" id="quizFeedback" role="status" aria-live="polite"></p>
+      <div class="form-actions quiz-actions">
+        <button class="btn btn-ghost" id="quizClose" type="button">Cancel</button>
+        <button class="btn btn-primary" id="quizSubmit" type="submit">Check answers</button>
+      </div>
+    </form>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
@@ -970,7 +992,6 @@
       <p class="tour-tip-body" data-tour-body></p>
       <button class="tour-register" type="button" data-tour-register hidden>Register to save your progress</button>
       <div class="tour-tip-actions">
-        <button class="btn btn-quiet small" type="button" data-tour-skip>Skip</button>
         <div class="tour-tip-nav">
           <button class="btn btn-ghost small" type="button" data-tour-back hidden>Back</button>
           <button class="btn btn-primary small" type="button" data-tour-next>Next</button>

@@ -9,52 +9,49 @@ import { writeFile } from 'node:fs/promises';
 const BASE = 'https://sacredbible.org/catholic/';
 
 const BOOK_FILES = {
-  Isaiah: 'OT-27_Isaiah.htm',
-  Micah: 'OT-38_Micah.htm',
-  Zephaniah: 'OT-41_Zephaniah.htm',
-  Baruch: 'OT-30_Baruch.htm',
-  Malachi: 'OT-44_Malachi.htm',
   Matthew: 'NT-01_Matthew.htm',
+  Mark: 'NT-02_Mark.htm',
   Luke: 'NT-03_Luke.htm',
-  John: 'NT-04_John.htm',
-  Titus: 'NT-17_Titus.htm',
-  Hebrews: 'NT-19_Hebrews.htm'
+  John: 'NT-04_John.htm'
 };
 
+/* A walk through the life of Jesus, in Gospel order, from the Word made
+   flesh to the Great Commission. Day 25 returns to the manger as the
+   Christmas Day celebration. */
 const PLAN = [
-  { day: 1, theme: 'Hope', title: 'The Mountain of the Lord', ref: 'Isaiah 2:1-5', prompt: 'Where is God asking you to walk in his light this Advent?' },
-  { day: 2, theme: 'Promise', title: 'The Shoot of Jesse', ref: 'Isaiah 11:1-10', prompt: 'Which fruit of the Spirit do you most need this season?' },
-  { day: 3, theme: 'Feast', title: 'Death Swallowed Up', ref: 'Isaiah 25:6-10', prompt: 'What tears is God wiping away in your life right now?' },
-  { day: 4, theme: 'Healing', title: 'The Desert Blooms', ref: 'Isaiah 35:1-10', prompt: 'Name one dry place where you are asking God for streams of water.' },
-  { day: 5, theme: 'Comfort', title: 'Prepare the Way', ref: 'Isaiah 40:1-11', prompt: 'What valley needs to be filled in your heart before Christmas?' },
-  { day: 6, theme: 'Anointing', title: 'Good News to the Poor', ref: 'Isaiah 61:1-11', prompt: 'Who near you needs good news, healing, or freedom today?' },
-  { day: 7, theme: 'Sign', title: 'Emmanuel', ref: 'Isaiah 7:10-14', prompt: 'What would it mean for you to trust the sign God has already given?' },
-  { day: 8, theme: 'Place', title: 'Bethlehem', ref: 'Micah 5:1-4', prompt: 'God chooses the small and overlooked. Where do you feel small?' },
-  { day: 9, theme: 'Joy', title: 'The Lord in Your Midst', ref: 'Zephaniah 3:14-18', prompt: 'What would change if you believed God rejoices over you?' },
-  { day: 10, theme: 'Glory', title: 'Jerusalem Restored', ref: 'Baruch 5:1-9', prompt: 'What robe of mourning is God asking you to take off?' },
-  { day: 11, theme: 'Messenger', title: "The Refiner's Fire", ref: 'Malachi 3:1-4', prompt: 'What needs refining in you before the Lord comes?' },
-  { day: 12, theme: 'Silence', title: "Zechariah's Silence", ref: 'Luke 1:5-25', prompt: 'What might God be saying in the silence you avoid?' },
-  { day: 13, theme: 'Yes', title: "Mary's Fiat", ref: 'Luke 1:26-38', prompt: 'What is your "yes" to God this Christmas?' },
-  { day: 14, theme: 'Praise', title: 'The Magnificat', ref: 'Luke 1:39-56', prompt: 'Write your own Magnificat: what has God done for you?' },
-  { day: 15, theme: 'Mercy', title: 'The Benedictus', ref: 'Luke 1:57-80', prompt: 'How has God shown tender mercy to you this year?' },
-  { day: 16, theme: 'Roots', title: 'The Genealogy of Jesus', ref: 'Matthew 1:1-17', prompt: 'God works through imperfect families. What does that say about yours?' },
-  { day: 17, theme: 'Trust', title: "Joseph's Dream", ref: 'Matthew 1:18-25', prompt: 'Where is God asking you to trust him with a difficult decision?' },
-  { day: 18, theme: 'Birth', title: 'The Manger', ref: 'Luke 2:1-7', prompt: 'Make room in the inn of your heart. What needs to move?' },
-  { day: 19, theme: 'Witness', title: 'The Shepherds', ref: 'Luke 2:8-20', prompt: 'Who will you tell about the good news this Christmas?' },
-  { day: 20, theme: 'Word', title: 'The Word and the Light', ref: 'John 1:1-18', prompt: 'Where is the light shining in your darkness?' },
-  { day: 21, theme: 'Gift', title: 'A Child Is Born', ref: 'Isaiah 9:1-6', prompt: 'What name of the child means most to you today?' },
-  { day: 22, theme: 'Grace', title: 'Grace Has Appeared', ref: 'Titus 2:11-14', prompt: 'What would a grace-filled Christmas look like for you?' },
-  { day: 23, theme: 'Son', title: "God's Final Word", ref: 'Hebrews 1:1-6', prompt: 'What is God saying to you through his Son this Advent?' },
-  { day: 24, theme: 'Offering', title: 'The Presentation', ref: 'Luke 2:22-40', prompt: 'What are you bringing to offer at Christmas?' },
+  { day: 1, theme: 'Hope', title: 'The Word Made Flesh', ref: 'John 1:1-14', prompt: 'Where is the Word asking to be born in your life this Advent?' },
+  { day: 2, theme: 'Promise', title: 'The Annunciation', ref: 'Luke 1:26-38', prompt: 'What is your "yes" to God this Christmas?' },
+  { day: 3, theme: 'Praise', title: 'The Visitation', ref: 'Luke 1:39-56', prompt: 'What has God done for you that makes your soul magnify him?' },
+  { day: 4, theme: 'Trust', title: "Joseph's Dream", ref: 'Matthew 1:18-25', prompt: 'Where is God asking you to trust him with a difficult decision?' },
+  { day: 5, theme: 'Birth', title: 'The Birth of Jesus', ref: 'Luke 2:1-7', prompt: 'Make room in the inn of your heart. What needs to move?' },
+  { day: 6, theme: 'Witness', title: 'The Shepherds', ref: 'Luke 2:8-20', prompt: 'Who will you tell about the good news this Christmas?' },
+  { day: 7, theme: 'Offering', title: 'The Presentation', ref: 'Luke 2:22-40', prompt: 'What are you bringing to offer at Christmas?' },
+  { day: 8, theme: 'Worship', title: 'The Magi', ref: 'Matthew 2:1-12', prompt: 'What gift do you bring to the child this year?' },
+  { day: 9, theme: 'Wisdom', title: 'The Boy in the Temple', ref: 'Luke 2:41-52', prompt: 'Where is God inviting you to grow in wisdom and grace?' },
+  { day: 10, theme: 'Beloved', title: 'The Baptism of Jesus', ref: 'Matthew 3:13-17', prompt: 'What would it mean to hear God say, "You are my beloved"?' },
+  { day: 11, theme: 'Trial', title: 'The Temptation', ref: 'Matthew 4:1-11', prompt: 'Which temptation is loudest in your life right now?' },
+  { day: 12, theme: 'Call', title: 'The First Disciples', ref: 'Luke 5:1-11', prompt: 'What is Jesus asking you to leave behind and follow him?' },
+  { day: 13, theme: 'Sign', title: 'The Wedding at Cana', ref: 'John 2:1-11', prompt: 'Where do you need Jesus to turn scarcity into abundance?' },
+  { day: 14, theme: 'Kingdom', title: 'The Beatitudes', ref: 'Matthew 5:1-12', prompt: 'Which beatitude do you most need to live this week?' },
+  { day: 15, theme: 'Prayer', title: "The Lord's Prayer", ref: 'Matthew 6:9-13', prompt: 'What do you most need to bring to God in prayer today?' },
+  { day: 16, theme: 'Peace', title: 'Calming the Storm', ref: 'Mark 4:35-40', prompt: 'What storm in your life needs the words, "Peace, be still"?' },
+  { day: 17, theme: 'Bread', title: 'The Bread of Life', ref: 'John 6:1-14', prompt: 'Where are you hungry for the bread that lasts?' },
+  { day: 18, theme: 'Rock', title: "Peter's Confession", ref: 'Matthew 16:13-20', prompt: 'Who do you say that Jesus is?' },
+  { day: 19, theme: 'Glory', title: 'The Transfiguration', ref: 'Luke 9:28-36', prompt: 'Where is God asking you to listen to his Son?' },
+  { day: 20, theme: 'Life', title: 'The Raising of Lazarus', ref: 'John 11:1-44', prompt: 'Where do you need Jesus to call you out of the tomb?' },
+  { day: 21, theme: 'Covenant', title: 'The Last Supper', ref: 'Luke 22:14-20', prompt: 'What would it mean to receive his body and blood with a grateful heart?' },
+  { day: 22, theme: 'Love', title: 'The Crucifixion', ref: 'Luke 23:33-46', prompt: 'What does the cross say to you about God\'s love?' },
+  { day: 23, theme: 'Risen', title: 'The Resurrection', ref: 'Luke 24:1-12', prompt: 'Where is the risen Jesus meeting you this Christmas?' },
+  { day: 24, theme: 'Send', title: 'The Great Commission', ref: 'Matthew 28:16-20', prompt: 'To whom is Jesus sending you this season?' },
   { day: 25, theme: 'Christmas', title: 'Glory to God', ref: 'Luke 2:1-20', prompt: 'On Christmas Day, what do you want to give the child in the manger?' }
 ];
 
 const DAILY_REFS = [
-  'Isaiah 2:5', 'Isaiah 7:14', 'Isaiah 9:2', 'Isaiah 9:6', 'Isaiah 11:1', 'Isaiah 11:2',
-  'Isaiah 25:8', 'Isaiah 35:4', 'Isaiah 40:3', 'Isaiah 40:5', 'Isaiah 61:1', 'Micah 5:2',
-  'Zephaniah 3:17', 'Baruch 5:5', 'Malachi 3:1', 'Luke 1:28', 'Luke 1:37', 'Luke 1:46-47',
-  'Luke 1:68', 'Luke 1:78-79', 'Luke 2:10-11', 'Luke 2:14', 'John 1:5', 'John 1:14',
-  'Titus 2:11', 'Hebrews 1:1-2', 'Matthew 1:21', 'Luke 2:30-32'
+  'John 1:14', 'Luke 1:38', 'Luke 1:46-47', 'Luke 1:37', 'Matthew 1:21', 'Luke 2:10-11',
+  'Luke 2:14', 'Matthew 2:2', 'Luke 2:52', 'Matthew 3:17', 'Matthew 4:4', 'Matthew 4:19',
+  'John 2:11', 'Matthew 5:14', 'Matthew 6:33', 'Mark 4:39', 'John 6:35', 'Matthew 16:16',
+  'Luke 9:35', 'John 11:25', 'Luke 22:19', 'Luke 23:34', 'Luke 24:6', 'Matthew 28:19-20',
+  'John 3:16', 'John 8:12', 'John 14:6', 'Luke 2:11'
 ];
 
 const CP1252_FIX = {

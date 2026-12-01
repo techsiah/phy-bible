@@ -3,6 +3,7 @@
 import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, COUNTER_ACTIVITIES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
 import { PLAN_ML } from './plan-ml.js';
+import { QUIZZES, QUIZ_REWARDS } from './quiz.js';
 import {
   BOOKS, chaptersFor, formatBookName, parseReference, assembleReference, formatReference,
   parseTags, normalizeRoll, isValidRoll
@@ -170,6 +171,18 @@ const dom = {
   dayCompleteDays: $('dayCompleteDays'),
   dayCompleteNoteBtn: $('dayCompleteNoteBtn'),
   dayCompleteClose: $('dayCompleteClose'),
+  quizDialog: $('quizDialog'),
+  quizForm: $('quizForm'),
+  quizKicker: $('quizKicker'),
+  quizTitle: $('quizTitle'),
+  quizSubtitle: $('quizSubtitle'),
+  quizPrev: $('quizPrev'),
+  quizProgress: $('quizProgress'),
+  quizNext: $('quizNext'),
+  quizQuestions: $('quizQuestions'),
+  quizFeedback: $('quizFeedback'),
+  quizSubmit: $('quizSubmit'),
+  quizClose: $('quizClose'),
   toast: $('toast'),
   toastText: $('toastText'),
   toastAction: $('toastAction'),
@@ -403,6 +416,33 @@ function scrollToTop(options = {}) {
   });
 }
 
+/* Bring the day's reading to the top of the viewport.
+   The sticky header collapses while the page scrolls, which lifts the reading
+   card by roughly 200px. Scrolling to an offset measured before that collapse
+   therefore lands past the day badge and the opening verses. Snap the header to
+   its compact state first (with its transitions paused) and measure the target
+   from the settled layout, so the reading starts just below the app bar. */
+function scrollToReadingStart(options = {}) {
+  const card = dom.readingCard;
+  if (!card) return;
+
+  const snapHeader = !document.body.classList.contains('tour-open');
+  if (snapHeader) document.body.classList.add('header-snap');
+  if (dom.appHeader) dom.appHeader.dataset.scrolled = 'true';
+
+  const headerHeight = dom.appHeader ? dom.appHeader.getBoundingClientRect().height : 0;
+  const top = card.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+
+  window.scrollTo({
+    top: Math.max(0, top),
+    behavior: options.smooth && !prefersReducedMotion() ? 'smooth' : 'auto'
+  });
+
+  if (snapHeader) {
+    window.setTimeout(() => document.body.classList.remove('header-snap'), 700);
+  }
+}
+
 /* Elevate the app bar once content scrolls beneath it, like a native title bar.
    Hysteresis keeps the bar from flickering around the threshold. */
 function updateHeaderElevation() {
@@ -535,7 +575,9 @@ async function loadEarlyAccess() {
 }
 
 function readState(day) {
-  return state.reads[day] || { planRead: false, extraReads: 0, refs: [] };
+  return state.reads[day] || {
+    planRead: false, extraReads: 0, refs: [], counterDone: false, quizDone: false, quizPoints: null
+  };
 }
 
 /* ── Boot ──────────────────────────────────────────────────── */
@@ -601,7 +643,7 @@ async function revokeDeletedAccount() {
   store.clearData();
   await safe(() => state.backend && state.backend.signOut());
   recompute();
-  [dom.settingsDialog, dom.noteDialog, dom.recoveryDialog, dom.dayCompleteDialog, dom.onboarding].forEach((dlg) => {
+  [dom.settingsDialog, dom.noteDialog, dom.recoveryDialog, dom.dayCompleteDialog, dom.quizDialog, dom.onboarding].forEach((dlg) => {
     if (dlg && dlg.open) closeDialog(dlg);
   });
   renderCover();
@@ -762,6 +804,10 @@ function uniqueNumbers(list) {
 function sameDay(a, b) {
   return Boolean(a && a.planRead) === Boolean(b && b.planRead) &&
     (Number(a && a.extraReads) || 0) === (Number(b && b.extraReads) || 0) &&
+    Boolean(a && a.counterDone) === Boolean(b && b.counterDone) &&
+    Boolean(a && a.quizDone) === Boolean(b && b.quizDone) &&
+    (a && a.quizPoints != null ? Number(a.quizPoints) : null) ===
+      (b && b.quizPoints != null ? Number(b.quizPoints) : null) &&
     JSON.stringify((a && a.refs) || []) === JSON.stringify((b && b.refs) || []);
 }
 
@@ -772,10 +818,18 @@ function mergeReads(local, remote) {
   for (const day of days) {
     const a = (local || {})[day];
     const b = (remote || {})[day];
+    const quizScores = [a && a.quizPoints, b && b.quizPoints]
+      .filter((score) => score != null && Number.isFinite(Number(score)))
+      .map(Number);
     const merged = {
       planRead: Boolean(a && a.planRead) || Boolean(b && b.planRead),
       extraReads: Math.max(Number(a && a.extraReads) || 0, Number(b && b.extraReads) || 0),
-      refs: [...new Set([...(a && a.refs ? a.refs : []), ...(b && b.refs ? b.refs : [])])].slice(0, 4)
+      refs: [...new Set([...(a && a.refs ? a.refs : []), ...(b && b.refs ? b.refs : [])])].slice(0, 4),
+      // The counter can be toggled back off, so a device copy wins when it
+      // exists. Quiz completion and its score are one-way, so they survive either side.
+      counterDone: a ? Boolean(a.counterDone) : Boolean(b && b.counterDone),
+      quizDone: Boolean(a && a.quizDone) || Boolean(b && b.quizDone),
+      quizPoints: quizScores.length ? Math.max(...quizScores) : null
     };
     out[day] = merged;
     if (!b || !sameDay(b, merged)) changed.push(day);
@@ -798,7 +852,9 @@ function persist() {
 
 async function pushDay(day) {
   if (!state.backend || !state.profile) return;
-  const data = state.reads[day] || { planRead: false, extraReads: 0, refs: [] };
+  const data = state.reads[day] || {
+    planRead: false, extraReads: 0, refs: [], counterDone: false, quizDone: false, quizPoints: null
+  };
   await state.backend.saveDay(readerKey(state.profile), day, {
     ...data,
     day,
@@ -1182,17 +1238,26 @@ function updateMarkReadButton(selectedDate, data, today, gain) {
   if (!dom.markReadBtn) return;
   dom.markReadBtn.hidden = false;
   if (data.planRead) {
-    dom.markReadBtn.disabled = true;
-    dom.markReadBtn.textContent = 'Completed ✓';
+    if (data.quizPoints != null) {
+      dom.markReadBtn.disabled = true;
+      dom.markReadBtn.textContent = `Completed ✓ · +${data.quizPoints} quiz ${data.quizPoints === 1 ? 'point' : 'points'}`;
+      return;
+    }
+    dom.markReadBtn.disabled = false;
+    dom.markReadBtn.textContent = data.quizDone || data.counterDone
+      ? 'Take quiz for points'
+      : 'Take the quiz';
     return;
   }
   const remaining = readTimerState.dayKey === selectedDate ? readTimerState.remaining : 0;
   if (!unlockedReadDays.has(selectedDate) && remaining > 0) {
     dom.markReadBtn.disabled = true;
-    dom.markReadBtn.textContent = `Completed (${remaining}s)`;
+    dom.markReadBtn.textContent = `Reading… (${remaining}s)`;
   } else {
     dom.markReadBtn.disabled = false;
-    dom.markReadBtn.textContent = today ? `Completed (+${gain})` : 'Completed';
+    dom.markReadBtn.textContent = today
+      ? `Take quiz · up to +${gain + QUIZ_REWARDS.at(-1)}`
+      : 'Take the quiz';
   }
 }
 
@@ -1357,14 +1422,15 @@ function renderReading() {
 
   if (dom.counterActivityBox) {
     const activity = COUNTER_ACTIVITIES[state.selectedDay - 1] || COUNTER_ACTIVITIES[0];
-    const showActivity = Boolean(activity) && (data.planRead || preview);
+    const quizComplete = Boolean(data.quizDone) || Boolean(data.counterDone);
+    const showActivity = Boolean(activity) && (preview || (data.planRead && quizComplete));
     dom.counterActivityBox.hidden = !showActivity;
     if (showActivity) {
       const done = Boolean(data.counterDone);
       dom.counterActivityBox.classList.toggle('is-done', done);
       if (dom.counterActivityTitle) dom.counterActivityTitle.textContent = activity.title;
       if (dom.counterActivityDesc) dom.counterActivityDesc.textContent = activity.detail;
-      if (dom.counterActivityBadge) dom.counterActivityBadge.textContent = done ? 'Completed' : 'After reading';
+      if (dom.counterActivityBadge) dom.counterActivityBadge.textContent = done ? 'Completed' : 'After the quiz';
       if (dom.counterActivityBtn) {
         dom.counterActivityBtn.textContent = done ? 'Completed ✓' : 'Mark as done';
         dom.counterActivityBtn.setAttribute('aria-pressed', String(done));
@@ -1453,8 +1519,13 @@ function renderJourney() {
       (sum, key) => sum + (Number(state.reads[key]?.extraReads) || 0),
       0
     );
+    const quizBonus = state.stats.readDays.reduce(
+      (sum, key) => sum + (state.reads[key]?.planRead ? Number(state.reads[key]?.quizPoints) || 0 : 0),
+      0
+    );
     const rows = [
-      ['Readings & extras', state.stats.dailyPoints],
+      ['Reading & extra points', state.stats.dailyPoints - quizBonus],
+      ['Quiz bonuses', quizBonus],
       ['Milestone bonuses', state.stats.milestonePoints],
       ['Total points', state.stats.points]
     ];
@@ -1824,10 +1895,8 @@ function onTourAction(action) {
   }
   if (action === 'read') {
     if (!state.entered) openApp();
-    else switchView('today');
-    window.setTimeout(() => {
-      dom.readingCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 80);
+    else if (state.view !== 'today') switchView('today');
+    window.setTimeout(() => scrollToReadingStart({ smooth: true }), 80);
   }
 }
 
@@ -2142,8 +2211,8 @@ function openDayCompleteDialog(dayIndex) {
   }
   if (dom.dayCompleteText) {
     dom.dayCompleteText.textContent = entry && entry.ref
-      ? `${entry.ref} and today’s counter activity are both finished.`
-      : 'Today’s Bible reading and counter activity are both finished.';
+      ? `${entry.ref}, today’s quiz, and the counter activity are all finished.`
+      : 'Today’s Bible reading, quiz, and counter activity are all finished.';
   }
   if (dom.dayCompleteStreak) dom.dayCompleteStreak.textContent = String(state.stats.currentStreak);
   if (dom.dayCompletePoints) dom.dayCompletePoints.textContent = String(state.stats.points);
@@ -2151,7 +2220,241 @@ function openDayCompleteDialog(dayIndex) {
   openDialog(dom.dayCompleteDialog);
 }
 
-async function markRead() {
+/* ── Quick quiz before the counter activity ─────────────────── */
+
+let quizState = null; // { day, questions, solved, quizPoints }
+
+function shuffle(list) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+function quizPlanEntry() {
+  const plan = currentPlan();
+  const bibleLang = getBibleLang();
+  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
+  return mlPlan || plan;
+}
+
+function openQuiz() {
+  if (!requireProfile()) return;
+  const day = state.selectedDay;
+  const questions = QUIZZES[day];
+  if (!questions || !questions.length) {
+    markRead();
+    return;
+  }
+  const activePlan = quizPlanEntry();
+  quizState = {
+    day,
+    questions,
+    solved: false,
+    currentIndex: 0,
+    checked: questions.map(() => false),
+    correctCount: 0,
+    summary: ''
+  };
+
+  if (dom.quizKicker) dom.quizKicker.textContent = `Quick check · Day ${day}`;
+  if (dom.quizTitle) dom.quizTitle.textContent = 'Before today’s task';
+  if (dom.quizSubtitle) {
+    dom.quizSubtitle.textContent = `${activePlan.ref} · Answer every question to earn quiz points and unlock today’s task.`;
+  }
+  if (dom.quizFeedback) {
+    dom.quizFeedback.textContent = '';
+    dom.quizFeedback.classList.remove('is-correct', 'is-wrong', 'is-partial');
+  }
+  if (dom.quizSubmit) {
+    dom.quizSubmit.textContent = `0/${questions.length} checked`;
+    dom.quizSubmit.disabled = true;
+  }
+  renderQuizQuestions(questions);
+  showQuizQuestion(0);
+  openDialog(dom.quizDialog);
+}
+
+function renderQuizQuestions(questions) {
+  if (!dom.quizQuestions) return;
+  const fragment = document.createDocumentFragment();
+  questions.forEach((item, index) => {
+    const fieldset = el('fieldset', `quiz-question${index === 0 ? ' is-active' : ''}`);
+    fieldset.dataset.quizIndex = String(index);
+    const legend = el('legend', 'quiz-question-text');
+    legend.append(el('span', 'quiz-question-num', String(index + 1)), document.createTextNode(item.q));
+    fieldset.append(legend);
+
+    const options = el('div', 'quiz-options');
+    shuffle(item.options).forEach((option) => {
+      const label = el('label', 'quiz-option');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `quiz-q-${index}`;
+      input.value = option;
+      label.append(input, el('span', 'quiz-option-text', option));
+      options.append(label);
+    });
+    fieldset.append(options);
+    fragment.append(fieldset);
+  });
+  dom.quizQuestions.replaceChildren(fragment);
+}
+
+function showQuizQuestion(index) {
+  if (!quizState || !dom.quizQuestions) return;
+  const lastIndex = quizState.questions.length - 1;
+  quizState.currentIndex = Math.max(0, Math.min(lastIndex, index));
+  dom.quizQuestions.querySelectorAll('.quiz-question').forEach((question, questionIndex) => {
+    question.classList.toggle('is-active', questionIndex === quizState.currentIndex);
+  });
+  if (dom.quizProgress) {
+    dom.quizProgress.textContent = `Question ${quizState.currentIndex + 1} of ${quizState.questions.length}`;
+  }
+  if (dom.quizPrev) dom.quizPrev.disabled = quizState.currentIndex === 0;
+  if (dom.quizNext) dom.quizNext.disabled = quizState.currentIndex === lastIndex;
+  if (dom.quizQuestions) dom.quizQuestions.scrollTop = 0;
+  showCurrentQuestionFeedback();
+}
+
+function setQuizFeedback(text, className) {
+  if (!dom.quizFeedback) return;
+  dom.quizFeedback.textContent = text;
+  dom.quizFeedback.classList.remove('is-correct', 'is-wrong', 'is-partial');
+  if (className) dom.quizFeedback.classList.add(className);
+}
+
+function showCurrentQuestionFeedback() {
+  if (!quizState) return;
+  if (quizState.solved) {
+    setQuizFeedback(quizState.summary, quizState.correctCount === quizState.questions.length ? 'is-correct' : 'is-partial');
+    return;
+  }
+
+  const index = quizState.currentIndex;
+  const fieldset = dom.quizQuestions?.querySelector(`.quiz-question[data-quiz-index="${index}"]`);
+  if (quizState.checked[index]) {
+    const selected = fieldset?.querySelector('input:checked');
+    const correct = selected?.value === quizState.questions[index].answer;
+    setQuizFeedback(
+      correct ? 'Correct.' : `Not quite. The correct answer is ${quizState.questions[index].answer}.`,
+      correct ? 'is-correct' : 'is-wrong'
+    );
+    return;
+  }
+
+  const answeredCount = quizState.checked.filter(Boolean).length;
+  setQuizFeedback(
+    answeredCount
+      ? `${answeredCount}/${quizState.questions.length} answered. Choose an answer to check it.`
+      : 'Choose an answer. It will be checked immediately.'
+  );
+}
+
+function checkQuizAnswer(event) {
+  if (!quizState || quizState.solved) return;
+  const input = event.target;
+  if (!(input instanceof HTMLInputElement) || input.type !== 'radio') return;
+
+  const fieldset = input.closest('.quiz-question');
+  const index = Number(fieldset?.dataset.quizIndex);
+  if (!fieldset || !Number.isInteger(index) || quizState.checked[index]) return;
+
+  const question = quizState.questions[index];
+  const correct = input.value === question.answer;
+  quizState.checked[index] = true;
+  if (correct) quizState.correctCount += 1;
+
+  fieldset.classList.add(correct ? 'is-correct' : 'is-wrong');
+  fieldset.querySelectorAll('.quiz-option').forEach((label) => {
+    const option = label.querySelector('input');
+    if (option?.value === question.answer) label.classList.add('is-answer');
+    if (option?.checked) label.classList.add(correct ? 'is-selected-correct' : 'is-selected-wrong');
+  });
+  fieldset.querySelectorAll('input').forEach((option) => { option.disabled = true; });
+
+  const answeredCount = quizState.checked.filter(Boolean).length;
+  if (answeredCount === quizState.questions.length) {
+    finishQuiz();
+    return;
+  }
+
+  setQuizFeedback(
+    correct ? 'Correct.' : `Not quite. The correct answer is ${question.answer}.`,
+    correct ? 'is-correct' : 'is-wrong'
+  );
+  if (dom.quizSubmit) dom.quizSubmit.textContent = `${answeredCount}/${quizState.questions.length} checked`;
+}
+
+function finishQuiz() {
+  if (!quizState || quizState.solved) return;
+  quizState.solved = true;
+  quizState.quizPoints = QUIZ_REWARDS[quizState.correctCount] ?? QUIZ_REWARDS[0];
+  quizState.summary = `${quizState.correctCount}/${quizState.questions.length} correct · +${quizState.quizPoints} ${
+    quizState.quizPoints === 1 ? 'point' : 'points'
+  } added to your score.`;
+  setQuizFeedback(
+    quizState.summary,
+    quizState.correctCount === quizState.questions.length ? 'is-correct' : 'is-partial'
+  );
+  if (dom.quizSubmit) {
+    dom.quizSubmit.textContent = `Continue · +${quizState.quizPoints} ${quizState.quizPoints === 1 ? 'point' : 'points'}`;
+    dom.quizSubmit.disabled = false;
+  }
+  void completeQuizStep(quizState.day, quizState.quizPoints);
+}
+
+/* Score the quiz once. Previously read days receive the award without another
+   reading credit; new days receive both in the same local update. */
+async function completeQuizStep(dayNumber, quizPoints) {
+  const selectedDate = dateForDay(EVENT.start, dayNumber);
+  const data = readState(selectedDate);
+  if (data.quizPoints != null) return;
+  if (!data.planRead) {
+    await markRead(quizPoints);
+    return;
+  }
+  const beforePoints = dayPoints(data, EVENT.points);
+  state.reads[selectedDate] = {
+    planRead: true,
+    extraReads: Number(data.extraReads) || 0,
+    refs: data.refs || [],
+    counterDone: Boolean(data.counterDone),
+    quizDone: true,
+    quizPoints
+  };
+  recompute();
+  persist();
+  if (selectedDate >= EVENT.start && selectedDate <= EVENT.end && state.phase !== 'before') {
+    await saveDay(selectedDate);
+    await syncReader();
+  }
+  renderAll();
+  const gained = Math.max(0, dayPoints(state.reads[selectedDate], EVENT.points) - beforePoints);
+  showToast(`Quiz scored · +${gained} ${gained === 1 ? 'point' : 'points'}. Today’s task is unlocked.`);
+}
+
+function submitQuiz(event) {
+  event.preventDefault();
+  if (!quizState || !dom.quizForm) return;
+
+  if (quizState.solved) {
+    closeDialog(dom.quizDialog);
+    quizState = null;
+    return;
+  }
+
+  const unansweredIndex = quizState.checked.findIndex((checked) => !checked);
+  if (unansweredIndex !== -1) {
+    setQuizFeedback('Choose an answer for every question. Each answer is checked immediately.', 'is-partial');
+    showQuizQuestion(unansweredIndex);
+    return;
+  }
+}
+
+async function markRead(quizPoints = null) {
   if (!requireProfile()) return;
   const preview = earlyOpen();
   const day = dateForDay(EVENT.start, state.selectedDay);
@@ -2174,7 +2477,9 @@ async function markRead() {
     planRead: true,
     extraReads: Number(data.extraReads) || 0,
     refs: data.refs || [],
-    counterDone: Boolean(data.counterDone)
+    counterDone: Boolean(data.counterDone),
+    quizDone: true,
+    quizPoints
   };
   recompute();
   persist();
@@ -2186,10 +2491,11 @@ async function markRead() {
   if (today) {
     const gained = Math.max(0, dayPoints(state.reads[day], EVENT.points) - beforePoints);
     const streak = state.stats.currentStreak;
+    const pointLabel = gained === 1 ? 'point' : 'points';
     showToast(
       streak > beforeStreak
-        ? `+${gained} points · ${streak} day streak`
-        : `+${gained} points`
+        ? `+${gained} ${pointLabel} · ${streak} day streak`
+        : `+${gained} ${pointLabel}`
     );
   } else {
     showToast('Reading marked as completed!');
@@ -2206,12 +2512,18 @@ async function toggleCounterActivity() {
   if (!preview && selectedDate > state.today) return;
   const data = readState(selectedDate);
   if (!data.planRead && !preview) return;
+  if (!preview && !data.quizDone && !data.counterDone) {
+    showToast('Complete today’s quiz to unlock the counter activity.');
+    return;
+  }
   const nextDone = !data.counterDone;
   state.reads[selectedDate] = {
     planRead: Boolean(data.planRead),
     extraReads: Number(data.extraReads) || 0,
     refs: data.refs || [],
-    counterDone: nextDone
+    counterDone: nextDone,
+    quizDone: Boolean(data.quizDone) || nextDone,
+    quizPoints: data.quizPoints
   };
   persist();
   if (!preview && selectedDate >= EVENT.start && selectedDate <= EVENT.end) {
@@ -2240,7 +2552,9 @@ async function logExtra(ref) {
     planRead: Boolean(data.planRead),
     extraReads: (Number(data.extraReads) || 0) + 1,
     refs: [...(data.refs || []), ref].slice(0, 4),
-    counterDone: Boolean(data.counterDone)
+    counterDone: Boolean(data.counterDone),
+    quizDone: Boolean(data.quizDone),
+    quizPoints: data.quizPoints
   };
   recompute();
   persist();
@@ -2611,7 +2925,7 @@ function bindEvents() {
 
   if (dom.openReadingBtn) {
     dom.openReadingBtn.addEventListener('click', () => {
-      dom.readingCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToReadingStart({ smooth: true });
     });
   }
   if (dom.quickReflectBtn) {
@@ -2704,7 +3018,20 @@ function bindEvents() {
   });
   if (dom.onboardForm) dom.onboardForm.addEventListener('submit', submitOnboarding);
 
-  if (dom.markReadBtn) dom.markReadBtn.addEventListener('click', markRead);
+  if (dom.markReadBtn) dom.markReadBtn.addEventListener('click', openQuiz);
+  if (dom.quizForm) dom.quizForm.addEventListener('submit', submitQuiz);
+  if (dom.quizQuestions) dom.quizQuestions.addEventListener('change', checkQuizAnswer);
+  if (dom.quizPrev) {
+    dom.quizPrev.addEventListener('click', () => showQuizQuestion(quizState.currentIndex - 1));
+  }
+  if (dom.quizNext) {
+    dom.quizNext.addEventListener('click', () => showQuizQuestion(quizState.currentIndex + 1));
+  }
+  if (dom.quizClose) dom.quizClose.addEventListener('click', () => {
+    quizState = null;
+    closeDialog(dom.quizDialog);
+  });
+  if (dom.quizDialog) dom.quizDialog.addEventListener('close', () => { quizState = null; });
   if (dom.counterActivityBtn) dom.counterActivityBtn.addEventListener('click', toggleCounterActivity);
   if (dom.writeNoteBtn) dom.writeNoteBtn.addEventListener('click', () => openNote(null));
   if (dom.extraReadBtn) dom.extraReadBtn.addEventListener('click', openExtraDialog);

@@ -42,10 +42,12 @@ export function dayPoints(day, pointsConfig) {
   if (!day) return 0;
   const plan = Boolean(day.planRead);
   const extras = Math.max(0, Math.min(pointsConfig.maxExtras, Number(day.extraReads) || 0));
+  const quizBonus = plan ? Math.max(0, Math.min(10, Number(day.quizPoints) || 0)) : 0;
   if (!plan && extras === 0) return 0;
   const base = pointsConfig.plan;
   const paidExtras = plan ? extras : Math.max(0, extras - 1);
-  return Math.min(pointsConfig.dailyCap, base + paidExtras * pointsConfig.extra);
+  const readingPoints = Math.min(pointsConfig.dailyCap, base + paidExtras * pointsConfig.extra);
+  return readingPoints + quizBonus;
 }
 
 export function milestonesReached(longest, config) {

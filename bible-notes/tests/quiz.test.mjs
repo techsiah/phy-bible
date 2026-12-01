@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+
+import { QUIZZES, QUIZ_REWARDS } from '../js/quiz.js';
+import { PLAN } from '../js/plan.js';
+import { normalizeReads } from '../js/store.js';
+
+const days = Object.keys(QUIZZES).map(Number).sort((a, b) => a - b);
+
+test('every day in the plan has a quiz', () => {
+  assert.equal(PLAN.length, 25);
+  for (const entry of PLAN) {
+    assert.ok(days.includes(entry.day), `Day ${entry.day} is missing a quiz`);
+  }
+});
+
+test('each quiz has three well-formed questions', () => {
+  for (const day of days) {
+    const questions = QUIZZES[day];
+    assert.ok(Array.isArray(questions) && questions.length === 3, `Day ${day} needs 3 questions`);
+    for (const item of questions) {
+      assert.ok(item.q, `Day ${day}: question text is empty`);
+      assert.ok(item.answer, `Day ${day}: answer is empty`);
+      assert.equal(item.options.length, 4, `Day ${day}: "${item.q}" needs 4 options`);
+      assert.equal(new Set(item.options).size, 4, `Day ${day}: "${item.q}" has duplicate options`);
+      assert.ok(item.options.includes(item.answer), `Day ${day}: answer is not one of the options`);
+    }
+  }
+});
+
+test('quiz rewards match the correct-answer count, including participation', () => {
+  assert.deepEqual(QUIZ_REWARDS, [1, 3, 5, 10]);
+});
+
+test('mobile quiz provides question navigation and shows one question at a time', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const css = await readFile(new URL('../styles.css', import.meta.url), 'utf8');
+
+  assert.match(html, /class="quiz-mobile-nav"/);
+  for (const id of ['quizPrev', 'quizProgress', 'quizNext']) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(css, /\.quiz-sheet:not\(\[open\]\)\s*\{\s*display:\s*none;/);
+  assert.match(css, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.quiz-mobile-nav\s*\{[\s\S]*?display:\s*flex;/);
+  assert.match(css, /\.quiz-question:not\(\.is-active\)\s*\{\s*display:\s*none;/);
+});
+
+test('answers are checked immediately and locked after selection', async () => {
+  const app = await readFile(new URL('../js/app.js', import.meta.url), 'utf8');
+
+  assert.match(app, /quizQuestions\.addEventListener\('change',\s*checkQuizAnswer\)/);
+  assert.match(app, /quizState\.checked\[index\]\s*=\s*true/);
+  assert.match(app, /fieldset\.querySelectorAll\('input'\)\.forEach\(\(option\)\s*=>\s*\{\s*option\.disabled\s*=\s*true;/);
+  assert.match(app, /answeredCount === quizState\.questions\.length[\s\S]*?finishQuiz\(\)/);
+});
+
+test('quiz completion survives normalization and older records default to incomplete', () => {
+  const reads = normalizeReads({
+    '2026-12-01': { planRead: true, quizDone: true, quizPoints: 10 },
+    '2026-12-02': { planRead: true }
+  });
+
+  assert.equal(reads['2026-12-01'].quizDone, true);
+  assert.equal(reads['2026-12-01'].quizPoints, 10);
+  assert.equal(reads['2026-12-02'].quizDone, false);
+  assert.equal(reads['2026-12-02'].quizPoints, null);
+});

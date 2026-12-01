@@ -13,515 +13,72 @@ export const PLAN = [
   {
     "day": 1,
     "theme": "Hope",
-    "title": "The Mountain of the Lord",
-    "ref": "Isaiah 2:1–5",
-    "prompt": "Where is God asking you to walk in his light this Advent?",
+    "title": "The Word Made Flesh",
+    "ref": "John 1:1–14",
+    "prompt": "Where is the Word asking to be born in your life this Advent?",
     "verses": [
       {
         "v": 1,
-        "t": "The word that Isaiah, the son of Amoz, saw concerning Judah and Jerusalem."
+        "t": "In the beginning was the Word, and the Word was with God, and God was the Word."
       },
       {
         "v": 2,
-        "t": "And in the last days, the mountain of the house of the Lord will be prepared at the summit of the mountains, and it will be exalted above the hills, and all the nations shall flow to it."
+        "t": "He was with God in the beginning."
       },
       {
         "v": 3,
-        "t": "And many peoples will go, and they will say: “Let us approach and ascend to the mountain of the Lord, and to the house of the God of Jacob. And he will teach us his ways, and we will walk in his paths.” For the law will go forth from Zion, and the Word of the Lord from Jerusalem."
+        "t": "All things were made through Him, and nothing that was made was made without Him."
       },
       {
         "v": 4,
-        "t": "And he will judge the nations, and he will rebuke many peoples. And they shall forge their swords into plowshares, and their spears into sickles. Nation will not lift up sword against nation, neither will they continue to train for battle."
+        "t": "Life was in Him, and Life was the light of men."
       },
       {
         "v": 5,
-        "t": "O house of Jacob, let us approach and walk in the light of the Lord."
+        "t": "And the light shines in the darkness, and the darkness did not comprehend it."
+      },
+      {
+        "v": 6,
+        "t": "There was a man sent by God, whose name was John."
+      },
+      {
+        "v": 7,
+        "t": "He arrived as a witness to offer testimony about the Light, so that all would believe through him."
+      },
+      {
+        "v": 8,
+        "t": "He was not the Light, but he was to offer testimony about the Light."
+      },
+      {
+        "v": 9,
+        "t": "The true Light, which illuminates every man, was coming into this world."
+      },
+      {
+        "v": 10,
+        "t": "He was in the world, and the world was made through him, and the world did not recognize him."
+      },
+      {
+        "v": 11,
+        "t": "He went to his own, and his own did not accept him."
+      },
+      {
+        "v": 12,
+        "t": "Yet whoever did accept him, those who believed in his name, he gave them the power to become the sons of God."
+      },
+      {
+        "v": 13,
+        "t": "These are born, not of blood, nor of the will of flesh, nor of the will of man, but of God."
+      },
+      {
+        "v": 14,
+        "t": "And the Word became flesh, and he lived among us, and we saw his glory, glory like that of an only-begotten Son from the Father, full of grace and truth."
       }
     ]
   },
   {
     "day": 2,
     "theme": "Promise",
-    "title": "The Shoot of Jesse",
-    "ref": "Isaiah 11:1–10",
-    "prompt": "Which fruit of the Spirit do you most need this season?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "And a rod will go forth from the root of Jesse, and a flower will ascend from his root."
-      },
-      {
-        "v": 2,
-        "t": "And the Spirit of the Lord will rest upon him: the spirit of wisdom and understanding, the spirit of counsel and fortitude, the spirit of knowledge and piety."
-      },
-      {
-        "v": 3,
-        "t": "And he will be filled with the spirit of the fear of the Lord. He will not judge according to the sight of the eyes, nor reprove according to the hearing of the ears."
-      },
-      {
-        "v": 4,
-        "t": "Instead, he will judge the poor with justice, and he will reprove the meek of the earth with fairness. And he will strike the earth with the rod of his mouth, and he will slay the impious with the spirit of his lips."
-      },
-      {
-        "v": 5,
-        "t": "And justice will be the belt around his waist. And faith will be the warrior’s belt at his side."
-      },
-      {
-        "v": 6,
-        "t": "The wolf will dwell with the lamb; and the leopard will lie down with the kid; the calf and the lion and the sheep will abide together; and a little boy will drive them."
-      },
-      {
-        "v": 7,
-        "t": "The calf and the bear will feed together; their young ones will rest together. And the lion will eat straw like the ox."
-      },
-      {
-        "v": 8,
-        "t": "And a breastfeeding infant will play above the lair of the asp. And a child who has been weaned will thrust his hand into the den of the king snake."
-      },
-      {
-        "v": 9,
-        "t": "They will not harm, and they will not kill, on all my holy mountain. For the earth has been filled with the knowledge of the Lord, like the waters covering the sea."
-      },
-      {
-        "v": 10,
-        "t": "In that day, the root of Jesse, who stands as a sign among the people, the same the Gentiles shall beseech, and his sepulcher will be glorious."
-      }
-    ]
-  },
-  {
-    "day": 3,
-    "theme": "Feast",
-    "title": "Death Swallowed Up",
-    "ref": "Isaiah 25:6–10",
-    "prompt": "What tears is God wiping away in your life right now?",
-    "verses": [
-      {
-        "v": 6,
-        "t": "And the Lord of hosts will cause all the peoples on this mountain to feast on fatness, to feast on wine, a fatness full of marrow, a purified wine."
-      },
-      {
-        "v": 7,
-        "t": "And he will cast down violently, on this mountain, the face of the chains, with which all peoples had been bound, and the net, with which all nations had been covered."
-      },
-      {
-        "v": 8,
-        "t": "He will violently cast down death forever. And the Lord God will take away the tears from every face, and he will take away the disgrace of his people from the entire earth. For the Lord has spoken it."
-      },
-      {
-        "v": 9,
-        "t": "And they will say in that day: “Behold, this is our God! We have waited for him, and he will save us. This is the Lord! We have endured for him. We will exult and rejoice in his salvation.”"
-      },
-      {
-        "v": 10,
-        "t": "For the hand of the Lord will rest upon this mountain. And Moab will be trampled under him, just as stubble is worn away by a wagon."
-      }
-    ]
-  },
-  {
-    "day": 4,
-    "theme": "Healing",
-    "title": "The Desert Blooms",
-    "ref": "Isaiah 35:1–10",
-    "prompt": "Name one dry place where you are asking God for streams of water.",
-    "verses": [
-      {
-        "v": 1,
-        "t": "The desolate and impassable land will rejoice, and the place of solitude will exult, and it will flourish like the lily."
-      },
-      {
-        "v": 2,
-        "t": "It will spring up and blossom, and it will exult with rejoicing and praising. The glory of Lebanon has been given to it, with the beauty of Carmel and Sharon. These will see the glory of the Lord and the beauty of our God."
-      },
-      {
-        "v": 3,
-        "t": "Strengthen the lax hands, and confirm the weak knees!"
-      },
-      {
-        "v": 4,
-        "t": "Say to the fainthearted: “Take courage and fear not! Behold, your God will bring the vindication of retribution. God himself will arrive to save you.”"
-      },
-      {
-        "v": 5,
-        "t": "Then the eyes of the blind will be opened, and the ears of the deaf will be cleared."
-      },
-      {
-        "v": 6,
-        "t": "Then the disabled will leap like a buck, and the tongue of the mute will be untied. For the waters have burst forth in the desert, and torrents in solitary places."
-      },
-      {
-        "v": 7,
-        "t": "And the land that was dry will have a pond, and the thirsty land will have fountains of water. In the hollows where the serpents lived before, there will rise up the greenery of reed and bulrush."
-      },
-      {
-        "v": 8,
-        "t": "And there shall be a path and a road in that place. And it will be called the Holy Way. The defiled will not pass through it. For this will be an upright path for you, so much so that the foolish will not wander along it."
-      },
-      {
-        "v": 9,
-        "t": "There will be no lions in that place, and harmful wild animals will neither climb up to it, nor be found there. Only those who have been freed will walk in that place."
-      },
-      {
-        "v": 10,
-        "t": "And the redeemed of the Lord will be converted, and they will return to Zion with praising. And everlasting joy will be upon their heads. They will obtain gladness and rejoicing. For pain and sorrow will flee away. ["
-      }
-    ]
-  },
-  {
-    "day": 5,
-    "theme": "Comfort",
-    "title": "Prepare the Way",
-    "ref": "Isaiah 40:1–11",
-    "prompt": "What valley needs to be filled in your heart before Christmas?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "“Be consoled, be consoled, O my people!” says your God."
-      },
-      {
-        "v": 2,
-        "t": "Speak to the heart of Jerusalem, and call out to her! For her malice has reached its end. Her iniquity has been forgiven. She has received double for all her sins from the hand of the Lord."
-      },
-      {
-        "v": 3,
-        "t": "The voice of one crying out in the desert: “Prepare the way of the Lord! Make straight the paths of our God, in a solitary place."
-      },
-      {
-        "v": 4,
-        "t": "Every valley will be exalted, and every mountain and hill will be brought low. And the crooked will be straightened, and the uneven will become level ways."
-      },
-      {
-        "v": 5,
-        "t": "And the glory of the Lord will be revealed. And all flesh together will see that the mouth of the Lord has spoken.”"
-      },
-      {
-        "v": 6,
-        "t": "The voice of one saying, “Cry out!” And I said, “What should I cry out?” “All flesh is grass, and all its glory is like the flower of the field."
-      },
-      {
-        "v": 7,
-        "t": "The grass has dried up, and the flower has fallen. For the Spirit of the Lord has blown over it. Truly, the people are like grass."
-      },
-      {
-        "v": 8,
-        "t": "The grass has dried up, and the flower has fallen. But the Word of our Lord remains for eternity.”"
-      },
-      {
-        "v": 9,
-        "t": "You who evangelize Zion, climb a high mountain! You who evangelize Jerusalem, lift up your voice with strength! Lift it up! Do not be afraid! Say to the cities of Judah: “Behold, your God!”"
-      },
-      {
-        "v": 10,
-        "t": "Behold, the Lord God will arrive in strength, and his arm will rule. Behold, his reward is with him, and his work is before him."
-      },
-      {
-        "v": 11,
-        "t": "He will pasture his flock like a shepherd. He will gather together the lambs with his arm, and he will lift them up to his bosom, and he himself will carry the very young."
-      }
-    ]
-  },
-  {
-    "day": 6,
-    "theme": "Anointing",
-    "title": "Good News to the Poor",
-    "ref": "Isaiah 61:1–11",
-    "prompt": "Who near you needs good news, healing, or freedom today?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "The Spirit of the Lord is upon me, for the Lord has anointed me. He has sent me to bring good news to the meek, so as to heal the contrite of heart, to preach leniency to captives and release to the confined,"
-      },
-      {
-        "v": 2,
-        "t": "and so to proclaim the acceptable year of the Lord and the day of vindication of our God: to console all who are mourning,"
-      },
-      {
-        "v": 3,
-        "t": "to take up the mourners of Zion and to give them a crown in place of ashes, an oil of joy in place of mourning, a cloak of praise in place of a spirit of grief. And there, they shall be called the strong ones of justice, the planting of the Lord, unto glorification."
-      },
-      {
-        "v": 4,
-        "t": "And they will rebuild the deserted places of past ages, and they will raise up the ruins of antiquity, and they will repair the desolate cities, which had been dissipated for generation after generation."
-      },
-      {
-        "v": 5,
-        "t": "And foreigners will stand up and will pasture your flocks. And the sons of sojourners will be your farmers and the workers of your vineyards."
-      },
-      {
-        "v": 6,
-        "t": "But you yourselves will be called the priests of the Lord. It will be said to you, “You are the ministers of our God.” You will eat from the strength of the Gentiles, and you will pride yourself on their glory."
-      },
-      {
-        "v": 7,
-        "t": "Instead of your double confusion and shame, they will praise their portion. Because of this, they will possess double in their land. Everlasting joy will be for them."
-      },
-      {
-        "v": 8,
-        "t": "For I am the Lord, who loves judgment and who holds hatred for robbery within a burnt offering. And I will turn their work into truth, and I will forge a perpetual covenant with them."
-      },
-      {
-        "v": 9,
-        "t": "And they will know their offspring among the nations, and their progeny in the midst of the peoples. All who see them will recognize them: that these are the offspring whom the Lord has blessed."
-      },
-      {
-        "v": 10,
-        "t": "I will rejoice greatly in the Lord, and my soul will exult in my God. For he has clothed me with the vestments of salvation, and he has wrapped me in the clothing of justice, like a groom arrayed with a crown, and like a bride adorned with her jewels."
-      },
-      {
-        "v": 11,
-        "t": "For as the earth brings forth its seedlings and the garden produces its seeds, so will the Lord God bring forth justice and praise in the sight of all the nations. ["
-      }
-    ]
-  },
-  {
-    "day": 7,
-    "theme": "Sign",
-    "title": "Emmanuel",
-    "ref": "Isaiah 7:10–14",
-    "prompt": "What would it mean for you to trust the sign God has already given?",
-    "verses": [
-      {
-        "v": 10,
-        "t": "And the Lord spoke further to Ahaz, saying:"
-      },
-      {
-        "v": 11,
-        "t": "Ask for a sign for yourself from the Lord your God, from the depths below, even to the heights above."
-      },
-      {
-        "v": 12,
-        "t": "And Ahaz said, “I will not ask, for I will not tempt the Lord.”"
-      },
-      {
-        "v": 13,
-        "t": "And he said: “Then listen, O house of David. Is it such a small thing for you to trouble men, that you must also trouble my God?"
-      },
-      {
-        "v": 14,
-        "t": "For this reason, the Lord himself will grant to you a sign. Behold, a virgin will conceive, and she will give birth to a son, and his name will be called Immanuel."
-      }
-    ]
-  },
-  {
-    "day": 8,
-    "theme": "Place",
-    "title": "Bethlehem",
-    "ref": "Micah 5:1–4",
-    "prompt": "God chooses the small and overlooked. Where do you feel small?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "Now you will be devastated, you daughter of a robber. They have placed a blockade against us, with a rod they will strike the jaw of the judge of Israel."
-      },
-      {
-        "v": 2,
-        "t": "And you, Bethlehem Ephrata, are a little one among the thousands of Judah. From you will go forth he who shall be the ruler in Israel, and his landing place has been set from the beginning, from the days of eternity."
-      },
-      {
-        "v": 3,
-        "t": "Because of this, he will provide for them, even until the time in which she who bears him gives birth. And the remnant of his brothers will be converted to the sons of Israel."
-      },
-      {
-        "v": 4,
-        "t": "And he will stand firm and feed on the strength of the Lord, according to the sublime name of the Lord his God. And they will be converted, for now he will be magnified, even to the ends of the earth."
-      }
-    ]
-  },
-  {
-    "day": 9,
-    "theme": "Joy",
-    "title": "The Lord in Your Midst",
-    "ref": "Zephaniah 3:14–18",
-    "prompt": "What would change if you believed God rejoices over you?",
-    "verses": [
-      {
-        "v": 14,
-        "t": "Give praise, daughter of Zion. Shout joyfully, Israel. Rejoice and exult with all your heart, daughter of Jerusalem."
-      },
-      {
-        "v": 15,
-        "t": "The Lord has taken away your judgment; he has turned aside your foes. The king of Israel, the Lord, is in your midst; you shall no longer fear evil."
-      },
-      {
-        "v": 16,
-        "t": "In that day, it will be said to Jerusalem, “Do not be afraid,” and to Zion, “Do not let your hands be weakened.”"
-      },
-      {
-        "v": 17,
-        "t": "The Lord your God is the strength in your midst; he will save. He will rejoice over you with gladness. In his love, he will be silent. He will exult over you with praise."
-      },
-      {
-        "v": 18,
-        "t": "The triflers who withdrew from the law, I will gather together, because they were from you, so that you may no longer suffer disgrace over them."
-      }
-    ]
-  },
-  {
-    "day": 10,
-    "theme": "Glory",
-    "title": "Jerusalem Restored",
-    "ref": "Baruch 5:1–9",
-    "prompt": "What robe of mourning is God asking you to take off?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "“ ‘Take off, O Jerusalem, the garment of your sorrow and troubles, and put on your beauty and the honor of that eternal glory, which you have from God."
-      },
-      {
-        "v": 2,
-        "t": "God will surround you with a double garment of justice, and he will set a crown on your head of everlasting honor."
-      },
-      {
-        "v": 3,
-        "t": "For God will reveal his splendor in you to all who are under heaven."
-      },
-      {
-        "v": 4,
-        "t": "For your name will be given to you by God for eternity: the peace of justice and the honor of piety."
-      },
-      {
-        "v": 5,
-        "t": "Arise, O Jerusalem, and stand in exaltation, and look around towards the east, and see your sons, gathering together, from the rising of the sun to the setting of the sun, by the word of the Holy One, rejoicing in the remembrance of God."
-      },
-      {
-        "v": 6,
-        "t": "For they went out from you on foot, led by the enemies, but the Lord will lead them to you, being carried in honor like sons of the kingdom."
-      },
-      {
-        "v": 7,
-        "t": "For God has resolved to humble every high mountain and the longstanding cliffs, and to fill up the steep valleys in order to level the ground, so that Israel may walk diligently in the honor of God."
-      },
-      {
-        "v": 8,
-        "t": "Yet the woods and every sweet-smelling tree have provided shade for Israel by the commandment of God."
-      },
-      {
-        "v": 9,
-        "t": "For God will lead Israel with joy into the light of his majesty, with mercy and justice, which is from him.’ ” ["
-      }
-    ]
-  },
-  {
-    "day": 11,
-    "theme": "Messenger",
-    "title": "The Refiner's Fire",
-    "ref": "Malachi 3:1–4",
-    "prompt": "What needs refining in you before the Lord comes?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "Behold, I send my angel, and he will prepare the way before my face. And presently the Sovereign, whom you seek, and the angel of testimony, whom you desire, will arrive at his temple. Behold, he approaches, says the Lord of hosts."
-      },
-      {
-        "v": 2,
-        "t": "And who will be able to consider the day of his advent, and who will stand firm in order to see him? For he is like a refining fire, and like the fuller’s herb."
-      },
-      {
-        "v": 3,
-        "t": "And he will sit refining and cleansing the silver, and he will purge the sons of Levi, and he will gather them like gold and like silver, and they will offer sacrifices to the Lord in justice."
-      },
-      {
-        "v": 4,
-        "t": "And the sacrifice of Judah and of Jerusalem will please the Lord, just as in the days of past generations, and as in the ancient years."
-      }
-    ]
-  },
-  {
-    "day": 12,
-    "theme": "Silence",
-    "title": "Zechariah's Silence",
-    "ref": "Luke 1:5–25",
-    "prompt": "What might God be saying in the silence you avoid?",
-    "verses": [
-      {
-        "v": 5,
-        "t": "There was, in the days of Herod, king of Judea, a certain priest named Zechariah, of the section of Abijah, and his wife was of the daughters of Aaron, and her name was Elizabeth."
-      },
-      {
-        "v": 6,
-        "t": "Now they were both just before God, progressing in all of the commandments and the justifications of the Lord without blame."
-      },
-      {
-        "v": 7,
-        "t": "And they had no child, because Elizabeth was barren, and they both had become advanced in years."
-      },
-      {
-        "v": 8,
-        "t": "Then it happened that, when he was exercising the priesthood before God, in the order of his section,"
-      },
-      {
-        "v": 9,
-        "t": "according to the custom of the priesthood, the lot fell so that he would offer incense, entering into the temple of the Lord."
-      },
-      {
-        "v": 10,
-        "t": "And the entire multitude of the people was praying outside, at the hour of incense."
-      },
-      {
-        "v": 11,
-        "t": "Then there appeared to him an Angel of the Lord, standing at the right of the altar of incense."
-      },
-      {
-        "v": 12,
-        "t": "And upon seeing him, Zechariah was disturbed, and fear fell over him."
-      },
-      {
-        "v": 13,
-        "t": "But the Angel said to him: “Do not be afraid, Zechariah, for your prayer has been heard, and your wife Elizabeth shall bear a son to you. And you shall call his name John."
-      },
-      {
-        "v": 14,
-        "t": "And there will be joy and exultation for you, and many will rejoice in his nativity."
-      },
-      {
-        "v": 15,
-        "t": "For he will be great in the sight of the Lord, and he will not drink wine or strong drink, and he will be filled with the Holy Spirit, even from his mother’s womb."
-      },
-      {
-        "v": 16,
-        "t": "And he will convert many of the sons of Israel to the Lord their God."
-      },
-      {
-        "v": 17,
-        "t": "And he will go before him with the spirit and power of Elijah, so that he may turn the hearts of the fathers to the sons, and the incredulous to the prudence of the just, so as to prepare for the Lord a completed people.”"
-      },
-      {
-        "v": 18,
-        "t": "And Zechariah said to the Angel: “How may I know this? For I am elderly, and my wife is advanced in years.”"
-      },
-      {
-        "v": 19,
-        "t": "And in response, the Angel said to him: “I am Gabriel, who stands before God, and I have been sent to speak to you, and to proclaim these things to you."
-      },
-      {
-        "v": 20,
-        "t": "And behold, you will be silent and unable to speak, until the day on which these things shall be, because you have not believed my words, which will be fulfilled in their time.”"
-      },
-      {
-        "v": 21,
-        "t": "And the people were waiting for Zechariah. And they wondered why he was being delayed in the temple."
-      },
-      {
-        "v": 22,
-        "t": "Then, when he came out, he was unable to speak to them. And they realized that he had seen a vision in the temple. And he was making signs to them, but he remained mute."
-      },
-      {
-        "v": 23,
-        "t": "And it happened that, after the days of his office were completed, he went away to his house."
-      },
-      {
-        "v": 24,
-        "t": "Then, after those days, his wife Elizabeth conceived, and she hid herself for five months, saying:"
-      },
-      {
-        "v": 25,
-        "t": "“For the Lord did this for me, at the time when he decided to take away my reproach among men.”"
-      }
-    ]
-  },
-  {
-    "day": 13,
-    "theme": "Yes",
-    "title": "Mary's Fiat",
+    "title": "The Annunciation",
     "ref": "Luke 1:26–38",
     "prompt": "What is your \"yes\" to God this Christmas?",
     "verses": [
@@ -580,11 +137,11 @@ export const PLAN = [
     ]
   },
   {
-    "day": 14,
+    "day": 3,
     "theme": "Praise",
-    "title": "The Magnificat",
+    "title": "The Visitation",
     "ref": "Luke 1:39–56",
-    "prompt": "Write your own Magnificat: what has God done for you?",
+    "prompt": "What has God done for you that makes your soul magnify him?",
     "verses": [
       {
         "v": 39,
@@ -661,189 +218,7 @@ export const PLAN = [
     ]
   },
   {
-    "day": 15,
-    "theme": "Mercy",
-    "title": "The Benedictus",
-    "ref": "Luke 1:57–80",
-    "prompt": "How has God shown tender mercy to you this year?",
-    "verses": [
-      {
-        "v": 57,
-        "t": "Now the time for Elizabeth to give birth arrived, and she brought forth a son."
-      },
-      {
-        "v": 58,
-        "t": "And her neighbors and relatives heard that the Lord had magnified his mercy with her, and so they congratulated her."
-      },
-      {
-        "v": 59,
-        "t": "And it happened that, on the eighth day, they arrived to circumcise the boy, and they called him by his father’s name, Zechariah."
-      },
-      {
-        "v": 60,
-        "t": "And in response, his mother said: “Not so. Instead, he shall be called John.”"
-      },
-      {
-        "v": 61,
-        "t": "And they said to her, “But there is no one among your relatives who is called by that name.”"
-      },
-      {
-        "v": 62,
-        "t": "Then they made signs to his father, as to what he wanted him to be called."
-      },
-      {
-        "v": 63,
-        "t": "And requesting a writing tablet, he wrote, saying: “His name is John.” And they all wondered."
-      },
-      {
-        "v": 64,
-        "t": "Then, at once, his mouth was opened, and his tongue loosened, and he spoke, blessing God."
-      },
-      {
-        "v": 65,
-        "t": "And fear fell upon all of their neighbors. And all these words were made known throughout all the hill country of Judea."
-      },
-      {
-        "v": 66,
-        "t": "And all those who heard it stored it up in their heart, saying: “What do you think this boy will be?” And indeed, the hand of the Lord was with him."
-      },
-      {
-        "v": 67,
-        "t": "And his father Zechariah was filled with the Holy Spirit. And he prophesied, saying:"
-      },
-      {
-        "v": 68,
-        "t": "“Blessed is the Lord God of Israel. For he has visited and has wrought the redemption of his people."
-      },
-      {
-        "v": 69,
-        "t": "And he has raised up a horn of salvation for us, in the house of David his servant,"
-      },
-      {
-        "v": 70,
-        "t": "just as he spoke by the mouth of his holy Prophets, who are from ages past:"
-      },
-      {
-        "v": 71,
-        "t": "salvation from our enemies, and from the hand of all those who hate us,"
-      },
-      {
-        "v": 72,
-        "t": "to accomplish mercy with our fathers, and to call to mind his holy testament,"
-      },
-      {
-        "v": 73,
-        "t": "the oath, which he swore to Abraham, our father, that he would grant to us,"
-      },
-      {
-        "v": 74,
-        "t": "so that, having been freed from the hand of our enemies, we may serve him without fear,"
-      },
-      {
-        "v": 75,
-        "t": "in holiness and in justice before him, throughout all our days."
-      },
-      {
-        "v": 76,
-        "t": "And you, child, shall be called the prophet of the Most High. For you will go before the face of the Lord: to prepare his ways,"
-      },
-      {
-        "v": 77,
-        "t": "to give knowledge of salvation to his people for the remission of their sins,"
-      },
-      {
-        "v": 78,
-        "t": "through the heart of the mercy of our God, by which, descending from on high, he has visited us,"
-      },
-      {
-        "v": 79,
-        "t": "to illuminate those who sit in darkness and in the shadow of death, and to direct our feet in the way of peace.”"
-      },
-      {
-        "v": 80,
-        "t": "And the child grew, and he was strengthened in spirit. And he was in the wilderness, until the day of his manifestation to Israel. ["
-      }
-    ]
-  },
-  {
-    "day": 16,
-    "theme": "Roots",
-    "title": "The Genealogy of Jesus",
-    "ref": "Matthew 1:1–17",
-    "prompt": "God works through imperfect families. What does that say about yours?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "The book of the lineage of Jesus Christ, the son of David, the son of Abraham."
-      },
-      {
-        "v": 2,
-        "t": "Abraham conceived Isaac. And Isaac conceived Jacob. And Jacob conceived Judah and his brothers."
-      },
-      {
-        "v": 3,
-        "t": "And Judah conceived Perez and Zerah by Tamar. And Perez conceived Hezron. And Hezron conceived Ram."
-      },
-      {
-        "v": 4,
-        "t": "And Ram conceived Amminadab. And Amminadab conceived Nahshon. And Nahshon conceived Salmon."
-      },
-      {
-        "v": 5,
-        "t": "And Salmon conceived Boaz by Rahab. And Boaz conceived Obed by Ruth. And Obed conceived Jesse."
-      },
-      {
-        "v": 6,
-        "t": "And Jesse conceived king David. And king David conceived Solomon, by her who had been the wife of Uriah."
-      },
-      {
-        "v": 7,
-        "t": "And Solomon conceived Rehoboam. And Rehoboam conceived Abijah. And Abijah conceived Asa."
-      },
-      {
-        "v": 8,
-        "t": "And Asa conceived Jehoshaphat. And Jehoshaphat conceived Joram. And Joram conceived Uzziah."
-      },
-      {
-        "v": 9,
-        "t": "And Uzziah conceived Jotham. And Jotham conceived Ahaz. And Ahaz conceived Hezekiah."
-      },
-      {
-        "v": 10,
-        "t": "And Hezekiah conceived Manasseh. And Manasseh conceived Amos. And Amos conceived Josiah."
-      },
-      {
-        "v": 11,
-        "t": "And Josiah conceived Jechoniah and his brothers in the transmigration of Babylon."
-      },
-      {
-        "v": 12,
-        "t": "And after the transmigration of Babylon, Jechoniah conceived Shealtiel. And Shealtiel conceived Zerubbabel."
-      },
-      {
-        "v": 13,
-        "t": "And Zerubbabel conceived Abiud. And Abiud conceived Eliakim. And Eliakim conceived Azor."
-      },
-      {
-        "v": 14,
-        "t": "And Azor conceived Zadok. And Zadok conceived Achim. And Achim conceived Eliud."
-      },
-      {
-        "v": 15,
-        "t": "And Eliud conceived Eleazar. And Eleazar conceived Matthan. And Matthan conceived Jacob."
-      },
-      {
-        "v": 16,
-        "t": "And Jacob conceived Joseph, the husband of Mary, of whom was born Jesus, who is called Christ."
-      },
-      {
-        "v": 17,
-        "t": "And so, all the generations from Abraham to David are fourteen generations; and from David to the transmigration of Babylon, fourteen generations; and from the transmigration of Babylon to the Christ, fourteen generations."
-      }
-    ]
-  },
-  {
-    "day": 17,
+    "day": 4,
     "theme": "Trust",
     "title": "Joseph's Dream",
     "ref": "Matthew 1:18–25",
@@ -884,9 +259,9 @@ export const PLAN = [
     ]
   },
   {
-    "day": 18,
+    "day": 5,
     "theme": "Birth",
-    "title": "The Manger",
+    "title": "The Birth of Jesus",
     "ref": "Luke 2:1–7",
     "prompt": "Make room in the inn of your heart. What needs to move?",
     "verses": [
@@ -921,7 +296,7 @@ export const PLAN = [
     ]
   },
   {
-    "day": 19,
+    "day": 6,
     "theme": "Witness",
     "title": "The Shepherds",
     "ref": "Luke 2:8–20",
@@ -982,179 +357,7 @@ export const PLAN = [
     ]
   },
   {
-    "day": 20,
-    "theme": "Word",
-    "title": "The Word and the Light",
-    "ref": "John 1:1–18",
-    "prompt": "Where is the light shining in your darkness?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "In the beginning was the Word, and the Word was with God, and God was the Word."
-      },
-      {
-        "v": 2,
-        "t": "He was with God in the beginning."
-      },
-      {
-        "v": 3,
-        "t": "All things were made through Him, and nothing that was made was made without Him."
-      },
-      {
-        "v": 4,
-        "t": "Life was in Him, and Life was the light of men."
-      },
-      {
-        "v": 5,
-        "t": "And the light shines in the darkness, and the darkness did not comprehend it."
-      },
-      {
-        "v": 6,
-        "t": "There was a man sent by God, whose name was John."
-      },
-      {
-        "v": 7,
-        "t": "He arrived as a witness to offer testimony about the Light, so that all would believe through him."
-      },
-      {
-        "v": 8,
-        "t": "He was not the Light, but he was to offer testimony about the Light."
-      },
-      {
-        "v": 9,
-        "t": "The true Light, which illuminates every man, was coming into this world."
-      },
-      {
-        "v": 10,
-        "t": "He was in the world, and the world was made through him, and the world did not recognize him."
-      },
-      {
-        "v": 11,
-        "t": "He went to his own, and his own did not accept him."
-      },
-      {
-        "v": 12,
-        "t": "Yet whoever did accept him, those who believed in his name, he gave them the power to become the sons of God."
-      },
-      {
-        "v": 13,
-        "t": "These are born, not of blood, nor of the will of flesh, nor of the will of man, but of God."
-      },
-      {
-        "v": 14,
-        "t": "And the Word became flesh, and he lived among us, and we saw his glory, glory like that of an only-begotten Son from the Father, full of grace and truth."
-      },
-      {
-        "v": 15,
-        "t": "John offers testimony about him, and he cries out, saying: “This is the one about whom I said: ‘He who is to come after me, has been placed ahead of me, because he existed before me.’ ”"
-      },
-      {
-        "v": 16,
-        "t": "And from his fullness, we all have received, even grace for grace."
-      },
-      {
-        "v": 17,
-        "t": "For the law was given through Moses, but grace and truth came through Jesus Christ."
-      },
-      {
-        "v": 18,
-        "t": "No one ever saw God; the only-begotten Son, who is in the bosom of the Father, he himself has described him."
-      }
-    ]
-  },
-  {
-    "day": 21,
-    "theme": "Gift",
-    "title": "A Child Is Born",
-    "ref": "Isaiah 9:1–6",
-    "prompt": "What name of the child means most to you today?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "In the earlier time, the land of Zebulun and the land of Naphtali were lifted up. But in the later time, the way of the sea beyond the Jordan, the Galilee of the Gentiles, was weighed down."
-      },
-      {
-        "v": 2,
-        "t": "The people who walked in darkness have seen a great light. A light has risen for the inhabitants of the region of the shadow of death."
-      },
-      {
-        "v": 3,
-        "t": "You have increased the nation, but you have not increased the rejoicing. They will rejoice before you, like those who rejoice at the harvest, like the victorious exulting after capturing the prey, when they divide the spoils."
-      },
-      {
-        "v": 4,
-        "t": "For you have prevailed over the yoke of their burden, and over the rod of their shoulder, and over the scepter of their oppressor, as in the day of Midian."
-      },
-      {
-        "v": 5,
-        "t": "For every violent plunder with a tumult, and every garment mixed with blood, will be burned up and will become fuel for the fire."
-      },
-      {
-        "v": 6,
-        "t": "For unto us a child is born, and unto us a son is given. And leadership is placed upon his shoulder. And his name shall be called: wonderful Counselor, mighty God, father of the future age, Prince of Peace."
-      }
-    ]
-  },
-  {
-    "day": 22,
-    "theme": "Grace",
-    "title": "Grace Has Appeared",
-    "ref": "Titus 2:11–14",
-    "prompt": "What would a grace-filled Christmas look like for you?",
-    "verses": [
-      {
-        "v": 11,
-        "t": "For the grace of God our Savior has appeared to all men,"
-      },
-      {
-        "v": 12,
-        "t": "instructing us to reject impiety and worldly desires, so that we may live soberly and justly and piously in this age,"
-      },
-      {
-        "v": 13,
-        "t": "looking forward to the blessed hope and the advent of the glory of the great God and of our Savior Jesus Christ."
-      },
-      {
-        "v": 14,
-        "t": "He gave himself for our sake, so that he might redeem us from all iniquity, and might cleanse for himself an acceptable people, pursuers of good works."
-      }
-    ]
-  },
-  {
-    "day": 23,
-    "theme": "Son",
-    "title": "God's Final Word",
-    "ref": "Hebrews 1:1–6",
-    "prompt": "What is God saying to you through his Son this Advent?",
-    "verses": [
-      {
-        "v": 1,
-        "t": "In many places and in many ways, in past times, God spoke to the fathers through the Prophets;"
-      },
-      {
-        "v": 2,
-        "t": "lastly, in these days, he has spoken to us through the Son, whom he appointed as the heir of all things, and through whom he made the world."
-      },
-      {
-        "v": 3,
-        "t": "And since the Son is the brightness of his glory, and the figure of his substance, and is carrying all things by the Word of his virtue, thereby accomplishing a purging of sins, he sits at the right hand of Majesty on high."
-      },
-      {
-        "v": 4,
-        "t": "And having been made so much better than the Angels, he has inherited a name so much greater than theirs."
-      },
-      {
-        "v": 5,
-        "t": "For to which of the Angels has he ever said: “You are my Son; today have I begotten you?” Or again: “I will be a Father to him, and he shall be a Son to me?”"
-      },
-      {
-        "v": 6,
-        "t": "And again, when he brings the only-begotten Son into the world, he says: “And let all the Angels of God adore him.”"
-      }
-    ]
-  },
-  {
-    "day": 24,
+    "day": 7,
     "theme": "Offering",
     "title": "The Presentation",
     "ref": "Luke 2:22–40",
@@ -1235,6 +438,951 @@ export const PLAN = [
       {
         "v": 40,
         "t": "Now the child grew, and he was strengthened with the fullness of wisdom. And the grace of God was in him."
+      }
+    ]
+  },
+  {
+    "day": 8,
+    "theme": "Worship",
+    "title": "The Magi",
+    "ref": "Matthew 2:1–12",
+    "prompt": "What gift do you bring to the child this year?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "And so, when Jesus had been born in Bethlehem of Judah, in the days of king Herod, behold, Magi from the east arrived in Jerusalem,"
+      },
+      {
+        "v": 2,
+        "t": "saying: “Where is he who was born king of the Jews? For we have seen his star in the east, and we have come to adore him.”"
+      },
+      {
+        "v": 3,
+        "t": "Now king Herod, hearing this, was disturbed, and all Jerusalem with him."
+      },
+      {
+        "v": 4,
+        "t": "And gathering together all the leaders of the priests, and the scribes of the people, he consulted with them as to where the Christ would be born."
+      },
+      {
+        "v": 5,
+        "t": "And they said to him: “In Bethlehem of Judea. For so it has been written by the prophet:"
+      },
+      {
+        "v": 6,
+        "t": "‘And you, Bethlehem, the land of Judah, are by no means least among the leaders of Judah. For from you shall go forth the ruler who shall guide my people Israel.’ ”"
+      },
+      {
+        "v": 7,
+        "t": "Then Herod, quietly calling the Magi, diligently learned from them the time when the star appeared to them."
+      },
+      {
+        "v": 8,
+        "t": "And sending them into Bethlehem, he said: “Go and diligently ask questions about the boy. And when you have found him, report back to me, so that I, too, may come and adore him.”"
+      },
+      {
+        "v": 9,
+        "t": "And when they had heard the king, they went away. And behold, the star that they had seen in the east went before them, even until, arriving, it stood still above the place where the child was."
+      },
+      {
+        "v": 10,
+        "t": "Then, seeing the star, they were gladdened by a very great joy."
+      },
+      {
+        "v": 11,
+        "t": "And entering the home, they found the boy with his mother Mary. And so, falling prostrate, they adored him. And opening their treasures, they offered him gifts: gold, frankincense, and myrrh."
+      },
+      {
+        "v": 12,
+        "t": "And having received a response in sleep that they should not return to Herod, they went back by another way to their own region."
+      }
+    ]
+  },
+  {
+    "day": 9,
+    "theme": "Wisdom",
+    "title": "The Boy in the Temple",
+    "ref": "Luke 2:41–52",
+    "prompt": "Where is God inviting you to grow in wisdom and grace?",
+    "verses": [
+      {
+        "v": 41,
+        "t": "And his parents went every year to Jerusalem, at the time of the solemnity of Passover."
+      },
+      {
+        "v": 42,
+        "t": "And when he had become twelve years old, they ascended to Jerusalem, according to the custom of the feast day."
+      },
+      {
+        "v": 43,
+        "t": "And having completed the days, when they returned, the boy Jesus remained in Jerusalem. And his parents did not realize this."
+      },
+      {
+        "v": 44,
+        "t": "But, supposing that he was in the company, they went a day’s journey, seeking him among their relatives and acquaintances."
+      },
+      {
+        "v": 45,
+        "t": "And not finding him, they returned to Jerusalem, seeking him."
+      },
+      {
+        "v": 46,
+        "t": "And it happened that, after three days, they found him in the temple, sitting in the midst of the doctors, listening to them and questioning them."
+      },
+      {
+        "v": 47,
+        "t": "But all who listened to him were astonished over his prudence and his responses."
+      },
+      {
+        "v": 48,
+        "t": "And upon seeing him, they wondered. And his mother said to him: “Son, why have you acted this way toward us? Behold, your father and I were seeking you in sorrow.”"
+      },
+      {
+        "v": 49,
+        "t": "And he said to them: “How is it that you were seeking me? For did you not know that it is necessary for me to be in these things which are of my Father?”"
+      },
+      {
+        "v": 50,
+        "t": "And they did not understand the word that he spoke to them."
+      },
+      {
+        "v": 51,
+        "t": "And he descended with them and went to Nazareth. And he was subordinate to them. And his mother kept all these words in her heart."
+      },
+      {
+        "v": 52,
+        "t": "And Jesus advanced in wisdom, and in age, and in grace, with God and men. ["
+      }
+    ]
+  },
+  {
+    "day": 10,
+    "theme": "Beloved",
+    "title": "The Baptism of Jesus",
+    "ref": "Matthew 3:13–17",
+    "prompt": "What would it mean to hear God say, \"You are my beloved\"?",
+    "verses": [
+      {
+        "v": 13,
+        "t": "Then Jesus came from Galilee, to John at the Jordan, in order to be baptized by him."
+      },
+      {
+        "v": 14,
+        "t": "But John refused him, saying, “I ought to be baptized by you, and yet you come to me?”"
+      },
+      {
+        "v": 15,
+        "t": "And responding, Jesus said to him: “Permit this for now. For in this way it is fitting for us to fulfill all justice.” Then he allowed him."
+      },
+      {
+        "v": 16,
+        "t": "And Jesus, having been baptized, ascended from the water immediately, and behold, the heavens were opened to him. And he saw the Spirit of God descending like a dove, and alighting on him."
+      },
+      {
+        "v": 17,
+        "t": "And behold, there was a voice from heaven, saying: “This is my beloved Son, in whom I am well pleased.” ["
+      }
+    ]
+  },
+  {
+    "day": 11,
+    "theme": "Trial",
+    "title": "The Temptation",
+    "ref": "Matthew 4:1–11",
+    "prompt": "Which temptation is loudest in your life right now?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "Then Jesus was led by the Spirit into the desert, in order to be tempted by the devil."
+      },
+      {
+        "v": 2,
+        "t": "And when he had fasted for forty days and forty nights, afterwards he was hungry."
+      },
+      {
+        "v": 3,
+        "t": "And approaching, the tempter said to him, “If you are the Son of God, tell these stones to become bread.”"
+      },
+      {
+        "v": 4,
+        "t": "And in response he said, “It has been written: ‘Not by bread alone shall man live, but by every word that proceeds from the mouth of God.’ ”"
+      },
+      {
+        "v": 5,
+        "t": "Then the devil took him up, into the holy city, and set him on the pinnacle of the temple,"
+      },
+      {
+        "v": 6,
+        "t": "and said to him: “If you are the Son of God, cast yourself down. For it has been written: ‘For he has given charge of you to his angels, and they shall take you into their hands, lest perhaps you may hurt your foot against a stone.’ ”"
+      },
+      {
+        "v": 7,
+        "t": "Jesus said to him, “Again, it has been written: ‘You shall not tempt the Lord your God.’ ”"
+      },
+      {
+        "v": 8,
+        "t": "Again, the devil took him up, onto a very high mountain, and showed him all the kingdoms of the world and their glory,"
+      },
+      {
+        "v": 9,
+        "t": "and said to him, “All these things I will give to you, if you will fall down and adore me.”"
+      },
+      {
+        "v": 10,
+        "t": "Then Jesus said to him: “Go away, Satan. For it has been written: ‘You shall adore the Lord your God, and him only shall you serve.’ ”"
+      },
+      {
+        "v": 11,
+        "t": "Then the devil left him. And behold, Angels approached and ministered to him."
+      }
+    ]
+  },
+  {
+    "day": 12,
+    "theme": "Call",
+    "title": "The First Disciples",
+    "ref": "Luke 5:1–11",
+    "prompt": "What is Jesus asking you to leave behind and follow him?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "Now it happened that, when the crowds pressed toward him, so that they might hear the word of God, he was standing beside the lake of Genesaret."
+      },
+      {
+        "v": 2,
+        "t": "And he saw two boats standing beside the lake. But the fishermen had climbed down, and they were washing their nets."
+      },
+      {
+        "v": 3,
+        "t": "And so, climbing into one of the boats, which belonged to Simon, he asked him to draw back a little from the land. And sitting down, he taught the crowds from the boat."
+      },
+      {
+        "v": 4,
+        "t": "Then, when he had ceased speaking, he said to Simon, “Lead us into deep water, and release your nets for a catch.”"
+      },
+      {
+        "v": 5,
+        "t": "And in response, Simon said to him: “Teacher, working throughout the night, we caught nothing. But on your word, I will release the net.”"
+      },
+      {
+        "v": 6,
+        "t": "And when they had done this, they enclosed such a copious multitude of fish that their net was rupturing."
+      },
+      {
+        "v": 7,
+        "t": "And they signaled to their associates, who were in the other boat, so that they would come and help them. And they came and filled both boats, so that they were nearly submerged."
+      },
+      {
+        "v": 8,
+        "t": "But when Simon Peter had seen this, he fell down at the knees of Jesus, saying, “Depart from me, Lord, for I am a sinful man.”"
+      },
+      {
+        "v": 9,
+        "t": "For astonishment had enveloped him, and all who were with him, at the catch of fish that they had taken."
+      },
+      {
+        "v": 10,
+        "t": "Now the same was true of James and John, the sons of Zebedee, who were associates of Simon. And Jesus said to Simon: “Do not be afraid. From now on, you will be catching men.”"
+      },
+      {
+        "v": 11,
+        "t": "And having led their boats to land, leaving behind everything, they followed him."
+      }
+    ]
+  },
+  {
+    "day": 13,
+    "theme": "Sign",
+    "title": "The Wedding at Cana",
+    "ref": "John 2:1–11",
+    "prompt": "Where do you need Jesus to turn scarcity into abundance?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "And on the third day, a wedding was held in Cana of Galilee, and the mother of Jesus was there."
+      },
+      {
+        "v": 2,
+        "t": "Now Jesus was also invited to the wedding, with his disciples."
+      },
+      {
+        "v": 3,
+        "t": "And when the wine was failing, the mother of Jesus said to him, “They have no wine.”"
+      },
+      {
+        "v": 4,
+        "t": "And Jesus said to her: “What is that to me and to you, woman? My hour has not yet arrived.”"
+      },
+      {
+        "v": 5,
+        "t": "His mother said to the servants, “Do whatever he tells you.”"
+      },
+      {
+        "v": 6,
+        "t": "Now in that place, there were six stone water jars, for the purification ritual of the Jews, containing two or three measures each."
+      },
+      {
+        "v": 7,
+        "t": "Jesus said to them, “Fill the water jars with water.” And they filled them to the very top."
+      },
+      {
+        "v": 8,
+        "t": "And Jesus said to them, “Now draw from it, and carry it to the chief steward of the feast.” And they took it to him."
+      },
+      {
+        "v": 9,
+        "t": "Then, when the chief steward had tasted the water made into wine, since he did not know where it was from, for only the servants who had drawn the water knew, the chief steward called the groom,"
+      },
+      {
+        "v": 10,
+        "t": "and he said to him: “Every man offers the good wine first, and then, when they have become inebriated, he offers what is worse. But you have kept the good wine until now.”"
+      },
+      {
+        "v": 11,
+        "t": "This was the beginning of the signs that Jesus accomplished in Cana of Galilee, and it manifested his glory, and his disciples believed in him."
+      }
+    ]
+  },
+  {
+    "day": 14,
+    "theme": "Kingdom",
+    "title": "The Beatitudes",
+    "ref": "Matthew 5:1–12",
+    "prompt": "Which beatitude do you most need to live this week?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "Then, seeing the crowds, he ascended the mountain, and when he had sat down, his disciples drew near to him,"
+      },
+      {
+        "v": 2,
+        "t": "and opening his mouth, he taught them, saying:"
+      },
+      {
+        "v": 3,
+        "t": "“Blessed are the poor in spirit, for theirs is the kingdom of heaven."
+      },
+      {
+        "v": 4,
+        "t": "Blessed are the meek, for they shall possess the earth."
+      },
+      {
+        "v": 5,
+        "t": "Blessed are those who mourn, for they shall be consoled."
+      },
+      {
+        "v": 6,
+        "t": "Blessed are those who hunger and thirst for justice, for they shall be satisfied."
+      },
+      {
+        "v": 7,
+        "t": "Blessed are the merciful, for they shall obtain mercy."
+      },
+      {
+        "v": 8,
+        "t": "Blessed are the pure in heart, for they shall see God."
+      },
+      {
+        "v": 9,
+        "t": "Blessed are the peacemakers, for they shall be called sons of God."
+      },
+      {
+        "v": 10,
+        "t": "Blessed are those who endure persecution for the sake of justice, for theirs is the kingdom of heaven."
+      },
+      {
+        "v": 11,
+        "t": "Blessed are you when they have slandered you, and persecuted you, and spoken all kinds of evil against you, falsely, for my sake:"
+      },
+      {
+        "v": 12,
+        "t": "be glad and exult, for your reward in heaven is plentiful. For so they persecuted the prophets who were before you."
+      }
+    ]
+  },
+  {
+    "day": 15,
+    "theme": "Prayer",
+    "title": "The Lord's Prayer",
+    "ref": "Matthew 6:9–13",
+    "prompt": "What do you most need to bring to God in prayer today?",
+    "verses": [
+      {
+        "v": 9,
+        "t": "Therefore, you shall pray in this way: Our Father, who is in heaven: May your name be kept holy."
+      },
+      {
+        "v": 10,
+        "t": "May your kingdom come. May your will be done, as in heaven, so also on earth."
+      },
+      {
+        "v": 11,
+        "t": "Give us this day our life-sustaining bread."
+      },
+      {
+        "v": 12,
+        "t": "And forgive us our debts, as we also forgive our debtors."
+      },
+      {
+        "v": 13,
+        "t": "And lead us not into temptation. But free us from evil. Amen."
+      }
+    ]
+  },
+  {
+    "day": 16,
+    "theme": "Peace",
+    "title": "Calming the Storm",
+    "ref": "Mark 4:35–40",
+    "prompt": "What storm in your life needs the words, \"Peace, be still\"?",
+    "verses": [
+      {
+        "v": 35,
+        "t": "And on that day, when evening had arrived, he said to them, “Let us cross over.”"
+      },
+      {
+        "v": 36,
+        "t": "And dismissing the crowd, they brought him, so that he was in one boat, and other boats were with him."
+      },
+      {
+        "v": 37,
+        "t": "And a great wind storm occurred, and the waves broke over the boat, so that the boat was being filled."
+      },
+      {
+        "v": 38,
+        "t": "And he was in the stern of the boat, sleeping on a pillow. And they woke him and said to him, “Teacher, does it not concern you that we are perishing?”"
+      },
+      {
+        "v": 39,
+        "t": "And rising up, he rebuked the wind, and he said to the sea: “Silence. Be stilled.” And the wind ceased. And a great tranquility occurred."
+      },
+      {
+        "v": 40,
+        "t": "And he said to them: “Why are you afraid? Do you still lack faith?” And they were struck with a great fear. And they said to one another, “Who do you think this is, that both wind and sea obey him?” ["
+      }
+    ]
+  },
+  {
+    "day": 17,
+    "theme": "Bread",
+    "title": "The Bread of Life",
+    "ref": "John 6:1–14",
+    "prompt": "Where are you hungry for the bread that lasts?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "After these things, Jesus traveled across the sea of Galilee, which is the Sea of Tiberias."
+      },
+      {
+        "v": 2,
+        "t": "And a great multitude was following him, for they saw the signs that he was accomplishing toward those who were infirm."
+      },
+      {
+        "v": 3,
+        "t": "Therefore, Jesus went onto a mountain, and he sat down there with his disciples."
+      },
+      {
+        "v": 4,
+        "t": "Now the Passover, the feast day of the Jews, was near."
+      },
+      {
+        "v": 5,
+        "t": "And so, when Jesus had lifted up his eyes and had seen that a very great multitude came to him, he said to Philip, “From where should we buy bread, so that these may eat?”"
+      },
+      {
+        "v": 6,
+        "t": "But he said this to test him. For he himself knew what he would do."
+      },
+      {
+        "v": 7,
+        "t": "Philip answered him, “Two hundred denarii of bread would not be sufficient for each of them to receive even a little.”"
+      },
+      {
+        "v": 8,
+        "t": "One of his disciples, Andrew, the brother of Simon Peter, said to him:"
+      },
+      {
+        "v": 9,
+        "t": "“There is a certain boy here, who has five barley loaves and two fish. But what are these among so many?”"
+      },
+      {
+        "v": 10,
+        "t": "Then Jesus said, “Have the men sit down to eat.” Now, there was much grass in that place. And so the men, in number about five thousand, sat down to eat."
+      },
+      {
+        "v": 11,
+        "t": "Therefore, Jesus took the bread, and when he had given thanks, he distributed it to those who were sitting down to eat; similarly also, from the fish, as much as they wanted."
+      },
+      {
+        "v": 12,
+        "t": "Then, when they were filled, he said to his disciples, “Gather the fragments that are left over, lest they be lost.”"
+      },
+      {
+        "v": 13,
+        "t": "And so they gathered, and they filled twelve baskets with the fragments of the five barley loaves, which were left over from those who had eaten."
+      },
+      {
+        "v": 14,
+        "t": "Therefore, those men, when they had seen that Jesus had accomplished a sign, they said, “Truly, this one is the Prophet who is to come into the world.”"
+      }
+    ]
+  },
+  {
+    "day": 18,
+    "theme": "Rock",
+    "title": "Peter's Confession",
+    "ref": "Matthew 16:13–20",
+    "prompt": "Who do you say that Jesus is?",
+    "verses": [
+      {
+        "v": 13,
+        "t": "Then Jesus went into parts of Caesarea Philippi. And he questioned his disciples, saying, “Who do men say that the Son of man is?”"
+      },
+      {
+        "v": 14,
+        "t": "And they said, “Some say John the Baptist, and others say Elijah, still others say Jeremiah or one of the prophets.”"
+      },
+      {
+        "v": 15,
+        "t": "Jesus said to them, “But who do you say that I am?”"
+      },
+      {
+        "v": 16,
+        "t": "Simon Peter responded by saying, “You are the Christ, the Son of the living God.”"
+      },
+      {
+        "v": 17,
+        "t": "And in response, Jesus said to him: “Blessed are you, Simon son of Jonah. For flesh and blood has not revealed this to you, but my Father, who is in heaven."
+      },
+      {
+        "v": 18,
+        "t": "And I say to you, that you are Peter, and upon this rock I will build my Church, and the gates of Hell shall not prevail against it."
+      },
+      {
+        "v": 19,
+        "t": "And I will give you the keys of the kingdom of heaven. And whatever you shall bind on earth shall be bound, even in heaven. And whatever you shall release on earth shall be released, even in heaven.”"
+      },
+      {
+        "v": 20,
+        "t": "Then he instructed his disciples that they should tell no one that he is Jesus the Christ."
+      }
+    ]
+  },
+  {
+    "day": 19,
+    "theme": "Glory",
+    "title": "The Transfiguration",
+    "ref": "Luke 9:28–36",
+    "prompt": "Where is God asking you to listen to his Son?",
+    "verses": [
+      {
+        "v": 28,
+        "t": "And it happened that, about eight days after these words, he took Peter and James and John, and he ascended onto a mountain, so that he might pray."
+      },
+      {
+        "v": 29,
+        "t": "And while he was praying, the appearance of his countenance was altered, and his vestment became white and shining."
+      },
+      {
+        "v": 30,
+        "t": "And behold, two men were talking with him. And these were Moses and Elijah, appearing in majesty."
+      },
+      {
+        "v": 31,
+        "t": "And they spoke of his departure, which he would accomplish at Jerusalem."
+      },
+      {
+        "v": 32,
+        "t": "Yet truly, Peter and those who were with him were weighed down by sleep. And becoming alert, they saw his majesty and the two men who were standing with him."
+      },
+      {
+        "v": 33,
+        "t": "And it happened that, as these were departing from him, Peter said to Jesus: “Teacher, it is good for us to be here. And so, let us make three tabernacles: one for you, and one for Moses, and one for Elijah.” For he did not know what he was saying."
+      },
+      {
+        "v": 34,
+        "t": "Then, as he was saying these things, a cloud came and overshadowed them. And as these were entering into the cloud, they were afraid."
+      },
+      {
+        "v": 35,
+        "t": "And a voice came from the cloud, saying: “This is my beloved Son. Listen to him.”"
+      },
+      {
+        "v": 36,
+        "t": "And while the voice was being uttered, Jesus was found to be alone. And they were silent and told no one, in those days, any of these things, which they had seen."
+      }
+    ]
+  },
+  {
+    "day": 20,
+    "theme": "Life",
+    "title": "The Raising of Lazarus",
+    "ref": "John 11:1–44",
+    "prompt": "Where do you need Jesus to call you out of the tomb?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "Now there was a certain sick man, Lazarus of Bethania, from the town of Mary and her sister Martha."
+      },
+      {
+        "v": 2,
+        "t": "And Mary was the one who anointed the Lord with ointment and wiped his feet with her hair; her brother Lazarus was sick."
+      },
+      {
+        "v": 3,
+        "t": "Therefore, his sisters sent to him, saying: “Lord, behold, he whom you love is sick.”"
+      },
+      {
+        "v": 4,
+        "t": "Then, upon hearing this, Jesus said to them: “This sickness is not unto death, but for the glory of God, so that the Son of God may be glorified by it.”"
+      },
+      {
+        "v": 5,
+        "t": "Now Jesus loved Martha, and her sister Mary, and Lazarus."
+      },
+      {
+        "v": 6,
+        "t": "Even so, after he heard that he was sick, he then still remained in the same place for two days."
+      },
+      {
+        "v": 7,
+        "t": "Then, after these things, he said to his disciples, “Let us go into Judea again.”"
+      },
+      {
+        "v": 8,
+        "t": "The disciples said to him: “Rabbi, the Jews are even now seeking to stone you. And would you go there again?”"
+      },
+      {
+        "v": 9,
+        "t": "Jesus responded: “Are there not twelve hours in the day? If anyone walks in the daylight, he does not stumble, because he sees the light of this world."
+      },
+      {
+        "v": 10,
+        "t": "But if he walks in the nighttime, he stumbles, because the light is not in him.”"
+      },
+      {
+        "v": 11,
+        "t": "He said these things, and after this, he said to them: “Lazarus our friend is sleeping. But I am going, so that I may awaken him from sleep.”"
+      },
+      {
+        "v": 12,
+        "t": "And so his disciples said, “Lord, if he is sleeping, he shall be healthy.”"
+      },
+      {
+        "v": 13,
+        "t": "But Jesus had spoken about his death. Yet they thought that he spoke about the repose of sleep."
+      },
+      {
+        "v": 14,
+        "t": "Therefore, Jesus then said to them plainly, “Lazarus has died."
+      },
+      {
+        "v": 15,
+        "t": "And I am glad for your sake that I was not there, so that you may believe. But let us go to him.”"
+      },
+      {
+        "v": 16,
+        "t": "And then Thomas, who is called the Twin, said to his fellow disciples, “Let us go, too, so that we may die with him.”"
+      },
+      {
+        "v": 17,
+        "t": "And so Jesus went. And he found that he had already been in the tomb for four days."
+      },
+      {
+        "v": 18,
+        "t": "(Now Bethania was near Jerusalem, about fifteen stadia.)"
+      },
+      {
+        "v": 19,
+        "t": "And many of the Jews had come to Martha and Mary, so as to console them over their brother."
+      },
+      {
+        "v": 20,
+        "t": "Therefore, Martha, when she heard that Jesus was arriving, went out to meet him. But Mary was sitting at home."
+      },
+      {
+        "v": 21,
+        "t": "And then Martha said to Jesus: “Lord, if you had been here, my brother would not have died."
+      },
+      {
+        "v": 22,
+        "t": "But even now, I know that whatever you will request from God, God will give to you.”"
+      },
+      {
+        "v": 23,
+        "t": "Jesus said to her, “Your brother shall rise again.”"
+      },
+      {
+        "v": 24,
+        "t": "Martha said to him, “I know that he shall rise again, at the resurrection on the last day.”"
+      },
+      {
+        "v": 25,
+        "t": "Jesus said to her: “I am the Resurrection and the Life. Whoever believes in me, even though he has died, he shall live."
+      },
+      {
+        "v": 26,
+        "t": "And everyone who lives and believes in me shall not die for eternity. Do you believe this?”"
+      },
+      {
+        "v": 27,
+        "t": "She said to him: “Certainly, Lord. I have believed that you are the Christ, the Son of the living God, who has come into this world.”"
+      },
+      {
+        "v": 28,
+        "t": "And when she had said these things, she went and called her sister Mary quietly, saying, “The Teacher is here, and he is calling you.”"
+      },
+      {
+        "v": 29,
+        "t": "When she heard this, she rose up quickly and went to him."
+      },
+      {
+        "v": 30,
+        "t": "For Jesus had not yet arrived in the town. But he was still at that place where Martha had met him."
+      },
+      {
+        "v": 31,
+        "t": "Therefore, the Jews who were with her in the house and who were consoling her, when they had seen that Mary rose up quickly and went out, they followed her, saying, “She is going to the tomb, so that she may weep there.”"
+      },
+      {
+        "v": 32,
+        "t": "Therefore, when Mary had arrived to where Jesus was, seeing him, she fell down at his feet, and she said to him. “Lord, if you had been here, my brother would not have died.”"
+      },
+      {
+        "v": 33,
+        "t": "And then, when Jesus saw her weeping, and the Jews who had arrived with her weeping, he groaned in spirit and became troubled."
+      },
+      {
+        "v": 34,
+        "t": "And he said, “Where have you laid him?” They said to him, “Lord, come and see.”"
+      },
+      {
+        "v": 35,
+        "t": "And Jesus wept."
+      },
+      {
+        "v": 36,
+        "t": "Therefore, the Jews said, “See how much he loved him!”"
+      },
+      {
+        "v": 37,
+        "t": "But some of them said, “Would not he who opened the eyes of one born blind have been able to cause this man not to die?”"
+      },
+      {
+        "v": 38,
+        "t": "Therefore, Jesus, again groaning from within himself, went to the tomb. Now it was a cave, and a stone had been placed over it."
+      },
+      {
+        "v": 39,
+        "t": "Jesus said, “Take away the stone.” Martha, the sister of him who had died, said to him, “Lord, by now it will smell, for this is the fourth day.”"
+      },
+      {
+        "v": 40,
+        "t": "Jesus said to her, “Did I not say to you that if you believe, you shall see the glory of God?”"
+      },
+      {
+        "v": 41,
+        "t": "Therefore, they took away the stone. Then, lifting up his eyes, Jesus said: “Father, I give thanks to you because you have heard me."
+      },
+      {
+        "v": 42,
+        "t": "And I know that you always hear me, but I have said this for the sake of the people who are standing nearby, so that they may believe that you have sent me.”"
+      },
+      {
+        "v": 43,
+        "t": "When he had said these things, he cried in a loud voice, “Lazarus, come out.”"
+      },
+      {
+        "v": 44,
+        "t": "And immediately, he who had been dead went forth, bound at the feet and hands with winding bands. And his face was bound with a separate cloth. Jesus said to them, “Release him and let him go.”"
+      }
+    ]
+  },
+  {
+    "day": 21,
+    "theme": "Covenant",
+    "title": "The Last Supper",
+    "ref": "Luke 22:14–20",
+    "prompt": "What would it mean to receive his body and blood with a grateful heart?",
+    "verses": [
+      {
+        "v": 14,
+        "t": "And when the hour had arrived, he sat down at table, and the twelve Apostles with him."
+      },
+      {
+        "v": 15,
+        "t": "And he said to them: “With longing have I desired to eat this Passover with you, before I suffer."
+      },
+      {
+        "v": 16,
+        "t": "For I say to you, that from this time, I will not eat it, until it is fulfilled in the kingdom of God.”"
+      },
+      {
+        "v": 17,
+        "t": "And having taken the chalice, he gave thanks, and he said: “Take this and share it among yourselves."
+      },
+      {
+        "v": 18,
+        "t": "For I say to you, that I will not drink from the fruit of the vine, until the kingdom of God arrives.”"
+      },
+      {
+        "v": 19,
+        "t": "And taking bread, he gave thanks and broke it and gave it to them, saying: “This is my body, which is given for you. Do this as a commemoration of me.”"
+      },
+      {
+        "v": 20,
+        "t": "Similarly also, he took the chalice, after he had eaten the meal, saying: “This chalice is the new covenant in my blood, which will be shed for you."
+      }
+    ]
+  },
+  {
+    "day": 22,
+    "theme": "Love",
+    "title": "The Crucifixion",
+    "ref": "Luke 23:33–46",
+    "prompt": "What does the cross say to you about God's love?",
+    "verses": [
+      {
+        "v": 33,
+        "t": "And when they arrived at the place that is called Calvary, they crucified him there, with the robbers, one to the right and the other to the left."
+      },
+      {
+        "v": 34,
+        "t": "Then Jesus said, “Father, forgive them. For they know not what they do.” And truly, dividing his garments, they cast lots."
+      },
+      {
+        "v": 35,
+        "t": "And people were standing near, watching. And the leaders among them derided him, saying: “He saved others. Let him save himself, if this one is the Christ, the elect of God.”"
+      },
+      {
+        "v": 36,
+        "t": "And the soldiers also ridiculed him, approaching him and offering him vinegar,"
+      },
+      {
+        "v": 37,
+        "t": "and saying, “If you are the king of the Jews, save yourself.”"
+      },
+      {
+        "v": 38,
+        "t": "Now there was also an inscription written over him in letters of Greek, and Latin, and Hebrew: THIS IS THE KING OF THE JEWS."
+      },
+      {
+        "v": 39,
+        "t": "And one of those robbers who were hanging blasphemed him, saying, “If you are the Christ, save yourself and us.”"
+      },
+      {
+        "v": 40,
+        "t": "But the other responded by rebuking him, saying: “Do you have no fear of God, since you are under the same condemnation?"
+      },
+      {
+        "v": 41,
+        "t": "And indeed, it is just for us. For we are receiving what our deeds deserve. But truly, this one has done nothing wrong.”"
+      },
+      {
+        "v": 42,
+        "t": "And he said to Jesus, “Lord, remember me when you come into your kingdom.”"
+      },
+      {
+        "v": 43,
+        "t": "And Jesus said to him, “Amen I say to you, this day you shall be with me in Paradise.”"
+      },
+      {
+        "v": 44,
+        "t": "Now it was nearly the sixth hour, and a darkness occurred over the entire earth, until the ninth hour."
+      },
+      {
+        "v": 45,
+        "t": "And the sun was obscured. And the veil of the temple was torn down the middle."
+      },
+      {
+        "v": 46,
+        "t": "And Jesus, crying out with a loud voice, said: “Father, into your hands I commend my spirit.” And upon saying this, he expired."
+      }
+    ]
+  },
+  {
+    "day": 23,
+    "theme": "Risen",
+    "title": "The Resurrection",
+    "ref": "Luke 24:1–12",
+    "prompt": "Where is the risen Jesus meeting you this Christmas?",
+    "verses": [
+      {
+        "v": 1,
+        "t": "Then, on the first Sabbath, at very first light, they went to the tomb, carrying the aromatic spices that they had prepared."
+      },
+      {
+        "v": 2,
+        "t": "And they found the stone rolled back from the tomb."
+      },
+      {
+        "v": 3,
+        "t": "And upon entering, they did not find the body of the Lord Jesus."
+      },
+      {
+        "v": 4,
+        "t": "And it happened that, while their minds were still confused about this, behold, two men stood beside them, in shining apparel."
+      },
+      {
+        "v": 5,
+        "t": "Then, since they were afraid and were turning their faces toward the ground, these two said to them: “Why do you seek the living with the dead?"
+      },
+      {
+        "v": 6,
+        "t": "He is not here, for he has risen. Recall how he spoke to you, when he was still in Galilee,"
+      },
+      {
+        "v": 7,
+        "t": "saying: ‘For the Son of man must be delivered into the hands of sinful men, and be crucified, and on the third day rise again.’ ”"
+      },
+      {
+        "v": 8,
+        "t": "And they called to mind his words."
+      },
+      {
+        "v": 9,
+        "t": "And returning from the tomb, they reported all these things to the eleven, and to all the others."
+      },
+      {
+        "v": 10,
+        "t": "Now it was Mary Magdalene, and Joanna, and Mary of James, and the other women who were with them, who told these things to the Apostles."
+      },
+      {
+        "v": 11,
+        "t": "But these words seemed to them a delusion. And so they did not believe them."
+      },
+      {
+        "v": 12,
+        "t": "But Peter, rising up, ran to the tomb. And stooping down, he saw the linen cloths positioned alone, and he went away wondering to himself about what had happened."
+      }
+    ]
+  },
+  {
+    "day": 24,
+    "theme": "Send",
+    "title": "The Great Commission",
+    "ref": "Matthew 28:16–20",
+    "prompt": "To whom is Jesus sending you this season?",
+    "verses": [
+      {
+        "v": 16,
+        "t": "Now the eleven disciples went on to Galilee, to the mountain where Jesus had appointed them."
+      },
+      {
+        "v": 17,
+        "t": "And, seeing him, they worshipped him, but certain ones doubted."
+      },
+      {
+        "v": 18,
+        "t": "And Jesus, drawing near, spoke to them, saying: “All authority has been given to me in heaven and on earth."
+      },
+      {
+        "v": 19,
+        "t": "Therefore, go forth and teach all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit,"
+      },
+      {
+        "v": 20,
+        "t": "teaching them to observe all that I have ever commanded you. And behold, I am with you always, even to the consummation of the age.” The Sacred Bible: The Gospel of Matthew"
       }
     ]
   },
@@ -1331,84 +1479,24 @@ export const PLAN = [
 
 export const DAILY_VERSES = [
   {
-    "ref": "Isaiah 2:5",
-    "text": "O house of Jacob, let us approach and walk in the light of the Lord."
+    "ref": "John 1:14",
+    "text": "And the Word became flesh, and he lived among us, and we saw his glory, glory like that of an only-begotten Son from the Father, full of grace and truth."
   },
   {
-    "ref": "Isaiah 7:14",
-    "text": "For this reason, the Lord himself will grant to you a sign. Behold, a virgin will conceive, and she will give birth to a son, and his name will be called Immanuel."
-  },
-  {
-    "ref": "Isaiah 9:2",
-    "text": "The people who walked in darkness have seen a great light. A light has risen for the inhabitants of the region of the shadow of death."
-  },
-  {
-    "ref": "Isaiah 9:6",
-    "text": "For unto us a child is born, and unto us a son is given. And leadership is placed upon his shoulder. And his name shall be called: wonderful Counselor, mighty God, father of the future age, Prince of Peace."
-  },
-  {
-    "ref": "Isaiah 11:1",
-    "text": "And a rod will go forth from the root of Jesse, and a flower will ascend from his root."
-  },
-  {
-    "ref": "Isaiah 11:2",
-    "text": "And the Spirit of the Lord will rest upon him: the spirit of wisdom and understanding, the spirit of counsel and fortitude, the spirit of knowledge and piety."
-  },
-  {
-    "ref": "Isaiah 25:8",
-    "text": "He will violently cast down death forever. And the Lord God will take away the tears from every face, and he will take away the disgrace of his people from the entire earth. For the Lord has spoken it."
-  },
-  {
-    "ref": "Isaiah 35:4",
-    "text": "Say to the fainthearted: “Take courage and fear not! Behold, your God will bring the vindication of retribution. God himself will arrive to save you.”"
-  },
-  {
-    "ref": "Isaiah 40:3",
-    "text": "The voice of one crying out in the desert: “Prepare the way of the Lord! Make straight the paths of our God, in a solitary place."
-  },
-  {
-    "ref": "Isaiah 40:5",
-    "text": "And the glory of the Lord will be revealed. And all flesh together will see that the mouth of the Lord has spoken.”"
-  },
-  {
-    "ref": "Isaiah 61:1",
-    "text": "The Spirit of the Lord is upon me, for the Lord has anointed me. He has sent me to bring good news to the meek, so as to heal the contrite of heart, to preach leniency to captives and release to the confined,"
-  },
-  {
-    "ref": "Micah 5:2",
-    "text": "And you, Bethlehem Ephrata, are a little one among the thousands of Judah. From you will go forth he who shall be the ruler in Israel, and his landing place has been set from the beginning, from the days of eternity."
-  },
-  {
-    "ref": "Zephaniah 3:17",
-    "text": "The Lord your God is the strength in your midst; he will save. He will rejoice over you with gladness. In his love, he will be silent. He will exult over you with praise."
-  },
-  {
-    "ref": "Baruch 5:5",
-    "text": "Arise, O Jerusalem, and stand in exaltation, and look around towards the east, and see your sons, gathering together, from the rising of the sun to the setting of the sun, by the word of the Holy One, rejoicing in the remembrance of God."
-  },
-  {
-    "ref": "Malachi 3:1",
-    "text": "Behold, I send my angel, and he will prepare the way before my face. And presently the Sovereign, whom you seek, and the angel of testimony, whom you desire, will arrive at his temple. Behold, he approaches, says the Lord of hosts."
-  },
-  {
-    "ref": "Luke 1:28",
-    "text": "And upon entering, the Angel said to her: “Hail, full of grace. The Lord is with you. Blessed are you among women.”"
-  },
-  {
-    "ref": "Luke 1:37",
-    "text": "For no word will be impossible with God.”"
+    "ref": "Luke 1:38",
+    "text": "Then Mary said: “Behold, I am the handmaid of the Lord. Let it be done to me according to your word.” And the Angel departed from her."
   },
   {
     "ref": "Luke 1:46–47",
     "text": "And Mary said: “My soul magnifies the Lord. And my spirit leaps for joy in God my Savior."
   },
   {
-    "ref": "Luke 1:68",
-    "text": "“Blessed is the Lord God of Israel. For he has visited and has wrought the redemption of his people."
+    "ref": "Luke 1:37",
+    "text": "For no word will be impossible with God.”"
   },
   {
-    "ref": "Luke 1:78–79",
-    "text": "through the heart of the mercy of our God, by which, descending from on high, he has visited us, to illuminate those who sit in darkness and in the shadow of death, and to direct our feet in the way of peace.”"
+    "ref": "Matthew 1:21",
+    "text": "And she shall give birth to a son. And you shall call his name JESUS. For he shall accomplish the salvation of his people from their sins.”"
   },
   {
     "ref": "Luke 2:10–11",
@@ -1419,27 +1507,87 @@ export const DAILY_VERSES = [
     "text": "“Glory to God in the highest, and on earth peace to men of good will.”"
   },
   {
-    "ref": "John 1:5",
-    "text": "And the light shines in the darkness, and the darkness did not comprehend it."
+    "ref": "Matthew 2:2",
+    "text": "saying: “Where is he who was born king of the Jews? For we have seen his star in the east, and we have come to adore him.”"
   },
   {
-    "ref": "John 1:14",
-    "text": "And the Word became flesh, and he lived among us, and we saw his glory, glory like that of an only-begotten Son from the Father, full of grace and truth."
+    "ref": "Luke 2:52",
+    "text": "And Jesus advanced in wisdom, and in age, and in grace, with God and men. ["
   },
   {
-    "ref": "Titus 2:11",
-    "text": "For the grace of God our Savior has appeared to all men,"
+    "ref": "Matthew 3:17",
+    "text": "And behold, there was a voice from heaven, saying: “This is my beloved Son, in whom I am well pleased.” ["
   },
   {
-    "ref": "Hebrews 1:1–2",
-    "text": "In many places and in many ways, in past times, God spoke to the fathers through the Prophets; lastly, in these days, he has spoken to us through the Son, whom he appointed as the heir of all things, and through whom he made the world."
+    "ref": "Matthew 4:4",
+    "text": "And in response he said, “It has been written: ‘Not by bread alone shall man live, but by every word that proceeds from the mouth of God.’ ”"
   },
   {
-    "ref": "Matthew 1:21",
-    "text": "And she shall give birth to a son. And you shall call his name JESUS. For he shall accomplish the salvation of his people from their sins.”"
+    "ref": "Matthew 4:19",
+    "text": "And he said to them: “Follow me, and I will make you fishers of men.”"
   },
   {
-    "ref": "Luke 2:30–32",
-    "text": "For my eyes have seen your salvation, which you have prepared before the face of all peoples: the light of revelation to the nations and the glory of your people Israel.”"
+    "ref": "John 2:11",
+    "text": "This was the beginning of the signs that Jesus accomplished in Cana of Galilee, and it manifested his glory, and his disciples believed in him."
+  },
+  {
+    "ref": "Matthew 5:14",
+    "text": "You are the light of the world. A city set on a mountain cannot be hidden."
+  },
+  {
+    "ref": "Matthew 6:33",
+    "text": "Therefore, seek first the kingdom of God and his justice, and all these things shall be added to you as well."
+  },
+  {
+    "ref": "Mark 4:39",
+    "text": "And rising up, he rebuked the wind, and he said to the sea: “Silence. Be stilled.” And the wind ceased. And a great tranquility occurred."
+  },
+  {
+    "ref": "John 6:35",
+    "text": "Then Jesus said to them: “I am the bread of life. Whoever comes to me shall not hunger, and whoever believes in me shall never thirst."
+  },
+  {
+    "ref": "Matthew 16:16",
+    "text": "Simon Peter responded by saying, “You are the Christ, the Son of the living God.”"
+  },
+  {
+    "ref": "Luke 9:35",
+    "text": "And a voice came from the cloud, saying: “This is my beloved Son. Listen to him.”"
+  },
+  {
+    "ref": "John 11:25",
+    "text": "Jesus said to her: “I am the Resurrection and the Life. Whoever believes in me, even though he has died, he shall live."
+  },
+  {
+    "ref": "Luke 22:19",
+    "text": "And taking bread, he gave thanks and broke it and gave it to them, saying: “This is my body, which is given for you. Do this as a commemoration of me.”"
+  },
+  {
+    "ref": "Luke 23:34",
+    "text": "Then Jesus said, “Father, forgive them. For they know not what they do.” And truly, dividing his garments, they cast lots."
+  },
+  {
+    "ref": "Luke 24:6",
+    "text": "He is not here, for he has risen. Recall how he spoke to you, when he was still in Galilee,"
+  },
+  {
+    "ref": "Matthew 28:19–20",
+    "text": "Therefore, go forth and teach all nations, baptizing them in the name of the Father and of the Son and of the Holy Spirit, teaching them to observe all that I have ever commanded you. And behold, I am with you always, even to the consummation of the age.” The Sacred Bible: The Gospel of Matthew"
+  },
+  {
+    "ref": "John 3:16",
+    "text": "For God so loved the world that he gave his only-begotten Son, so that all who believe in him may not perish, but may have eternal life."
+  },
+  {
+    "ref": "John 8:12",
+    "text": "Then Jesus spoke to them again, saying: “I am the light of the world. Whoever follows me does not walk in darkness, but shall have the light of life.”"
+  },
+  {
+    "ref": "John 14:6",
+    "text": "Jesus said to him: “I am the Way, and the Truth, and the Life. No one comes to the Father, except through me."
+  },
+  {
+    "ref": "Luke 2:11",
+    "text": "For today a Savior has been born for you in the city of David: he is Christ the Lord."
   }
 ];

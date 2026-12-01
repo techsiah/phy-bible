@@ -54,6 +54,15 @@ test('day points: plan, extras, cap', () => {
   assert.equal(dayPoints({ planRead: false, extraReads: 3 }, EVENT.points), 20);
 });
 
+test('quiz rewards add on top of the daily reading cap', () => {
+  assert.equal(dayPoints({ planRead: true, quizPoints: 1 }, EVENT.points), 11);
+  assert.equal(dayPoints({ planRead: true, quizPoints: 3 }, EVENT.points), 13);
+  assert.equal(dayPoints({ planRead: true, quizPoints: 5 }, EVENT.points), 15);
+  assert.equal(dayPoints({ planRead: true, quizPoints: 10 }, EVENT.points), 20);
+  assert.equal(dayPoints({ planRead: true, extraReads: 3, quizPoints: 10 }, EVENT.points), 35);
+  assert.equal(dayPoints({ planRead: false, extraReads: 3, quizPoints: 10 }, EVENT.points), 20);
+});
+
 test('isReadDay counts the plan or any extra reading', () => {
   assert.equal(isReadDay(null), false);
   assert.equal(isReadDay({ planRead: false, extraReads: 0 }), false);
@@ -106,16 +115,18 @@ test('longest streak survives a reset', () => {
   assert.equal(stats.milestonePoints, 10);
 });
 
-test('all milestones and the 810-point ceiling', () => {
+test('all milestones and the 1,060-point ceiling', () => {
   const reads = {};
-  for (let i = 0; i < 25; i += 1) reads[addDays(EVENT.start, i)] = plan(3);
+  for (let i = 0; i < 25; i += 1) {
+    reads[addDays(EVENT.start, i)] = { ...plan(3), quizPoints: 10 };
+  }
 
   const stats = computeStats(reads, '2026-12-25', EVENT);
   assert.equal(stats.currentStreak, 25);
   assert.equal(stats.longestStreak, 25);
-  assert.equal(stats.dailyPoints, 625);
+  assert.equal(stats.dailyPoints, 875);
   assert.equal(stats.milestonePoints, 10 + 25 + 50 + 100);
-  assert.equal(stats.points, 810);
+  assert.equal(stats.points, 1060);
   assert.deepEqual(stats.milestones.map((m) => m.days), [3, 7, 14, 25]);
 });
 

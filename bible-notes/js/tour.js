@@ -5,11 +5,6 @@
    the app, switching views, guest vs. member steps) is handled by the `prepare`
    hook supplied from app.js, so this file stays free of app state. */
 
-function guestNow() {
-  const banner = document.getElementById('guestBanner');
-  return Boolean(banner && !banner.hidden);
-}
-
 export const TOUR_STEPS = [
   {
     id: 'welcome',
@@ -58,8 +53,8 @@ export const TOUR_STEPS = [
     view: 'today',
     target: '#markReadBtn',
     kicker: 'Keep the streak',
-    title: 'Mark it read',
-    body: 'Marking a day read builds your streak and earns points. Extra readings add more.'
+    title: 'Read, then check',
+    body: 'A short quiz unlocks after the reading. Pass it to mark the day, build your streak, and earn points.'
   },
   {
     id: 'note',
@@ -78,17 +73,6 @@ export const TOUR_STEPS = [
     kicker: 'College fellowship',
     title: 'See the leaderboard',
     body: 'Compare streaks and points with everyone taking part. Only public stats appear here.'
-  },
-  {
-    id: 'account',
-    around: 'app',
-    view: 'today',
-    target: () => (guestNow() ? document.getElementById('guestBanner') : document.getElementById('accountBtn')),
-    kicker: 'Save your progress',
-    title: () => (guestNow() ? 'Register when you are ready' : 'Your account'),
-    body: () => (guestNow()
-      ? 'Students register with a roll number and phone. Staff register with name and phone — teachers add a department.'
-      : 'Tap your avatar to restore on another device, back up your notes, or replay this tour.')
   },
   {
     id: 'finish',
@@ -121,7 +105,6 @@ export function createTour({ layer, spot, tip, steps = TOUR_STEPS, prepare, onAc
     title: tip.querySelector('[data-tour-title]'),
     body: tip.querySelector('[data-tour-body]'),
     register: tip.querySelector('[data-tour-register]'),
-    skip: tip.querySelector('[data-tour-skip]'),
     back: tip.querySelector('[data-tour-back]'),
     next: tip.querySelector('[data-tour-next]')
   };
@@ -353,7 +336,7 @@ export function createTour({ layer, spot, tip, steps = TOUR_STEPS, prepare, onAc
   }
 
   function trapFocus(event) {
-    const items = [refs.skip, refs.register, refs.back, refs.next]
+    const items = [refs.register, refs.back, refs.next]
       .filter((node) => node && !node.hidden && !node.disabled);
     if (!items.length) return;
     const first = items[0];
@@ -383,7 +366,6 @@ export function createTour({ layer, spot, tip, steps = TOUR_STEPS, prepare, onAc
     }
   }
 
-  if (refs.skip) refs.skip.addEventListener('click', () => end('skip'));
   if (refs.register) refs.register.addEventListener('click', () => {
     end('finish');
     if (onAction) onAction('register');

@@ -92,7 +92,11 @@ export function normalizeReads(raw) {
       planRead: Boolean(value.planRead),
       extraReads,
       refs,
-      counterDone: Boolean(value.counterDone)
+      counterDone: Boolean(value.counterDone),
+      quizDone: Boolean(value.quizDone),
+      quizPoints: value.quizPoints == null || !Number.isFinite(Number(value.quizPoints))
+        ? null
+        : Math.max(0, Math.min(10, Math.round(Number(value.quizPoints))))
     };
   }
   return out;
