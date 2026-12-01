@@ -1,6 +1,6 @@
 /* Christmas 2026 — Jesus Youth · Pazhassi Raja College
    Local-first reading, streaks, notes, and a shared leaderboard. */
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, COUNTER_ACTIVITIES, yearLabel, readerKey } from './config.js';
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, COUNTER_ACTIVITIES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
 import { PLAN_ML } from './plan-ml.js';
 import {
@@ -121,13 +121,18 @@ const dom = {
   onboardSubmit: $('onboardSubmit'),
   obTabRegister: $('obTabRegister'),
   obRestoreToggle: $('obRestoreToggle'),
+  obTypeTabs: $('obTypeTabs'),
+  obTypeStudent: $('obTypeStudent'),
+  obTypeStaff: $('obTypeStaff'),
   obName: $('obName'),
   obPhone: $('obPhone'),
   obRoll: $('obRoll'),
   obGender: $('obGender'),
   obDept: $('obDept'),
+  obDeptField: $('obDeptField'),
   obYear: $('obYear'),
   obProgram: $('obProgram'),
+  obStaffRole: $('obStaffRole'),
   obError: $('obError'),
   deptList: $('deptList'),
   bookList: $('bookList'),
@@ -195,6 +200,7 @@ const state = {
 let toastTimer = null;
 let clockTimer = null;
 let onboardingRestore = false;
+let onboardingType = 'student'; // 'student' | 'staff'
 
 /* Tab order drives swipe direction, view transitions, and history. */
 const VIEW_ORDER = ['today', 'journey', 'together', 'notes'];
@@ -234,6 +240,12 @@ function genderLabel(gender) {
 }
 
 function displayReader(reader) {
+  if (isStaff(reader)) {
+    const bits = [String(reader.name || '').trim(), roleLabel(reader.role), reader.dept]
+      .filter(Boolean)
+      .join(' · ');
+    return bits || 'Staff';
+  }
   const base = [reader.roll, reader.dept, yearLabel(reader.year), reader.program]
     .filter(Boolean)
     .join(' · ');
@@ -824,6 +836,8 @@ async function syncReader() {
     name: state.profile.name || '',
     phone: state.profile.phone || '',
     gender: state.profile.gender || '',
+    type: state.profile.type || '',
+    role: state.profile.role || '',
     dept: state.profile.dept,
     year: state.profile.year,
     program: state.profile.program,
@@ -932,6 +946,14 @@ function populateStatic() {
       dom.obProgram.append(option);
     });
   }
+  if (dom.obStaffRole) {
+    STAFF_ROLES.forEach((role) => {
+      const option = document.createElement('option');
+      option.value = role.value;
+      option.textContent = role.label;
+      dom.obStaffRole.append(option);
+    });
+  }
   applyFont(store.getFont());
 }
 
@@ -944,10 +966,11 @@ function renderCover() {
   if (dom.coverEdition) dom.coverEdition.textContent = `${EDITION.name} · ${EDITION.license}`;
 
   const profile = state.profile;
+  const staffProfile = isStaff(profile);
   const name = String(profile?.name || '').trim();
   if (dom.coverAvatar) {
     if (profile) {
-      dom.coverAvatar.textContent = name.charAt(0).toUpperCase() || profile.roll;
+      dom.coverAvatar.textContent = name.charAt(0).toUpperCase() || (staffProfile ? 'S' : profile.roll);
       dom.coverAvatar.classList.add('is-signed-in');
     } else {
       dom.coverAvatar.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
@@ -955,19 +978,26 @@ function renderCover() {
     }
   }
   if (dom.coverIdentityName) {
-    dom.coverIdentityName.textContent = profile ? (name || `Roll ${profile.roll}`) : 'Register with Roll Number';
+    dom.coverIdentityName.textContent = profile
+      ? (name || (staffProfile ? 'Staff' : `Roll ${profile.roll}`))
+      : 'Register with Roll Number';
   }
   if (dom.coverIdentitySub) {
     const year = profile?.year ? yearLabel(profile.year) : '';
+    const staffSub = [roleLabel(profile?.role), String(profile?.dept || '').replace(/^Department of\s+/i, '')]
+      .filter(Boolean)
+      .join(' · ');
     dom.coverIdentitySub.textContent = profile
-      ? [`Roll ${profile.roll}`, year].filter(Boolean).join(' · ')
+      ? (staffProfile ? (staffSub || 'Staff') : [`Roll ${profile.roll}`, year].filter(Boolean).join(' · '))
       : 'Save streaks & join the college leaderboard';
   }
   if (dom.coverRegBtn) {
     dom.coverRegBtn.classList.toggle('is-profile', Boolean(profile));
     dom.coverRegBtn.setAttribute(
       'aria-label',
-      profile ? `Signed in as ${name || profile.roll}. Tap to continue reading.` : 'Register with Roll Number'
+      profile
+        ? `Signed in as ${name || (staffProfile ? 'Staff' : profile.roll)}. Tap to continue reading.`
+        : 'Register with Roll Number'
     );
   }
 
@@ -1547,15 +1577,21 @@ function renderBoard() {
       const shortDept = String(reader.dept || '').replace(/^Department of\s+/i, '');
       const yr = yearLabel(reader.year);
       const level = [yr, reader.program].filter(Boolean).join(' ');
-      const meta = [shortDept, level].filter(Boolean).join(' · ');
+      const staffReader = isStaff(reader);
+      const staffRole = staffReader ? (roleLabel(reader.role) || 'Staff') : '';
+      const meta = staffReader
+        ? [staffRole, shortDept].filter(Boolean).join(' · ')
+        : [shortDept, level].filter(Boolean).join(' · ');
       const statText = state.board === 'points'
         ? `${Number(reader.totalDays) || 0}d · Best ${Number(reader.longestStreak) || 0}`
         : `Best ${Number(reader.longestStreak) || 0} · ${Number(reader.points) || 0} pts`;
       const subText = [meta, statText].filter(Boolean).join(' · ');
-      const titleName = String(reader.name || '').trim() || `Roll ${reader.roll || ''}`.trim();
-      const titleText = reader.roll && String(reader.name || '').trim()
-        ? `${titleName} · #${reader.roll}`
-        : titleName;
+      const titleName = String(reader.name || '').trim() || (staffReader ? 'Staff' : `Roll ${reader.roll || ''}`.trim());
+      const titleText = staffReader
+        ? [titleName, staffRole].filter(Boolean).join(' · ')
+        : (reader.roll && String(reader.name || '').trim()
+          ? `${titleName} · #${reader.roll}`
+          : titleName);
 
       const main = el('span', 'board-main');
       main.append(
@@ -1590,7 +1626,8 @@ function renderProfile() {
     dom.profileSummary.append(p, btn);
     return;
   }
-  const displayName = state.profile.name || state.profile.roll || 'Reader';
+  const staffProfile = isStaff(state.profile);
+  const displayName = state.profile.name || (staffProfile ? 'Staff' : state.profile.roll) || 'Reader';
   const initial = String(displayName).trim()[0]?.toUpperCase() || '?';
   const deptShort = String(state.profile.dept || '').replace(/^Department of\s+/i, '');
   const yearProgram = [yearLabel(state.profile.year), state.profile.program].filter(Boolean).join(' · ');
@@ -1606,13 +1643,19 @@ function renderProfile() {
     el('strong', 'profile-name', displayName),
     el('span', 'profile-sub', deptShort || '—')
   );
-  const rollBadge = el('span', 'profile-roll-pill', `Roll ${state.profile.roll}`);
+  const rollBadge = el(
+    'span',
+    'profile-roll-pill',
+    staffProfile ? (roleLabel(state.profile.role) || 'Staff') : `Roll ${state.profile.roll}`
+  );
   hero.append(avatar, info, rollBadge);
 
   // Detail rows: label on left, value on right
   const rows = [
     ['Phone', state.profile.phone || '—'],
-    ['Year', yearProgram || '—'],
+    ...(staffProfile
+      ? [['Role', roleLabel(state.profile.role) || 'Staff'], ['Department', deptShort || '—']]
+      : [['Year', yearProgram || '—']]),
     ['Gender', genderLabel(state.profile.gender) || '—']
   ];
   const details = el('div', 'profile-details');
@@ -1635,9 +1678,10 @@ function renderAll() {
   renderBoard();
   updateSyncNotes();
   const isGuest = !state.profile;
+  const staffProfile = isStaff(state.profile);
   if (dom.headerUserName) {
     const firstName = String(state.profile?.name || '').trim().split(/\s+/)[0];
-    dom.headerUserName.textContent = firstName || (state.profile ? state.profile.roll : 'Friend');
+    dom.headerUserName.textContent = firstName || (state.profile ? (staffProfile ? 'Staff' : state.profile.roll) : 'Friend');
   }
   if (dom.headerGreetingSub) {
     if (isGuest) {
@@ -1654,12 +1698,14 @@ function renderAll() {
   if (dom.guestBanner) dom.guestBanner.hidden = !isGuest;
   if (dom.guestReadingHint) dom.guestReadingHint.hidden = !isGuest;
   if (dom.accountLabel) {
-    dom.accountLabel.textContent = isGuest ? 'Account' : state.profile.roll;
+    dom.accountLabel.textContent = isGuest ? 'Account' : (staffProfile ? 'Staff' : state.profile.roll);
   }
   if (dom.accountBtn) {
     dom.accountBtn.classList.toggle('is-signed-in', !isGuest);
     dom.accountBtn.classList.toggle('is-guest', isGuest);
-    dom.accountBtn.title = isGuest ? 'Guest (Click to sign in)' : `Signed in as ${state.profile.roll}`;
+    dom.accountBtn.title = isGuest
+      ? 'Guest (Click to sign in)'
+      : `Signed in as ${staffProfile ? (state.profile.name || 'Staff') : state.profile.roll}`;
     const initialEl = $('avatarInitial');
     if (initialEl) {
       const display = String(state.profile?.name || state.profile?.roll || '').trim();
@@ -1753,15 +1799,76 @@ function requireProfile() {
 
 function showOnboarding() {
   if (!dom.onboarding) return;
+  onboardingType = 'student';
   setRestoreMode(false);
+  setRegisterType('student');
   dom.obError.textContent = '';
   openDialog(dom.onboarding);
   window.setTimeout(() => dom.obName?.focus(), 100);
 }
 
+function setRegisterType(type) {
+  onboardingType = type === 'staff' ? 'staff' : 'student';
+  if (dom.obTypeStudent) {
+    dom.obTypeStudent.classList.toggle('is-active', onboardingType === 'student');
+    dom.obTypeStudent.setAttribute('aria-selected', String(onboardingType === 'student'));
+  }
+  if (dom.obTypeStaff) {
+    dom.obTypeStaff.classList.toggle('is-active', onboardingType === 'staff');
+    dom.obTypeStaff.setAttribute('aria-selected', String(onboardingType === 'staff'));
+  }
+  if (dom.obError) dom.obError.textContent = '';
+  syncOnboardingFields();
+  updateOnboardingText();
+}
+
+/* Show only the fields the chosen mode needs: students fill roll/year/
+   program, staff never do, and the department is required only for
+   teachers (not for non-teaching staff). */
+function syncOnboardingFields() {
+  const staff = onboardingType === 'staff';
+  const restore = onboardingRestore;
+  const teacher = staff && !restore && dom.obStaffRole && dom.obStaffRole.value === 'teacher';
+
+  document.querySelectorAll('[data-student-only]').forEach((node) => {
+    node.hidden = staff;
+  });
+  document.querySelectorAll('[data-staff-dept-hint]').forEach((node) => {
+    node.hidden = !staff;
+  });
+  const roleField = dom.obStaffRole ? dom.obStaffRole.closest('.field') : null;
+  if (roleField) roleField.hidden = !staff || restore;
+  if (dom.obDeptField) dom.obDeptField.hidden = staff ? !teacher : false;
+
+  if (dom.obRoll) dom.obRoll.required = !staff;
+  if (dom.obYear) dom.obYear.required = !staff;
+  if (dom.obProgram) dom.obProgram.required = !staff;
+  if (dom.obStaffRole) dom.obStaffRole.required = staff && !restore;
+  if (dom.obDept) dom.obDept.required = !staff || Boolean(teacher);
+}
+
+function updateOnboardingText() {
+  const staff = onboardingType === 'staff';
+  if (dom.onboardDesc) {
+    dom.onboardDesc.textContent = onboardingRestore
+      ? (staff
+        ? 'Enter the phone number you registered with to restore your staff entry.'
+        : 'Enter your roll number, phone number, department, year, and program exactly as you registered.')
+      : (staff
+        ? 'Staff registration needs only your name and phone number — no roll number. Teachers also choose their department.'
+        : 'Your roll number and phone number are your entry. No email, no password.');
+  }
+  if (dom.onboardSubmit) {
+    dom.onboardSubmit.textContent = onboardingRestore
+      ? 'Restore my entry'
+      : (staff ? 'Register as staff' : 'Start reading');
+  }
+}
+
 /* Restore mode asks for the roll number and the details used at
    registration (phone, department, year, program), so a returning student
-   can pull their streak and notes onto a new device. */
+   can pull their streak and notes onto a new device. Staff restore needs
+   only the phone number. */
 function setRestoreMode(on) {
   onboardingRestore = on;
   document.querySelectorAll('[data-register-only]').forEach((node) => {
@@ -1771,12 +1878,6 @@ function setRestoreMode(on) {
     const node = $(id);
     if (node) node.required = !on;
   });
-  if (dom.onboardDesc) {
-    dom.onboardDesc.textContent = on
-      ? 'Enter your roll number, phone number, department, year, and program exactly as you registered.'
-      : 'Your roll number and phone number are your entry. No email, no password.';
-  }
-  if (dom.onboardSubmit) dom.onboardSubmit.textContent = on ? 'Restore my entry' : 'Start reading';
   if (dom.onboardForm) dom.onboardForm.classList.toggle('is-restore', on);
   if (dom.obTabRegister) {
     dom.obTabRegister.classList.toggle('is-active', !on);
@@ -1786,6 +1887,8 @@ function setRestoreMode(on) {
     dom.obRestoreToggle.classList.toggle('is-active', on);
     dom.obRestoreToggle.setAttribute('aria-selected', String(on));
   }
+  syncOnboardingFields();
+  updateOnboardingText();
   if (dom.obError) dom.obError.textContent = '';
 }
 
@@ -1798,12 +1901,16 @@ async function submitOnboarding(event) {
   }
 
   const phone = normalizePhone(dom.obPhone.value);
-  const roll = String(dom.obRoll.value).trim();
-  const dept = dom.obDept.value;
-  const year = dom.obYear.value;
-  const program = dom.obProgram.value;
+  const staffMode = onboardingType === 'staff';
+  const staffRole = staffMode && dom.obStaffRole ? dom.obStaffRole.value : '';
+  const roll = staffMode ? staffId(phone) : String(dom.obRoll.value).trim();
+  const dept = staffMode
+    ? (staffRole === 'teacher' ? dom.obDept.value : '')
+    : dom.obDept.value;
+  const year = staffMode ? '' : dom.obYear.value;
+  const program = staffMode ? '' : dom.obProgram.value;
 
-  if (!isValidRoll(roll)) {
+  if (!staffMode && !isValidRoll(roll)) {
     dom.obError.textContent = 'Please select a roll number.';
     focusField(dom.obRoll);
     return;
@@ -1813,17 +1920,27 @@ async function submitOnboarding(event) {
     dom.obPhone.focus();
     return;
   }
-  if (!dept) {
+  if (staffMode && !onboardingRestore && !staffRole) {
+    dom.obError.textContent = 'Please select whether you are a teacher or non-teaching staff.';
+    focusField(dom.obStaffRole);
+    return;
+  }
+  if (staffMode && staffRole === 'teacher' && !dept) {
     dom.obError.textContent = 'Please select your department.';
     focusField(dom.obDept);
     return;
   }
-  if (!year) {
+  if (!staffMode && !dept) {
+    dom.obError.textContent = 'Please select your department.';
+    focusField(dom.obDept);
+    return;
+  }
+  if (!staffMode && !year) {
     dom.obError.textContent = 'Please select your year of study.';
     focusField(dom.obYear);
     return;
   }
-  if (!program) {
+  if (!staffMode && !program) {
     dom.obError.textContent = 'Please select your program.';
     focusField(dom.obProgram);
     return;
@@ -1856,9 +1973,13 @@ async function submitOnboarding(event) {
       showToast('Welcome back. Your streak and notes are restored.');
     } catch (err) {
       if (err.code === 'PHONE_MISMATCH') {
-        dom.obError.textContent = 'Those details do not match the registration: the phone number, department, year, or program is different. Check them and try again.';
+        dom.obError.textContent = staffMode
+          ? 'That phone number does not match the registered staff entry. Check it and try again.'
+          : 'Those details do not match the registration: the phone number, department, year, or program is different. Check them and try again.';
       } else if (err.code === 'NOT_FOUND') {
-        dom.obError.textContent = 'No entry was found for those details. Check the roll number, year, and program, or register as a new reader.';
+        dom.obError.textContent = staffMode
+          ? 'No staff entry was found for that phone number. Check it, or register as new staff.'
+          : 'No entry was found for those details. Check the roll number, year, and program, or register as a new reader.';
       } else {
         dom.obError.textContent = err.message || 'Could not restore your entry. Check your connection and try again.';
       }
@@ -1893,6 +2014,7 @@ async function submitOnboarding(event) {
       dept,
       year,
       program,
+      ...(staffMode ? { type: 'staff', role: staffRole } : {}),
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
@@ -1910,10 +2032,12 @@ async function submitOnboarding(event) {
 
     closeDialog(dom.onboarding);
     enterApp();
-    showToast('Welcome to the 25-day journey.');
+    showToast(staffMode ? 'Welcome. Your staff entry is registered.' : 'Welcome to the 25-day journey.');
   } catch (err) {
     if (err.code === 'PHONE_MISMATCH') {
-      dom.obError.textContent = `Roll ${dom.obRoll?.value || ''} in that department and year is already registered with a different phone number. Use the original phone number or “Restore my entry”.`;
+      dom.obError.textContent = staffMode
+        ? 'This phone number is already registered as staff with different details. Use the original details or “Restore entry”.'
+        : `Roll ${dom.obRoll?.value || ''} in that department and year is already registered with a different phone number. Use the original phone number or “Restore my entry”.`;
     } else {
       dom.obError.textContent = err.message || 'Could not register. Check your connection and try again.';
     }
@@ -2266,10 +2390,14 @@ function showRecovery() {
   }
   if (dom.recoveryText) {
     dom.recoveryText.textContent = mismatch
-      ? `“${state.profile.roll}” is registered with different details. Start over and enter the same phone number, department, and year you used the first time.`
+      ? (isStaff(state.profile)
+        ? 'This staff entry is registered with a different phone number. Start over and enter the same phone number you used the first time.'
+        : `“${state.profile.roll}” is registered with different details. Start over and enter the same phone number, department, and year you used the first time.`)
       : 'Your notes are safe on this device. Check your connection and try again.';
   }
-  dom.recoveryRoll.textContent = state.profile.roll;
+  dom.recoveryRoll.textContent = isStaff(state.profile)
+    ? (roleLabel(state.profile.role) || 'Staff')
+    : state.profile.roll;
   if (dom.recoveryPhone) dom.recoveryPhone.textContent = maskPhone(state.profile.phone);
   openDialog(dom.recoveryDialog);
 }
@@ -2477,7 +2605,16 @@ function bindEvents() {
   if (dom.obRestoreToggle) dom.obRestoreToggle.addEventListener('click', () => {
     if (onboardingRestore) return;
     setRestoreMode(true);
-    window.setTimeout(() => focusField(dom.obRoll), 50);
+    window.setTimeout(() => {
+      if (onboardingType === 'staff') dom.obPhone?.focus();
+      else focusField(dom.obRoll);
+    }, 50);
+  });
+  if (dom.obTypeStudent) dom.obTypeStudent.addEventListener('click', () => setRegisterType('student'));
+  if (dom.obTypeStaff) dom.obTypeStaff.addEventListener('click', () => setRegisterType('staff'));
+  if (dom.obStaffRole) dom.obStaffRole.addEventListener('change', () => {
+    dom.obError.textContent = '';
+    syncOnboardingFields();
   });
   if (dom.onboardForm) dom.onboardForm.addEventListener('submit', submitOnboarding);
 

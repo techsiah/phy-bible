@@ -3,7 +3,7 @@
    Admin & Organizer Portal Controller
    ============================================================ */
 
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS } from './config.js';
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, roleLabel } from './config.js';
 import { initBackend } from './backend.js';
 
 // Firebase Google Auth is used here — no passcodes in source code.
@@ -477,18 +477,22 @@ function renderParticipants() {
     const deptShort = displayDept.replace(/^Department of\s+/i, '');
     const yrRaw = r.year || (idParts[2] ? idParts[2].match(/^(\d+)/)?.[1] || (idParts[2].startsWith('PG') ? 'PG' : '') : '');
     const yrLabel = yrRaw === 'PG' ? 'PG' : (yrRaw ? `${yrRaw}Y` : '—');
+    const staffMember = r.type === 'staff';
+    const subLine = staffMember
+      ? [roleLabel(r.role) || 'Staff', deptShort || ''].filter(Boolean).join(' · ')
+      : `${displayRoll} · ${r.program || 'UG'}`;
 
     return `
       <tr data-roll="${displayRoll}">
         <td>${rankBadge}</td>
         <td class="roll-cell">
           <strong>${esc(displayName)}</strong>
-          <span style="font-size: 0.74rem; color: var(--ink-faint);">${esc(displayRoll)} · ${esc(r.program || 'UG')}</span>
+          <span style="font-size: 0.74rem; color: var(--ink-faint);">${esc(subLine)}</span>
           ${r.earlyAccess ? '<span class="early-pill" title="Early access to the calendar">Early</span>' : ''}
         </td>
         <td>
-          <div style="font-weight: 500;">${esc(deptShort)}</div>
-          <div style="font-size: 0.74rem; color: var(--ink-faint);">${esc(yrLabel)}</div>
+          <div style="font-weight: 500;">${esc(deptShort || '—')}</div>
+          <div style="font-size: 0.74rem; color: var(--ink-faint);">${esc(staffMember ? 'Staff' : yrLabel)}</div>
         </td>
         <td>
           <span class="streak-val">${ICONS.flame}${r.currentStreak || 0}</span>

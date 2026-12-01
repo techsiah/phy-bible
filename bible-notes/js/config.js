@@ -28,6 +28,7 @@ export const EVENT = {
 
 export const DEPARTMENTS = [
   'Department of Economics',
+  'Department of Econometrics',
   'Department of English',
   'Department of History',
   'Department of Microbiology',
@@ -57,6 +58,37 @@ export const GENDERS = [
   { value: 'prefer-not', label: 'Prefer not to say' }
 ];
 
+/* Staff do not have a roll number. They register with a name and phone
+   number only; teachers also pick their department. */
+export const STAFF_ROLES = [
+  { value: 'teacher', label: 'Teacher' },
+  { value: 'non-teaching', label: 'Non-teaching staff' }
+];
+
+export function isStaff(profile) {
+  if (!profile) return false;
+  if (profile.type === 'staff') return true;
+  return /^STAFF-/.test(String(profile.roll || '').trim());
+}
+
+export function staffId(phone) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  // FNV-1a: deterministic so the same phone restores the same entry,
+  // but the phone number itself never appears in the public board ID.
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < digits.length; i += 1) {
+    hash ^= digits.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  const code = (hash >>> 0).toString(36).toUpperCase().padStart(7, '0').slice(-7);
+  return `STAFF-${code}`;
+}
+
+export function roleLabel(role) {
+  const found = STAFF_ROLES.find((item) => item.value === role);
+  return found ? found.label : '';
+}
+
 export function yearLabel(year) {
   if (year === 'PG') return 'PG';
   const suffix = year === '1' ? 'st' : year === '2' ? 'nd' : year === '3' ? 'rd' : 'th';
@@ -69,6 +101,10 @@ export function yearLabel(year) {
 export function readerKey(profile) {
   if (typeof profile === 'string') return profile;
   const roll = String(profile?.roll || '').trim();
+  // Staff have no roll, department, or year of study in their key: the
+  // generated staff ID alone identifies the entry so a phone-only restore
+  // still finds the same document.
+  if (isStaff(profile)) return roll;
   const dept = String(profile?.dept || '').trim().replace(/\//g, '-');
   const yr = yearLabel(String(profile?.year || '').trim());
   const prog = String(profile?.program || '').trim();

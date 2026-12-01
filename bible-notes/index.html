@@ -617,6 +617,11 @@
         <button class="onboard-tab" id="obRestoreToggle" type="button" role="tab" aria-selected="false">Restore
           entry</button>
       </div>
+      <div class="onboard-tabs onboard-type-tabs" id="obTypeTabs" role="tablist" aria-label="Registering as">
+        <button class="onboard-tab is-active" id="obTypeStudent" type="button" role="tab"
+          aria-selected="true">Student</button>
+        <button class="onboard-tab" id="obTypeStaff" type="button" role="tab" aria-selected="false">Staff</button>
+      </div>
       <form id="onboardForm" class="form" autocomplete="off">
         <label class="field" for="obName" data-register-only>
           <span class="field-label">Full name</span>
@@ -631,7 +636,7 @@
         </label>
 
         <div class="field-row roll-row">
-          <label class="field" for="obRoll">
+          <label class="field" for="obRoll" data-student-only>
             <span class="field-label">Roll number</span>
             <select id="obRoll" name="roll" required>
               <option value="" disabled selected>Select Roll No</option>
@@ -645,14 +650,22 @@
           </label>
         </div>
 
-        <label class="field" for="obDept">
-          <span class="field-label">Department</span>
+        <label class="field" for="obStaffRole" data-staff-role hidden>
+          <span class="field-label">Staff role</span>
+          <select id="obStaffRole" name="staffRole">
+            <option value="" disabled selected>Select Role</option>
+          </select>
+        </label>
+
+        <label class="field" for="obDept" id="obDeptField">
+          <span class="field-label">Department <span class="optional" data-staff-dept-hint hidden>teachers
+              only</span></span>
           <select id="obDept" name="dept" required>
             <option value="" disabled selected>Select Department</option>
           </select>
         </label>
 
-        <div class="field-row">
+        <div class="field-row" data-student-only>
           <label class="field" for="obYear">
             <span class="field-label">Year of study</span>
             <select id="obYear" name="year" required>

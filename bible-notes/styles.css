@@ -3743,6 +3743,10 @@ html[data-theme="candle"] .link-btn {
   border: 1px solid var(--line-soft);
 }
 
+.onboard-type-tabs {
+  margin-top: -8px;
+}
+
 .onboard-tab {
   min-height: 36px;
   padding: 6px 10px;

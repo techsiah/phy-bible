@@ -108,15 +108,21 @@ opened by their **roll number** plus the **phone number, department, and year**
 they registered with. Entering the same details on another device transfers the
 private entry to that device, so streaks and notes follow the student.
 
+Staff register from the same **New registration** tab by choosing **Staff**. They
+do not have a roll number. A staff entry needs only a full name and phone number;
+teachers also choose a department, while non-teaching staff do not. The staff
+entry is keyed by a generated `STAFF-…` ID derived from the phone number, so a
+staff member can restore it on another device with the phone number alone.
+
 ---
 
 ## Moving to a new device
 
-Every entry is keyed by the roll number and protected by the registration
+Every student entry is keyed by the roll number and protected by the registration
 details. On a new phone (or after clearing site data), open the app, tap
 **Already registered? Restore my entry**, choose the roll number, and enter the
 same phone number, department, and year. The streak, notes, and profile come
-back.
+back. Staff choose **Staff** first and enter only their registered phone number.
 
 The server checks all four values (roll, phone, department, year) before it
 transfers the entry. If any of them is different, the transfer is refused, so a

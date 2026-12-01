@@ -153,6 +153,8 @@ function createFirestoreBackend(db, initialUid) {
       roll: data.roll,
       name: data.name || '',
       gender: data.gender || '',
+      type: data.type || '',
+      role: data.role || '',
       dept: data.dept || '',
       year: data.year || '',
       program: data.program || '',
@@ -361,6 +363,8 @@ function createFirestoreBackend(db, initialUid) {
             roll,
             name: data.name || '',
             gender: data.gender || '',
+            type: data.type || '',
+            role: data.role || '',
             dept: data.dept || '',
             year: data.year || '',
             program: data.program || '',
@@ -433,6 +437,7 @@ function createFirestoreBackend(db, initialUid) {
                     const roll = data.roll || (id.includes('|') ? id.split('|')[0] : id);
                     const boardData = {
                       roll, name: data.name || '', gender: data.gender || '',
+                      type: data.type || '', role: data.role || '',
                       dept: data.dept || '', year: data.year || '',
                       program: data.program || '', currentStreak: Number(data.currentStreak) || 0,
                       longestStreak: Number(data.longestStreak) || 0,
