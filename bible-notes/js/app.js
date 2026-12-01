@@ -2223,6 +2223,7 @@ function openDayCompleteDialog(dayIndex) {
 /* ── Quick quiz before the counter activity ─────────────────── */
 
 let quizState = null; // { day, questions, solved, quizPoints }
+let quizAdvanceTimer = null;
 
 function shuffle(list) {
   const out = [...list];
@@ -2242,6 +2243,8 @@ function quizPlanEntry() {
 
 function openQuiz() {
   if (!requireProfile()) return;
+  clearTimeout(quizAdvanceTimer);
+  quizAdvanceTimer = null;
   const day = state.selectedDay;
   const questions = QUIZZES[day];
   if (!questions || !questions.length) {
@@ -2305,6 +2308,8 @@ function renderQuizQuestions(questions) {
 
 function showQuizQuestion(index) {
   if (!quizState || !dom.quizQuestions) return;
+  clearTimeout(quizAdvanceTimer);
+  quizAdvanceTimer = null;
   const lastIndex = quizState.questions.length - 1;
   quizState.currentIndex = Math.max(0, Math.min(lastIndex, index));
   dom.quizQuestions.querySelectorAll('.quiz-question').forEach((question, questionIndex) => {
@@ -2386,10 +2391,20 @@ function checkQuizAnswer(event) {
     correct ? 'is-correct' : 'is-wrong'
   );
   if (dom.quizSubmit) dom.quizSubmit.textContent = `${answeredCount}/${quizState.questions.length} checked`;
+  const nextUnanswered = quizState.checked.findIndex((checked, questionIndex) => !checked && questionIndex > index);
+  const nextIndex = nextUnanswered === -1
+    ? quizState.checked.findIndex((checked) => !checked)
+    : nextUnanswered;
+  quizAdvanceTimer = window.setTimeout(() => {
+    quizAdvanceTimer = null;
+    showQuizQuestion(nextIndex);
+  }, 800);
 }
 
 function finishQuiz() {
   if (!quizState || quizState.solved) return;
+  clearTimeout(quizAdvanceTimer);
+  quizAdvanceTimer = null;
   quizState.solved = true;
   quizState.quizPoints = QUIZ_REWARDS[quizState.correctCount] ?? QUIZ_REWARDS[0];
   quizState.summary = `${quizState.correctCount}/${quizState.questions.length} correct · +${quizState.quizPoints} ${
@@ -2442,6 +2457,8 @@ function submitQuiz(event) {
 
   if (quizState.solved) {
     closeDialog(dom.quizDialog);
+    clearTimeout(quizAdvanceTimer);
+    quizAdvanceTimer = null;
     quizState = null;
     return;
   }
@@ -3028,10 +3045,16 @@ function bindEvents() {
     dom.quizNext.addEventListener('click', () => showQuizQuestion(quizState.currentIndex + 1));
   }
   if (dom.quizClose) dom.quizClose.addEventListener('click', () => {
+    clearTimeout(quizAdvanceTimer);
+    quizAdvanceTimer = null;
     quizState = null;
     closeDialog(dom.quizDialog);
   });
-  if (dom.quizDialog) dom.quizDialog.addEventListener('close', () => { quizState = null; });
+  if (dom.quizDialog) dom.quizDialog.addEventListener('close', () => {
+    clearTimeout(quizAdvanceTimer);
+    quizAdvanceTimer = null;
+    quizState = null;
+  });
   if (dom.counterActivityBtn) dom.counterActivityBtn.addEventListener('click', toggleCounterActivity);
   if (dom.writeNoteBtn) dom.writeNoteBtn.addEventListener('click', () => openNote(null));
   if (dom.extraReadBtn) dom.extraReadBtn.addEventListener('click', openExtraDialog);

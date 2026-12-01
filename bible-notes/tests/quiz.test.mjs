@@ -44,6 +44,9 @@ test('mobile quiz provides question navigation and shows one question at a time'
   assert.match(css, /\.quiz-sheet:not\(\[open\]\)\s*\{\s*display:\s*none;/);
   assert.match(css, /@media\s*\(max-width:\s*640px\)\s*\{[\s\S]*?\.quiz-mobile-nav\s*\{[\s\S]*?display:\s*flex;/);
   assert.match(css, /\.quiz-question:not\(\.is-active\)\s*\{\s*display:\s*none;/);
+  assert.match(css, /\.quiz-questions\s*\{\s*flex:\s*0 1 auto;[\s\S]*?max-height:\s*min\(48dvh, 400px\);/);
+  assert.match(css, /\.quiz-options\s*\{\s*grid-template-columns:\s*1fr;/);
+  assert.match(css, /#quizSubmit:disabled\s*\{\s*display:\s*none;/);
 });
 
 test('answers are checked immediately and locked after selection', async () => {
@@ -53,6 +56,7 @@ test('answers are checked immediately and locked after selection', async () => {
   assert.match(app, /quizState\.checked\[index\]\s*=\s*true/);
   assert.match(app, /fieldset\.querySelectorAll\('input'\)\.forEach\(\(option\)\s*=>\s*\{\s*option\.disabled\s*=\s*true;/);
   assert.match(app, /answeredCount === quizState\.questions\.length[\s\S]*?finishQuiz\(\)/);
+  assert.match(app, /quizAdvanceTimer = window\.setTimeout\(\(\) => \{[\s\S]*?showQuizQuestion\(nextIndex\);[\s\S]*?\}, 800\)/);
 });
 
 test('quiz completion survives normalization and older records default to incomplete', () => {
