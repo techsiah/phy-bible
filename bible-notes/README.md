@@ -116,6 +116,19 @@ staff member can restore it on another device with the phone number alone.
 
 ---
 
+## First visit
+
+A first-time visitor gets a short spotlight tour on the landing page: today's
+preview, the 25-day calendar, the reading card, streaks, private notes, the
+leaderboard, and registration. **Next** and **Back** move through it, **Skip**
+closes it, and **Esc** exits at any time.
+
+The tour shows automatically only once. It can be replayed from the **?** button
+on the landing page or **Settings → Help → Replay the tour**. Its seen flag is
+stored locally, so it does not return after logout or clearing app data.
+
+---
+
 ## Moving to a new device
 
 Every student entry is keyed by the roll number and protected by the registration
@@ -137,7 +150,7 @@ verifying the student in person. No device ID is needed anywhere.
 An organizer portal is included at `admin.html` (with a PIN lock, default: `JYPRC2026`).
 
 Features:
-- **College Analytics & Overview**: Live total readers, active streaks, points, top records, department breakdown bars (all 8 departments), and milestone unlock trackers.
+- **College Analytics & Overview**: Live total readers, active streaks, points, top records, department breakdown bars (all 9 departments), and milestone unlock trackers.
 - **Participants Directory**: Search and filter by roll number, department, year level, and streak status (active vs broken) with multi-column sorting.
 - **Export & Notice Board Reports**: One-click export for Participants CSV, Full JSON snapshot, and high-contrast printable notice board sheets.
 
@@ -224,6 +237,7 @@ js/streak.js                Pure date, streak, and points functions
 js/store.js                 localStorage, migration, backup, theme
 js/notes.js                 Note normalization and merging
 js/backend.js               Firestore production backend
+js/tour.js                  First-visit spotlight tour engine
 js/app.js                   UI controller
 tools/fetch-cpdv.mjs        Regenerates js/plan.js from sacredbible.org
 tests/streak.test.mjs       Date, streak, and points tests

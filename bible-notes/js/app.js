@@ -15,6 +15,7 @@ import * as store from './store.js';
 import { normalizeNote, mergeNotes, noteMatches } from './notes.js';
 import { initBackend } from './backend.js';
 import { enhanceSelects } from './select.js';
+import { createTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -102,6 +103,7 @@ const dom = {
   coverRegBtn: $('coverRegBtn'),
   coverPreviewBtn: $('coverPreviewBtn'),
   coverThemeBtn: $('coverThemeBtn'),
+  helpBtn: $('helpBtn'),
   coverAvatar: $('coverAvatar'),
   coverIdentityName: $('coverIdentityName'),
   coverIdentitySub: $('coverIdentitySub'),
@@ -170,7 +172,11 @@ const dom = {
   dayCompleteClose: $('dayCompleteClose'),
   toast: $('toast'),
   toastText: $('toastText'),
-  toastAction: $('toastAction')
+  toastAction: $('toastAction'),
+  replayTourBtn: $('replayTourBtn'),
+  tourLayer: $('tourLayer'),
+  tourSpot: $('tourSpot'),
+  tourTip: $('tourTip')
 };
 
 const state = {
@@ -199,6 +205,8 @@ const state = {
 
 let toastTimer = null;
 let clockTimer = null;
+let tour = null;
+let tourTimer = null;
 let onboardingRestore = false;
 let onboardingType = 'student'; // 'student' | 'staff'
 
@@ -561,6 +569,8 @@ function init() {
     openApp();
     switchView(startView);
   }
+
+  scheduleFirstVisitTour();
 }
 
 let unsubSelf = null;
@@ -1783,6 +1793,76 @@ async function openApp() {
   }
 }
 
+/* ── First-visit tour ──────────────────────────────────────── */
+
+function wait(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+/* Steps that live in the app need the app open and the right view visible.
+   Cover steps are skipped once the reader has already gone inside. */
+async function prepareTourStep(step) {
+  if (step.when === 'guest' && state.profile) return false;
+  if (step.when === 'member' && !state.profile) return false;
+  if (step.around === 'cover') return !state.entered;
+
+  if (step.around === 'app' && !state.entered) {
+    enterApp();
+    await wait(360);
+  }
+  if (step.view && state.entered && state.view !== step.view) {
+    switchView(step.view, { history: false, animate: false });
+    await wait(60);
+  }
+  return true;
+}
+
+function onTourAction(action) {
+  if (action === 'register') {
+    showOnboarding();
+    return;
+  }
+  if (action === 'read') {
+    if (!state.entered) openApp();
+    else switchView('today');
+    window.setTimeout(() => {
+      dom.readingCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }
+}
+
+function getTour() {
+  if (!tour) {
+    tour = createTour({
+      layer: dom.tourLayer,
+      spot: dom.tourSpot,
+      tip: dom.tourTip,
+      prepare: prepareTourStep,
+      onAction: onTourAction,
+      onEnd: () => store.markTourSeen(),
+      canRegister: () => !state.profile
+    });
+  }
+  return tour;
+}
+
+function startTour() {
+  if (!dom.tourLayer) return;
+  window.clearTimeout(tourTimer);
+  getTour().start();
+}
+
+function scheduleFirstVisitTour() {
+  if (state.profile || store.hasSeenTour()) return;
+  if (document.documentElement.dataset.startView) return;
+  window.clearTimeout(tourTimer);
+  tourTimer = window.setTimeout(() => {
+    if (state.profile || store.hasSeenTour() || state.entered) return;
+    if (document.querySelector('dialog[open]')) return;
+    startTour();
+  }, 1800);
+}
+
 /* ── Onboarding ────────────────────────────────────────────── */
 
 /* Call this before any action that needs a registered profile.
@@ -2527,6 +2607,8 @@ function bindEvents() {
     applyTheme(current === 'candle' ? 'day' : 'candle');
   });
 
+  if (dom.helpBtn) dom.helpBtn.addEventListener('click', startTour);
+
   if (dom.openReadingBtn) {
     dom.openReadingBtn.addEventListener('click', () => {
       dom.readingCard?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -2578,6 +2660,10 @@ function bindEvents() {
     if (event.target === dom.onboarding) closeDialog(dom.onboarding);
   });
   if (dom.closeSettings) dom.closeSettings.addEventListener('click', () => closeDialog(dom.settingsDialog));
+  if (dom.replayTourBtn) dom.replayTourBtn.addEventListener('click', () => {
+    closeDialog(dom.settingsDialog);
+    window.setTimeout(startTour, 140);
+  });
   if (dom.settingsDialog) dom.settingsDialog.addEventListener('click', (event) => {
     if (event.target === dom.settingsDialog) closeDialog(dom.settingsDialog);
   });

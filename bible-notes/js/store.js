@@ -16,6 +16,10 @@ const KEYS = {
   legacyTheme: 'bible-notes.theme.v1'
 };
 
+/* Kept outside KEYS so clearing app data (logout, reset) does not bring the
+   first-visit tour back. */
+const TOUR_KEY = `${P}.tour.v1`;
+
 export function readJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -50,6 +54,14 @@ export function saveProfile(profile) {
 
 export function clearProfile() {
   removeKey(KEYS.profile);
+}
+
+export function hasSeenTour() {
+  return readJSON(TOUR_KEY, false) === true;
+}
+
+export function markTourSeen() {
+  writeJSON(TOUR_KEY, true);
 }
 
 export function clearData() {
