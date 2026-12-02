@@ -38,6 +38,14 @@ export function isReadDay(day) {
   return Boolean(day && (day.planRead || Number(day.extraReads) > 0));
 }
 
+/* A door can be completed only on its own calendar day. Missed days stay
+   readable, but they never earn points or extend a streak later. Early
+   access preview is the one deliberate exception. */
+export function canMarkDay(date, today, phase, options = {}) {
+  if (options.preview) return true;
+  return phase === 'during' && date === today;
+}
+
 export function dayPoints(day, pointsConfig) {
   if (!day) return 0;
   const plan = Boolean(day.planRead);

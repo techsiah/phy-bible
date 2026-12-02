@@ -11,7 +11,7 @@ import {
 } from './refs.js';
 import {
   dayKey, daysBetween, dateForDay, eventPhase, todayIndex, dayPoints, computeStats,
-  buildDayStates, formatLongDate, daysUntil
+  buildDayStates, formatLongDate, daysUntil, canMarkDay
 } from './streak.js';
 import * as store from './store.js';
 import { normalizeNote, mergeNotes, noteMatches } from './notes.js';
@@ -1330,9 +1330,9 @@ function renderAdvent() {
         dom.adventHint.textContent = `The calendar opens in ${days} day${days === 1 ? '' : 's'}.`;
       }
     } else if (state.phase === 'after') {
-      dom.adventHint.textContent = 'The calendar is complete. Every door stays open for reading.';
+      dom.adventHint.textContent = 'The calendar is complete. Every door stays open for reading and notes.';
     } else {
-      dom.adventHint.textContent = `Today is Day ${currentTodayIndex()}. Only today’s reading earns points.`;
+      dom.adventHint.textContent = `Today is Day ${currentTodayIndex()}. Only today’s reading counts toward your streak.`;
     }
   }
 }
@@ -1492,6 +1492,26 @@ function renderReading() {
   if (dom.readingPrompt) dom.readingPrompt.textContent = plan.prompt;
 
   const data = readState(selectedDate);
+
+  /* Past doors stay readable, but they are closed for completion. A late
+     arrival cannot backfill a day and still claim its streak. */
+  if (!preview && selectedDate < state.today) {
+    stopReadTimer();
+    if (dom.markReadBtn) dom.markReadBtn.hidden = true;
+    if (dom.writeNoteBtn) {
+      dom.writeNoteBtn.hidden = false;
+      dom.writeNoteBtn.textContent = 'Add a note';
+    }
+    if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
+    if (dom.counterActivityBox) dom.counterActivityBox.hidden = true;
+    if (dom.readStatus) {
+      dom.readStatus.textContent = data.planRead
+        ? `Read on ${formatLongDate(selectedDate)} · ${dayPoints(data, EVENT.points)} points`
+        : 'This day has passed. It no longer counts toward your streak, but you can still read and add a note.';
+    }
+    return;
+  }
+
   const before = dayPoints(data, EVENT.points);
   const after = dayPoints({ ...data, planRead: true }, EVENT.points);
   const gain = Math.max(0, after - before);
@@ -1518,20 +1538,10 @@ function renderReading() {
   if (dom.readStatus) {
     if (preview) {
       dom.readStatus.textContent = `Early access · reading only. Points and streaks begin ${formatLongDate(EVENT.start)}.`;
-    } else if (today) {
+    } else {
       dom.readStatus.textContent = data.planRead
         ? `Read today · ${dayPoints(data, EVENT.points)} points · ${state.stats.currentStreak} day streak`
         : 'Not yet read today. Mark it to keep your streak.';
-    } else if (selectedDate < state.today) {
-      if (state.phase === 'after' && !data.planRead) {
-        dom.readStatus.textContent = 'The 25 days are complete. You can still read and add notes.';
-      } else {
-        dom.readStatus.textContent = data.planRead
-          ? `Read on ${formatLongDate(selectedDate)} · ${dayPoints(data, EVENT.points)} points`
-          : 'This door is open for reading and notes, but only today’s reading earns points.';
-      }
-    } else {
-      dom.readStatus.textContent = `Opens ${formatLongDate(selectedDate)}.`;
     }
   }
 
@@ -2380,6 +2390,14 @@ function openQuiz() {
   clearTimeout(quizAdvanceTimer);
   quizAdvanceTimer = null;
   const day = state.selectedDay;
+  const dayDate = dateForDay(EVENT.start, day);
+  const preview = earlyOpen();
+  if (!canMarkDay(dayDate, state.today, state.phase, { preview })) {
+    showToast(dayDate < state.today
+      ? 'This day has passed. Only today’s reading counts toward your streak.'
+      : 'That door has not opened yet.');
+    return;
+  }
   const lang = getBibleLang();
   const questions = (lang === 'ml' ? QUIZZES_ML[day] : null) || QUIZZES[day];
   if (!questions || !questions.length) {
@@ -2547,6 +2565,11 @@ function checkQuizAnswer(event) {
 
 function finishQuiz() {
   if (!quizState || quizState.solved) return;
+  if (!canMarkDay(dateForDay(EVENT.start, quizState.day), state.today, state.phase, { preview: earlyOpen() })) {
+    closeDialog(dom.quizDialog);
+    showToast('This day has passed. Its quiz can no longer be scored.');
+    return;
+  }
   clearTimeout(quizAdvanceTimer);
   quizAdvanceTimer = null;
   quizState.solved = true;
@@ -2569,10 +2592,14 @@ function finishQuiz() {
    reading credit; new days receive both in the same local update. */
 async function completeQuizStep(dayNumber, quizPoints) {
   const selectedDate = dateForDay(EVENT.start, dayNumber);
+  if (!canMarkDay(selectedDate, state.today, state.phase, { preview: earlyOpen() })) {
+    showToast('This day has passed. Its quiz can no longer be scored.');
+    return;
+  }
   const data = readState(selectedDate);
   if (data.quizPoints != null) return;
   if (!data.planRead) {
-    await markRead(quizPoints);
+    await markRead(quizPoints, dayNumber);
     return;
   }
   const beforePoints = dayPoints(data, EVENT.points);
@@ -2615,13 +2642,17 @@ function submitQuiz(event) {
   }
 }
 
-async function markRead(quizPoints = null) {
+async function markRead(quizPoints = null, dayNumber = state.selectedDay) {
   if (!requireProfile()) return;
   const preview = earlyOpen();
-  const day = dateForDay(EVENT.start, state.selectedDay);
-  const today = state.selectedDay === currentTodayIndex() && state.phase === 'during';
-  const isFuture = !preview && day > state.today;
-  if ((state.phase === 'before' && !preview) || isFuture) return;
+  const day = dateForDay(EVENT.start, dayNumber);
+  const today = dayNumber === currentTodayIndex() && state.phase === 'during';
+  if (!canMarkDay(day, state.today, state.phase, { preview })) {
+    showToast(day < state.today
+      ? 'This day has passed. Only today’s reading counts toward your streak.'
+      : 'That door has not opened yet.');
+    return;
+  }
 
   const data = readState(day);
   if (data.planRead) {
@@ -2662,7 +2693,7 @@ async function markRead(quizPoints = null) {
     showToast('Reading marked as completed!');
   }
   if (state.reads[day].planRead && state.reads[day].counterDone) {
-    openDayCompleteDialog(state.selectedDay);
+    openDayCompleteDialog(dayNumber);
   }
 }
 
@@ -2670,7 +2701,12 @@ async function toggleCounterActivity() {
   if (!requireProfile()) return;
   const selectedDate = dateForDay(EVENT.start, state.selectedDay);
   const preview = earlyOpen();
-  if (!preview && selectedDate > state.today) return;
+  if (!canMarkDay(selectedDate, state.today, state.phase, { preview })) {
+    showToast(selectedDate < state.today
+      ? 'This day has passed. Its activity can no longer be completed.'
+      : 'That activity is not open yet.');
+    return;
+  }
   const data = readState(selectedDate);
   if (!data.planRead && !preview) return;
   if (!preview && !data.quizDone && !data.counterDone) {

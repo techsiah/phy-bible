@@ -201,6 +201,10 @@ Maximum possible score: **25 × (25 + 10) + 185 = 1,060**.
 The streak is **strict**: a missed IST day resets the current streak to zero at
 midnight. The longest streak and its milestone points are kept.
 
+A door can only be completed on its own IST day. Past doors stay open for
+reading and notes, but they can no longer be marked, so a latecomer cannot
+backfill missed days and claim their streak.
+
 Two separate boards:
 
 - **Streaks** — ranked by current streak, points break ties.

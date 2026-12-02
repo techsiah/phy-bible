@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { EVENT } from '../js/config.js';
 import {
   dayKey, addDays, daysBetween, dateForDay, eventPhase, todayIndex,
-  dayPoints, computeStats, buildDayStates, isReadDay
+  dayPoints, computeStats, buildDayStates, isReadDay, canMarkDay
 } from '../js/streak.js';
 
 const plan = (extra = 0) => ({ planRead: true, extraReads: extra, refs: [] });
@@ -68,6 +68,15 @@ test('isReadDay counts the plan or any extra reading', () => {
   assert.equal(isReadDay({ planRead: false, extraReads: 0 }), false);
   assert.equal(isReadDay({ planRead: true, extraReads: 0 }), true);
   assert.equal(isReadDay({ planRead: false, extraReads: 1 }), true);
+});
+
+test('only today can be marked; late days stay locked', () => {
+  assert.equal(canMarkDay('2026-12-02', '2026-12-03', 'during'), false);
+  assert.equal(canMarkDay('2026-12-03', '2026-12-03', 'during'), true);
+  assert.equal(canMarkDay('2026-12-04', '2026-12-03', 'during'), false);
+  assert.equal(canMarkDay('2026-12-01', '2026-11-30', 'before'), false);
+  assert.equal(canMarkDay('2026-12-25', '2026-12-26', 'after'), false);
+  assert.equal(canMarkDay('2026-12-05', '2026-11-30', 'before', { preview: true }), true);
 });
 
 test('streak, points, and the three-day milestone', () => {
