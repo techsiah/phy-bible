@@ -158,7 +158,7 @@ An organizer portal is included at `admin.html` (with a PIN lock, default: `JYPR
 
 Features:
 - **College Analytics & Overview**: Live total readers, readers currently in the app, active streaks, points, top records, department breakdown bars (all 10 departments), and milestone unlock trackers.
-- **Participants Directory**: Search and filter by roll number, department, year level, live presence, and streak status (active vs broken) with multi-column sorting. A green **Live** badge marks readers whose app sent a presence heartbeat in the last few minutes.
+- **Participants Directory**: Search and filter by roll number, department, year level, live presence, and streak status (active vs broken) with multi-column sorting. A green **Live** badge marks readers whose app sent a presence heartbeat in the last few minutes. Organizers can grant a reader reading-only access to passed days with the **Past** toggle.
 - **Export & Notice Board Reports**: One-click export for Participants CSV, Full JSON snapshot, and high-contrast printable notice board sheets.
 
 `readers/{ROLL}` also holds the profile and aggregate stats; `board/{ROLL}` is the
@@ -203,7 +203,9 @@ midnight. The longest streak and its milestone points are kept.
 
 A door can only be completed on its own IST day. Past doors stay open for
 reading and notes, but they can no longer be marked, so a latecomer cannot
-backfill missed days and claim their streak.
+backfill missed days and claim their streak. Past doors are closed to readers by
+default; an organizer can reopen them for one reader with the **Past** toggle in
+the participants directory, and that access is still reading-and-notes only.
 
 Two separate boards:
 

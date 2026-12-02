@@ -214,6 +214,7 @@ const state = {
   view: 'today',
   board: 'streaks',
   earlyAccess: false,
+  pastAccess: false,
   cache: null,
   noteQuery: '',
   editingNoteId: null,
@@ -673,16 +674,25 @@ function earlyOpen() {
   return state.phase === 'before' && state.earlyAccess && Boolean(state.profile);
 }
 
-async function loadEarlyAccess() {
-  if (!state.backend || !state.profile || state.phase !== 'before') {
+/* Admin-granted access to revisit passed doors. It is reading-only: past days
+   still cannot be completed because completion always uses canMarkDay(). */
+function pastOpen() {
+  return Boolean(state.profile) && Boolean(state.pastAccess);
+}
+
+async function loadAccessFlags() {
+  if (!state.backend || !state.profile) {
     state.earlyAccess = false;
+    state.pastAccess = false;
     return;
   }
   try {
     const board = await state.backend.getBoard(readerKey(state.profile));
     state.earlyAccess = Boolean(board && board.earlyAccess);
+    state.pastAccess = Boolean(board && board.pastAccess);
   } catch (err) {
     state.earlyAccess = false;
+    state.pastAccess = false;
   }
 }
 
@@ -750,6 +760,7 @@ async function revokeDeletedAccount() {
   state.profile = null;
   state.reader = null;
   state.earlyAccess = false;
+  state.pastAccess = false;
   state.reads = {};
   state.notes = [];
   state.milestones = [];
@@ -772,8 +783,10 @@ function startSelfRealtime() {
     onBoard(board) {
       if (!state.profile) return;
       const nextEarly = Boolean(board.earlyAccess);
-      let changed = nextEarly !== state.earlyAccess;
+      const nextPast = Boolean(board.pastAccess);
+      let changed = nextEarly !== state.earlyAccess || nextPast !== state.pastAccess;
       state.earlyAccess = nextEarly;
+      state.pastAccess = nextPast;
 
       ['name', 'gender', 'dept', 'year', 'program'].forEach((field) => {
         if (board[field] && board[field] !== state.profile[field]) {
@@ -843,7 +856,7 @@ async function bootBackend() {
     const ok = await hydrate({ claim: false });
     if (!ok && state.backend?.mode === 'firebase' && state.profile) showRecovery();
     if (state.profile) {
-      await loadEarlyAccess();
+      await loadAccessFlags();
       startSelfRealtime();
       beatPresence();
     }
@@ -1268,17 +1281,19 @@ function renderToday() {
 
 function renderAdvent() {
   if (!dom.adventStrip) return;
+  const pastAllowed = pastOpen();
   const states = buildDayStates(state.reads, state.today, EVENT, { openAll: earlyOpen() });
   const fragment = document.createDocumentFragment();
   states.forEach((entry) => {
+    const lockedPast = entry.date < state.today && !pastAllowed;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `door door-${entry.state}`;
     button.dataset.day = String(entry.day);
-    button.disabled = entry.state === 'future';
+    button.disabled = entry.state === 'future' || lockedPast;
     button.setAttribute(
       'aria-label',
-      `Day ${entry.day}${entry.read ? ', read' : ''}${entry.state === 'future' ? ', locked' : ''}${entry.state === 'open' ? ', early access' : ''}`
+      `Day ${entry.day}${entry.read ? ', read' : ''}${entry.state === 'future' ? ', locked' : ''}${lockedPast ? ', passed - organizer access required' : ''}${entry.state === 'open' ? ', early access' : ''}`
     );
     if (entry.day === state.selectedDay) button.classList.add('is-selected');
 
@@ -1408,6 +1423,7 @@ function renderReading() {
   const selectedDate = dateForDay(EVENT.start, state.selectedDay);
   const today = state.selectedDay === currentTodayIndex() && state.phase === 'during';
   const isFuture = !preview && selectedDate > state.today;
+  const isPast = !preview && selectedDate < state.today;
 
   dom.readingCard.classList.toggle('is-today', today);
   dom.readingCard.classList.toggle('is-future', isFuture);
@@ -1455,6 +1471,29 @@ function renderReading() {
     return;
   }
 
+  /* Passed doors are closed unless an organizer granted back access. */
+  if (isPast && !pastOpen()) {
+    stopReadTimer();
+    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
+    if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
+    if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
+    if (dom.readingRef) dom.readingRef.textContent = '';
+    if (dom.readingTitle) dom.readingTitle.textContent = 'This day has passed';
+    if (dom.passageText) {
+      dom.passageText.classList.remove('is-ml');
+      dom.passageText.replaceChildren(
+        el('p', 'passage-note', 'Ask an organizer if you need access to revisit a past day.')
+      );
+    }
+    if (dom.readingPrompt) dom.readingPrompt.textContent = '';
+    if (dom.markReadBtn) dom.markReadBtn.hidden = true;
+    if (dom.writeNoteBtn) dom.writeNoteBtn.hidden = true;
+    if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
+    if (dom.counterActivityBox) dom.counterActivityBox.hidden = true;
+    if (dom.readStatus) dom.readStatus.textContent = 'This day is closed. Only an organizer can reopen past days.';
+    return;
+  }
+
   const bibleLang = getBibleLang();
   const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
 
@@ -1493,9 +1532,9 @@ function renderReading() {
 
   const data = readState(selectedDate);
 
-  /* Past doors stay readable, but they are closed for completion. A late
-     arrival cannot backfill a day and still claim its streak. */
-  if (!preview && selectedDate < state.today) {
+  /* Past doors with organizer access stay readable, but completion is closed
+     so a late arrival can never backfill a streak. */
+  if (isPast) {
     stopReadTimer();
     if (dom.markReadBtn) dom.markReadBtn.hidden = true;
     if (dom.writeNoteBtn) {
@@ -1507,7 +1546,7 @@ function renderReading() {
     if (dom.readStatus) {
       dom.readStatus.textContent = data.planRead
         ? `Read on ${formatLongDate(selectedDate)} · ${dayPoints(data, EVENT.points)} points`
-        : 'This day has passed. It no longer counts toward your streak, but you can still read and add a note.';
+        : 'Organizer access · reading and notes only. This day cannot be completed or added to your streak.';
     }
     return;
   }
@@ -1604,14 +1643,16 @@ function renderJourney() {
   }
 
   if (dom.journeyGrid) {
+    const pastAllowed = pastOpen();
     const states = buildDayStates(state.reads, state.today, EVENT, { openAll: earlyOpen() });
     const fragment = document.createDocumentFragment();
     states.forEach((entry) => {
+      const lockedPast = entry.date < state.today && !pastAllowed;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `journey-day journey-${entry.state}`;
       button.dataset.day = String(entry.day);
-      button.disabled = entry.state === 'future';
+      button.disabled = entry.state === 'future' || lockedPast;
       button.setAttribute('aria-label', `Day ${entry.day}, ${entry.state}`);
       button.append(
         el('span', 'journey-num', String(entry.day)),
@@ -2240,7 +2281,7 @@ async function submitOnboarding(event) {
         store.saveProfile(state.profile);
         const restored = await hydrate({ claim: false });
         if (!restored) throw new Error('Could not load your saved entry. Try again.');
-        await loadEarlyAccess();
+        await loadAccessFlags();
         startSelfRealtime();
         beatPresence();
         return found;
@@ -2313,7 +2354,7 @@ async function submitOnboarding(event) {
       // restores the existing streak, notes, and profile details.
       const restored = await hydrate({ claim: false });
       if (!restored) throw new Error('Could not load your saved entry. Try again.');
-      await loadEarlyAccess();
+      await loadAccessFlags();
       startSelfRealtime();
       beatPresence();
       return { claimed, profile };

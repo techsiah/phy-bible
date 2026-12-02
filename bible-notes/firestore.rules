@@ -19,8 +19,8 @@ rules_version = '2';
    The public board deliberately has no phone number, UID, notes, or reading
    history, so the sign-in pair and private entries stay private.
 
-   Admin writes (earlyAccess toggles, member edits, deletions) come from
-   organizer browsers signed in with Firebase Email/Password auth whose UID
+   Admin writes (earlyAccess/pastAccess toggles, member edits, deletions) come
+   from organizer browsers signed in with Firebase Email/Password auth whose UID
    appears in admins/{uid}. Anonymous browsers cannot do any of those.
 */
 service cloud.firestore {
@@ -194,6 +194,8 @@ service cloud.firestore {
         && (
           // Full owner update (streak/points sync)
           (isOwner(roll)
+            && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['earlyAccess', 'pastAccess'])
             && request.resource.data.roll is string
             && request.resource.data.roll.size() >= 1
             && request.resource.data.roll.size() <= 24
@@ -229,11 +231,12 @@ service cloud.firestore {
             && request.resource.data.roll is string
             && request.resource.data.roll.size() >= 1
             && request.resource.data.roll.size() <= 24)
-          // Admin toggles earlyAccess flag
+          // Admin toggles access flags
           || (isAdmin()
             && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['earlyAccess'])
-            && request.resource.data.earlyAccess is bool)
+              .hasOnly(['earlyAccess', 'pastAccess'])
+            && request.resource.data.get('earlyAccess', false) is bool
+            && request.resource.data.get('pastAccess', false) is bool)
           // Admin patches any profile fields (correcting dept/name etc.)
           || isAdmin()
         );

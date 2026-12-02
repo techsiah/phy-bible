@@ -531,6 +531,7 @@ function renderParticipants() {
           <strong>${esc(displayName)}</strong>
           <span style="font-size: 0.74rem; color: var(--ink-faint);">${esc(subLine)}</span>
           ${r.earlyAccess ? '<span class="early-pill" title="Early access to the calendar">Early</span>' : ''}
+          ${r.pastAccess ? '<span class="past-pill" title="Can revisit past days">Past</span>' : ''}
           ${isReaderLive(r) ? '<span class="live-pill" title="Active in the app right now"><span class="live-dot"></span>Live</span>' : ''}
         </td>
         <td>
@@ -550,6 +551,7 @@ function renderParticipants() {
             <button class="action-btn" data-action="view-reader" data-id="${esc(r.id || r.roll)}">Details</button>
             <button class="action-btn" data-action="edit-reader" data-id="${esc(r.id || r.roll)}">Edit</button>
             <button class="action-btn${r.earlyAccess ? ' primary' : ''}" data-action="toggle-early" data-id="${esc(r.id || r.roll)}" aria-pressed="${r.earlyAccess ? 'true' : 'false'}" title="Open the calendar before December 1">${r.earlyAccess ? 'Early ✓' : 'Early'}</button>
+            <button class="action-btn${r.pastAccess ? ' primary' : ''}" data-action="toggle-past" data-id="${esc(r.id || r.roll)}" aria-pressed="${r.pastAccess ? 'true' : 'false'}" title="Allow this reader to revisit past days">${r.pastAccess ? 'Past ✓' : 'Past'}</button>
             <button class="action-btn danger" data-action="delete-reader" data-id="${esc(r.id || r.roll)}">Delete</button>
           </div>
         </td>
@@ -564,6 +566,10 @@ function renderParticipants() {
 
   tbody.querySelectorAll('button[data-action="toggle-early"]').forEach((btn) => {
     btn.addEventListener('click', () => toggleEarlyAccess(btn.dataset.id, btn));
+  });
+
+  tbody.querySelectorAll('button[data-action="toggle-past"]').forEach((btn) => {
+    btn.addEventListener('click', () => togglePastAccess(btn.dataset.id, btn));
   });
 
   tbody.querySelectorAll('button[data-action="edit-reader"]').forEach((btn) => {
@@ -591,6 +597,29 @@ async function toggleEarlyAccess(id, btn) {
     showToast(next ? `Early access enabled for ${reader.roll || id}.` : `Early access removed for ${reader.roll || id}.`);
   } catch (err) {
     showToast(err.message || 'Could not update early access.');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function togglePastAccess(id, btn) {
+  const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
+  if (!reader) return;
+  if (!adminState.backend) {
+    showToast('Connect to Firebase before changing past-day access.');
+    return;
+  }
+  const next = !reader.pastAccess;
+  btn.disabled = true;
+  try {
+    await adminState.backend.setPastAccess(id, next);
+    reader.pastAccess = next;
+    renderParticipants();
+    showToast(next
+      ? `Past-day access enabled for ${reader.roll || id}.`
+      : `Past-day access removed for ${reader.roll || id}.`);
+  } catch (err) {
+    showToast(err.message || 'Could not update past-day access.');
   } finally {
     btn.disabled = false;
   }

@@ -366,6 +366,9 @@ function createFirestoreBackend(db, initialUid) {
     async setEarlyAccess(roll, enabled) {
       await boardRef(roll).set({ earlyAccess: Boolean(enabled) }, { merge: true });
     },
+    async setPastAccess(roll, enabled) {
+      await boardRef(roll).set({ pastAccess: Boolean(enabled) }, { merge: true });
+    },
     subscribeSelf(key, { onBoard, onReader, onDeleted } = {}) {
       let deleted = false;
       const notifyDeleted = () => {
