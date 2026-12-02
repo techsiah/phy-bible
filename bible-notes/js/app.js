@@ -94,6 +94,7 @@ const dom = {
   quickStreakBtn: $('quickStreakBtn'),
   quickBoardBtn: $('quickBoardBtn'),
   centerActionBtn: $('centerActionBtn'),
+  navProfileBtn: $('navProfileBtn'),
   onboarding: $('onboarding'),
   registerBtn: $('registerBtn'),
   accountBtn: $('accountBtn'),
@@ -3008,6 +3009,15 @@ function bindEvents() {
   }
   if (dom.centerActionBtn) {
     dom.centerActionBtn.addEventListener('click', () => openExtraDialog());
+  }
+  if (dom.navProfileBtn) {
+    dom.navProfileBtn.addEventListener('click', () => {
+      if (!state.profile) {
+        showOnboarding();
+      } else {
+        openSettings();
+      }
+    });
   }
 
   if (dom.settingsBtn) dom.settingsBtn.addEventListener('click', openSettings);
