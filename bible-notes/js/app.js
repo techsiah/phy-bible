@@ -5,6 +5,7 @@ import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
 import { PLAN_ML } from './plan-ml.js';
 import { QUIZZES, QUIZ_REWARDS } from './quiz.js';
 import { QUIZZES_ML } from './quiz-ml.js';
+import { COUNTER_ACTIVITIES_ML } from './counter-ml.js';
 import {
   BOOKS, chaptersFor, formatBookName, assembleReference,
   normalizeRoll, isValidRoll
@@ -51,6 +52,7 @@ const dom = {
   extraReadBtn: $('extraReadBtn'),
   readStatus: $('readStatus'),
   counterActivityBox: $('counterActivityBox'),
+  counterActivityKicker: $('counterActivityKicker'),
   counterActivityBadge: $('counterActivityBadge'),
   counterActivityTitle: $('counterActivityTitle'),
   counterActivityDesc: $('counterActivityDesc'),
@@ -1541,18 +1543,29 @@ function renderReading() {
   }
 
   if (dom.counterActivityBox) {
-    const activity = COUNTER_ACTIVITIES[state.selectedDay - 1] || COUNTER_ACTIVITIES[0];
+    const ml = bibleLang === 'ml';
+    const activities = ml ? COUNTER_ACTIVITIES_ML : COUNTER_ACTIVITIES;
+    const activity = activities[state.selectedDay - 1] || activities[0];
     const quizComplete = Boolean(data.quizDone) || Boolean(data.counterDone);
     const showActivity = Boolean(activity) && (preview || (data.planRead && quizComplete));
     dom.counterActivityBox.hidden = !showActivity;
     if (showActivity) {
       const done = Boolean(data.counterDone);
       dom.counterActivityBox.classList.toggle('is-done', done);
+      if (dom.counterActivityKicker) {
+        dom.counterActivityKicker.textContent = ml ? 'കൗണ്ടർ പ്രവർത്തനം' : 'Counter Activity';
+      }
       if (dom.counterActivityTitle) dom.counterActivityTitle.textContent = activity.title;
       if (dom.counterActivityDesc) dom.counterActivityDesc.textContent = activity.detail;
-      if (dom.counterActivityBadge) dom.counterActivityBadge.textContent = done ? 'Completed' : 'After the quiz';
+      if (dom.counterActivityBadge) {
+        dom.counterActivityBadge.textContent = done
+          ? (ml ? 'പൂർത്തിയായി' : 'Completed')
+          : (ml ? 'ക്വിസിന് ശേഷം' : 'After the quiz');
+      }
       if (dom.counterActivityBtn) {
-        dom.counterActivityBtn.textContent = done ? 'Completed ✓' : 'Mark as done';
+        dom.counterActivityBtn.textContent = done
+          ? (ml ? 'പൂർത്തിയായി ✓' : 'Completed ✓')
+          : (ml ? 'ചെയ്തതായി അടയാളപ്പെടുത്തൂ' : 'Mark as done');
         dom.counterActivityBtn.setAttribute('aria-pressed', String(done));
       }
     }

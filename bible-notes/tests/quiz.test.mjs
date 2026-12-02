@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 
 import { QUIZZES, QUIZ_REWARDS } from '../js/quiz.js';
 import { QUIZZES_ML } from '../js/quiz-ml.js';
+import { COUNTER_ACTIVITIES } from '../js/config.js';
+import { COUNTER_ACTIVITIES_ML } from '../js/counter-ml.js';
 import { PLAN } from '../js/plan.js';
 import { normalizeReads } from '../js/store.js';
 
@@ -36,6 +38,16 @@ test('each quiz has three well-formed questions', () => {
 
 test('quiz rewards match the correct-answer count, including participation', () => {
   assert.deepEqual(QUIZ_REWARDS, [1, 3, 5, 10]);
+});
+
+test('counter activities exist in English and Malayalam for every day', () => {
+  for (const [label, bank] of [['EN', COUNTER_ACTIVITIES], ['ML', COUNTER_ACTIVITIES_ML]]) {
+    assert.equal(bank.length, 25, `${label} counter activities need one per day`);
+    for (const [index, activity] of bank.entries()) {
+      assert.ok(activity.title, `${label} counter activity ${index + 1}: title is empty`);
+      assert.ok(activity.detail, `${label} counter activity ${index + 1}: detail is empty`);
+    }
+  }
 });
 
 test('mobile quiz provides question navigation and shows one question at a time', async () => {
