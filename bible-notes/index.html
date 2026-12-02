@@ -296,6 +296,50 @@
       <!-- ── View: Today (Home) ─────────────────────────────────── -->
       <section class="view" id="view-today" aria-label="Today's reading">
 
+        <!-- Organizer Announcement Banner -->
+        <div class="announce-banner" id="announcementBanner" hidden role="status">
+          <div class="announce-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+            </svg>
+          </div>
+          <div class="announce-banner-body">
+            <span class="announce-banner-kicker">Organizer update</span>
+            <p class="announce-banner-title" id="announcementTitle"></p>
+            <p class="announce-banner-text" id="announcementBody"></p>
+          </div>
+          <button class="icon-btn announce-banner-close" id="announcementDismissBtn" type="button"
+            aria-label="Dismiss announcement">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6"
+                stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Subtle Notification Prompt Card -->
+        <div class="notify-prompt" id="notifyPromptCard" hidden>
+          <div class="notify-prompt-lead">
+            <span class="notify-prompt-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+            </span>
+            <div class="notify-prompt-copy">
+              <p class="notify-prompt-title">Never miss a day</p>
+              <p class="notify-prompt-sub">Turn on daily reading reminders &amp; streak savers in English or Malayalam.</p>
+            </div>
+          </div>
+          <div class="notify-prompt-actions">
+            <button class="btn btn-primary small" id="notifyPromptEnableBtn" type="button">Enable</button>
+            <button class="btn-quiet" id="notifyPromptDismissBtn" type="button">Not now</button>
+          </div>
+        </div>
+
         <!-- Horizontal Calendar Week Strip -->
         <div class="calendar-strip-wrap">
           <div class="advent-strip" id="adventStrip" aria-label="25 Advent doors"></div>
@@ -792,6 +836,71 @@
             </div>
             <input type="range" id="fontRange" min="15" max="24" step="1" value="18">
           </label>
+        </div>
+      </section>
+
+      <section class="settings-section" id="remindersSection">
+        <h3>Reminders &amp; Notifications</h3>
+        <div class="settings-group">
+          <div class="settings-item">
+            <div class="settings-item-copy">
+              <span class="settings-item-label">Daily reading reminders</span>
+              <span class="settings-item-sub">Reading nudges in your selected language</span>
+            </div>
+            <label class="switch-toggle">
+              <input type="checkbox" id="notifyToggle">
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <label class="settings-item" for="notifyHour">
+            <span class="settings-item-label">Reminder time (IST)</span>
+            <select class="settings-select" id="notifyHour">
+              <option value="6">6:00 AM</option>
+              <option value="7" selected>7:00 AM</option>
+              <option value="8">8:00 AM</option>
+              <option value="9">9:00 AM</option>
+              <option value="12">12:00 PM</option>
+              <option value="17">5:00 PM</option>
+              <option value="19">7:00 PM</option>
+              <option value="20">8:00 PM</option>
+              <option value="21">9:00 PM</option>
+            </select>
+          </label>
+          <div class="settings-item">
+            <div class="settings-item-copy">
+              <span class="settings-item-label">Evening streak saver</span>
+              <span class="settings-item-sub">9:00 PM nudge if today is unread</span>
+            </div>
+            <label class="switch-toggle">
+              <input type="checkbox" id="notifyStreakToggle" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="settings-item">
+            <div class="settings-item-copy">
+              <span class="settings-item-label">Incomplete task nudge</span>
+              <span class="settings-item-sub">Remind if counter activity is pending</span>
+            </div>
+            <label class="switch-toggle">
+              <input type="checkbox" id="notifyTaskToggle" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="settings-item">
+            <div class="settings-item-copy">
+              <span class="settings-item-label">Organizer updates</span>
+              <span class="settings-item-sub">Important Advent announcements</span>
+            </div>
+            <label class="switch-toggle">
+              <input type="checkbox" id="notifyAnnounceToggle" checked>
+              <span class="switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+        <p class="settings-note" id="notifyStatusNote" style="margin:8px 2px 10px;">Turn on reminders to get daily nudges and protect your streak.</p>
+        <div class="notify-settings-actions">
+          <button class="settings-btn" id="notifyTestBtn" type="button">Send test alert</button>
+          <button class="settings-btn" id="notifyIcsBtn" type="button">Add Calendar alarm (.ics)</button>
         </div>
       </section>
 

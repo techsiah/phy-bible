@@ -37,8 +37,12 @@ const adminState = {
   // Real-time listener cleanup functions
   _unsubReaders: null,
   _unsubPresence: null,
+  _unsubAnnouncements: null,
+  _unsubPushStats: null,
   // reader doc id -> lastSeen (ms), organizer-only presence collection
-  presence: {}
+  presence: {},
+  announcements: [],
+  pushSubs: []
 };
 
 // DOM Helper
@@ -266,11 +270,28 @@ function startRealtimeSync() {
       renderParticipants();
     });
   }
+
+  if (typeof adminState.backend.subscribeAnnouncements === 'function') {
+    adminState._unsubAnnouncements = adminState.backend.subscribeAnnouncements((list) => {
+      adminState.announcements = Array.isArray(list) ? list : [];
+      renderAnnouncementsPane();
+    });
+  }
+
+  if (typeof adminState.backend.subscribePushStats === 'function') {
+    adminState._unsubPushStats = adminState.backend.subscribePushStats((list) => {
+      adminState.pushSubs = Array.isArray(list) ? list : [];
+      renderAnnouncementsPane();
+      renderFirebaseUsage();
+    });
+  }
 }
 
 function stopRealtimeSync() {
   if (adminState._unsubReaders) { adminState._unsubReaders(); adminState._unsubReaders = null; }
   if (adminState._unsubPresence) { adminState._unsubPresence(); adminState._unsubPresence = null; }
+  if (adminState._unsubAnnouncements) { adminState._unsubAnnouncements(); adminState._unsubAnnouncements = null; }
+  if (adminState._unsubPushStats) { adminState._unsubPushStats(); adminState._unsubPushStats = null; }
 }
 
 /* Presence is refreshed by student heartbeats, but a reader can also go quiet
@@ -319,8 +340,103 @@ async function refreshData() {
 function renderAll() {
   renderOverview();
   renderParticipants();
+  renderAnnouncementsPane();
   renderConfigInfo();
   renderFirebaseUsage();
+}
+
+function renderAnnouncementsPane() {
+  const subs = adminState.pushSubs || [];
+  const enabledCount = subs.filter((s) => s && s.enabled).length;
+  const tokenCount = subs.filter((s) => s && s.enabled && s.token).length;
+  const list = adminState.announcements || [];
+
+  if ($('metricPushEnabled')) $('metricPushEnabled').textContent = enabledCount;
+  if ($('metricPushTokens')) $('metricPushTokens').textContent = tokenCount;
+  if ($('metricAnnouncements')) $('metricAnnouncements').textContent = list.length;
+  if ($('tabCountAnnouncements')) $('tabCountAnnouncements').textContent = list.length;
+
+  const host = $('announcementsList');
+  if (!host) return;
+  if (!list.length) {
+    host.innerHTML = '<p class="fb-note" style="margin-top:0;">No announcements published yet.</p>';
+    return;
+  }
+
+  host.innerHTML = list.map((item) => {
+    const when = item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Just now';
+    const audienceLabel = item.audience === 'incomplete-today' ? 'Incomplete today only' : 'All participants';
+    const pushLabel = item.sentPush
+      ? `Push sent (${Number(item.sentCount) || 0} devices)`
+      : 'Live in app · queued for push';
+    return `
+      <article class="announce-admin-item" data-ann-id="${esc(item.id)}">
+        <div class="announce-admin-head">
+          <h3 class="announce-admin-title">${esc(item.title)}</h3>
+          <button type="button" class="action-btn" data-delete-ann="${esc(item.id)}" title="Delete announcement">Delete</button>
+        </div>
+        <p class="announce-admin-body">${esc(item.body)}</p>
+        ${item.titleMl || item.bodyMl ? `<p class="announce-admin-body" lang="ml" style="opacity:0.85;">${esc(item.titleMl || '')}${item.titleMl && item.bodyMl ? ' — ' : ''}${esc(item.bodyMl || '')}</p>` : ''}
+        <div class="announce-admin-meta">
+          <span>${esc(audienceLabel)}</span>
+          <span>·</span>
+          <span>${esc(pushLabel)}</span>
+          <span>·</span>
+          <span>${esc(when)}</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function initAnnouncementsHandlers() {
+  const form = $('announcementForm');
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!adminState.backend || typeof adminState.backend.publishAnnouncement !== 'function') {
+        showToast('Connect to Firebase before publishing.');
+        return;
+      }
+      const title = ($('annTitle')?.value || '').trim();
+      const body = ($('annBody')?.value || '').trim();
+      if (!title || !body) return;
+      const btn = $('publishAnnouncementBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Publishing…'; }
+      try {
+        await adminState.backend.publishAnnouncement({
+          title,
+          body,
+          titleMl: ($('annTitleMl')?.value || '').trim(),
+          bodyMl: ($('annBodyMl')?.value || '').trim(),
+          audience: $('annAudience')?.value || 'all',
+          createdBy: $('lockUserEmail')?.textContent || 'Organizer'
+        });
+        form.reset();
+        showToast('Announcement published!');
+      } catch (err) {
+        showToast(err.message || 'Could not publish announcement.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Publish Announcement'; }
+      }
+    });
+  }
+
+  const listEl = $('announcementsList');
+  if (listEl) {
+    listEl.addEventListener('click', async (event) => {
+      const btn = event.target.closest('[data-delete-ann]');
+      if (!btn || !adminState.backend || typeof adminState.backend.deleteAnnouncement !== 'function') return;
+      const id = btn.dataset.deleteAnn;
+      if (!window.confirm('Delete this announcement?')) return;
+      try {
+        await adminState.backend.deleteAnnouncement(id);
+        showToast('Announcement deleted.');
+      } catch (err) {
+        showToast(err.message || 'Could not delete announcement.');
+      }
+    });
+  }
 }
 
 /* ── Tab Switching ─────────────────────────────────────────── */
@@ -1041,6 +1157,8 @@ function renderFirebaseUsage() {
       { path: 'readers/{key}', purpose: 'Private student profiles & phones', docs: readerCount, bytes: readerBytes, rule: 'Owner-only read/write' },
       { path: 'readers/{key}/days/{day}', purpose: 'Daily reading & points check-ins', docs: dayDocCount, bytes: dayBytes, rule: 'Owner-only read/write' },
       { path: 'presence/{key}', purpose: 'Organizer-only live presence stamps', docs: presenceCount, bytes: presenceBytes, rule: 'Organizer read · Owner write' },
+      { path: 'pushSubscriptions/{key}', purpose: 'Reminder settings & FCM tokens', docs: (adminState.pushSubs || []).length, bytes: (adminState.pushSubs || []).length * 320, rule: 'Owner & Organizer read · Owner write' },
+      { path: 'announcements/{id}', purpose: 'Organizer broadcasts', docs: (adminState.announcements || []).length, bytes: (adminState.announcements || []).length * 280, rule: 'Signed-in read · Organizer write' },
       { path: 'config/earlyAccess', purpose: 'Global early access toggle', docs: configCount, bytes: configBytes, rule: 'Public read' }
     ];
     tbody.innerHTML = collections.map((c) => `
@@ -1097,6 +1215,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // Modals & Handlers
   initModals();
   initExportHandlers();
+  initAnnouncementsHandlers();
 
   // Refresh button
   $('refreshBtn')?.addEventListener('click', async () => {

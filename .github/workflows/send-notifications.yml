@@ -1,0 +1,28 @@
+name: Send Advent 26 Push Notifications
+
+on:
+  schedule:
+    # Runs at the top of every hour UTC (which aligns with :30 IST) and :30 UTC (which aligns with :00 IST)
+    # 30 * * * * = every IST hour on the dot (:00 IST, since IST is UTC+5:30)
+    - cron: '30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Dispatch FCM reminders & announcements
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node bible-notes/tools/send-notifications.mjs

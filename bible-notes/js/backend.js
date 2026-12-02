@@ -147,6 +147,7 @@ function createFirestoreBackend(db, initialUid) {
   const readerRef = (idOrProfile) => db.collection('readers').doc(readerKey(idOrProfile));
   const boardRef = (idOrProfile) => db.collection('board').doc(readerKey(idOrProfile));
   const presenceRef = (idOrProfile) => db.collection('presence').doc(readerKey(idOrProfile));
+  const pushSubRef = (idOrProfile) => db.collection('pushSubscriptions').doc(readerKey(idOrProfile));
 
   /* Compare a stored doc against the profile shown in admin. Legacy docs can
      be missing year/program (older key format), so those fields only have to
@@ -204,6 +205,11 @@ function createFirestoreBackend(db, initialUid) {
       await presenceRef(key).delete();
     } catch (err) {
       /* Presence cleanup is best-effort. */
+    }
+    try {
+      await pushSubRef(key).delete();
+    } catch (err) {
+      /* Push subscription cleanup is best-effort. */
     }
   }
 
@@ -708,6 +714,80 @@ function createFirestoreBackend(db, initialUid) {
     },
     async signOut() {
       try { await window.firebase.auth().signOut(); } catch (err) { /* ignore */ }
+    },
+    async getPushSubscription(profile) {
+      if (!profile) return null;
+      try {
+        const snap = await pushSubRef(profile).get();
+        return snap.exists ? snap.data() : null;
+      } catch (err) {
+        return null;
+      }
+    },
+    async savePushSubscription(profile, prefs) {
+      if (!profile) return null;
+      const activeUid = await ensureUid();
+      const key = readerKey(profile);
+      const hour = Math.max(0, Math.min(23, Math.round(Number(prefs.reminderHour) || 7)));
+      const payload = {
+        roll: key,
+        uid: activeUid,
+        enabled: Boolean(prefs.enabled),
+        token: String(prefs.token || '').slice(0, 512),
+        lang: prefs.lang === 'ml' ? 'ml' : 'en',
+        reminderHour: hour,
+        streakSaver: prefs.streakSaver !== false,
+        taskNudge: prefs.taskNudge !== false,
+        announcements: prefs.announcements !== false,
+        lastDayDone: String(prefs.lastDayDone || '').slice(0, 16),
+        lastCounterDone: String(prefs.lastCounterDone || '').slice(0, 16),
+        updatedAt: Date.now()
+      };
+      await pushSubRef(key).set(payload, { merge: true });
+      return payload;
+    },
+    subscribeAnnouncements(cb) {
+      return db.collection('announcements')
+        .orderBy('createdAt', 'desc')
+        .limit(10)
+        .onSnapshot(
+          (snap) => {
+            const list = [];
+            snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+            cb(list);
+          },
+          (err) => console.warn('announcements subscription error', err)
+        );
+    },
+    async publishAnnouncement(data) {
+      const ref = db.collection('announcements').doc();
+      const doc = {
+        title: String(data.title || '').trim().slice(0, 80),
+        body: String(data.body || '').trim().slice(0, 300),
+        titleMl: String(data.titleMl || '').trim().slice(0, 100),
+        bodyMl: String(data.bodyMl || '').trim().slice(0, 360),
+        audience: data.audience === 'incomplete-today' ? 'incomplete-today' : 'all',
+        sentPush: false,
+        sentCount: 0,
+        createdAt: Date.now(),
+        createdBy: String(data.createdBy || 'Organizer').slice(0, 80)
+      };
+      await ref.set(doc);
+      return { id: ref.id, ...doc };
+    },
+    async deleteAnnouncement(id) {
+      if (!id) return;
+      await db.collection('announcements').doc(String(id)).delete();
+    },
+    subscribePushStats(cb) {
+      return db.collection('pushSubscriptions').onSnapshot(
+        (snap) => {
+          const list = [];
+          snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+          cb(list);
+        },
+        (err) => console.warn('pushSubscriptions subscription error', err)
+      );
     }
   };
 }

@@ -18,6 +18,17 @@ import * as store from './store.js';
 import { initBackend } from './backend.js';
 import { enhanceSelects } from './select.js';
 import { createTour } from './tour.js';
+import {
+  loadNotifyPrefs,
+  saveNotifyPrefs,
+  getNotificationSupport,
+  buildNotificationMessage,
+  requestNotificationSetup,
+  listenForegroundPush,
+  showLocalNotification,
+  downloadCalendarReminder,
+  formatReminderHour
+} from './notifications.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -196,7 +207,22 @@ const dom = {
   replayTourBtn: $('replayTourBtn'),
   tourLayer: $('tourLayer'),
   tourSpot: $('tourSpot'),
-  tourTip: $('tourTip')
+  tourTip: $('tourTip'),
+  announcementBanner: $('announcementBanner'),
+  announcementTitle: $('announcementTitle'),
+  announcementBody: $('announcementBody'),
+  announcementDismissBtn: $('announcementDismissBtn'),
+  notifyPromptCard: $('notifyPromptCard'),
+  notifyPromptEnableBtn: $('notifyPromptEnableBtn'),
+  notifyPromptDismissBtn: $('notifyPromptDismissBtn'),
+  notifyToggle: $('notifyToggle'),
+  notifyHour: $('notifyHour'),
+  notifyStreakToggle: $('notifyStreakToggle'),
+  notifyTaskToggle: $('notifyTaskToggle'),
+  notifyAnnounceToggle: $('notifyAnnounceToggle'),
+  notifyStatusNote: $('notifyStatusNote'),
+  notifyTestBtn: $('notifyTestBtn'),
+  notifyIcsBtn: $('notifyIcsBtn')
 };
 
 const state = {
@@ -214,6 +240,8 @@ const state = {
   board: 'streaks',
   earlyAccess: false,
   pastAccess: false,
+  notify: loadNotifyPrefs(),
+  announcements: [],
   cache: null,
   entered: false,
   loadingBoard: false,
@@ -737,6 +765,8 @@ function init() {
 
 let unsubSelf = null;
 let unsubBoardReaders = null;
+let unsubAnnouncements = null;
+let unsubForegroundPush = null;
 
 function stopSelfRealtime() {
   if (unsubSelf) {
@@ -750,6 +780,172 @@ function stopBoardRealtime() {
     unsubBoardReaders();
     unsubBoardReaders = null;
   }
+}
+
+function stopAnnouncementsRealtime() {
+  if (unsubAnnouncements) {
+    unsubAnnouncements();
+    unsubAnnouncements = null;
+  }
+  if (unsubForegroundPush) {
+    unsubForegroundPush();
+    unsubForegroundPush = null;
+  }
+}
+
+function istCurrentHour() {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: EVENT.timezone,
+    hour: '2-digit',
+    hour12: false
+  }).formatToParts(new Date());
+  const hourPart = parts.find((part) => part.type === 'hour');
+  return Number(hourPart ? hourPart.value : 0) % 24;
+}
+
+function latestCompletionStamps() {
+  let lastDayDone = '';
+  let lastCounterDone = '';
+  Object.keys(state.reads || {}).sort().forEach((day) => {
+    const entry = state.reads[day];
+    if (entry && entry.planRead) lastDayDone = day;
+    if (entry && entry.counterDone) lastCounterDone = day;
+  });
+  return { lastDayDone, lastCounterDone };
+}
+
+async function syncNotificationSubscription() {
+  if (!state.profile || !state.backend || typeof state.backend.savePushSubscription !== 'function') return;
+  const { lastDayDone, lastCounterDone } = latestCompletionStamps();
+  try {
+    await state.backend.savePushSubscription(state.profile, {
+      ...state.notify,
+      lang: getBibleLang(),
+      lastDayDone,
+      lastCounterDone
+    });
+  } catch (err) {
+    console.warn('Could not sync notification preferences', err);
+  }
+}
+
+async function hydrateNotifyPreferences() {
+  if (!state.profile || !state.backend || typeof state.backend.getPushSubscription !== 'function') return;
+  const remote = await state.backend.getPushSubscription(state.profile);
+  if (remote) {
+    const merged = {
+      ...state.notify,
+      enabled: Boolean(remote.enabled),
+      reminderHour: Number.isInteger(remote.reminderHour) ? remote.reminderHour : state.notify.reminderHour,
+      streakSaver: remote.streakSaver !== false,
+      taskNudge: remote.taskNudge !== false,
+      announcements: remote.announcements !== false,
+      token: state.notify.token || String(remote.token || '')
+    };
+    state.notify = saveNotifyPrefs(merged);
+  }
+  if (state.notify.enabled && getNotificationSupport().permission === 'granted') {
+    const setup = await requestNotificationSetup();
+    if (setup.ok && setup.token && setup.token !== state.notify.token) {
+      state.notify = saveNotifyPrefs({ ...state.notify, token: setup.token });
+      await syncNotificationSubscription();
+    }
+    if (!unsubForegroundPush) {
+      unsubForegroundPush = await listenForegroundPush((payload) => {
+        const data = (payload && (payload.data || payload.notification)) || {};
+        if (data.title) showToast(data.body ? `${data.title} · ${data.body}` : data.title);
+      });
+    }
+  }
+  renderNotificationsUI();
+}
+
+function startAnnouncementsRealtime() {
+  stopAnnouncementsRealtime();
+  if (!state.backend || typeof state.backend.subscribeAnnouncements !== 'function') return;
+  let initialLoad = true;
+  unsubAnnouncements = state.backend.subscribeAnnouncements((list) => {
+    const prevTopId = state.announcements[0]?.id || '';
+    state.announcements = Array.isArray(list) ? list : [];
+    renderAnnouncementBanner();
+    const newest = state.announcements[0];
+    if (!initialLoad && newest && newest.id !== prevTopId && state.notify.enabled && state.notify.announcements) {
+      const msg = buildNotificationMessage('announcement', {
+        id: newest.id,
+        lang: getBibleLang(),
+        title: newest.title,
+        body: newest.body,
+        titleMl: newest.titleMl,
+        bodyMl: newest.bodyMl
+      });
+      if (document.hidden) void showLocalNotification(msg);
+      else showToast(`Announcement: ${msg.title}`);
+    }
+    initialLoad = false;
+  });
+}
+
+async function checkLocalReminders() {
+  if (!state.notify.enabled || state.phase !== 'during') return;
+  const support = getNotificationSupport();
+  if (!support.hasNotificationApi || window.Notification.permission !== 'granted') return;
+
+  const today = state.today;
+  const hour = istCurrentHour();
+  const data = readState(today);
+  const lang = getBibleLang();
+  const day = currentTodayIndex();
+  const streak = Number(state.stats?.currentStreak) || 0;
+
+  if (!data.planRead && hour >= state.notify.reminderHour && state.notify.lastLocalDaily !== today) {
+    const msg = buildNotificationMessage('daily', { day, lang, streak });
+    if (await showLocalNotification(msg)) {
+      state.notify = saveNotifyPrefs({ ...state.notify, lastLocalDaily: today });
+    }
+    return;
+  }
+
+  if (state.notify.streakSaver && !data.planRead && hour >= 21 && state.notify.lastLocalStreak !== today) {
+    const msg = buildNotificationMessage('streak', { day, lang, streak });
+    if (await showLocalNotification(msg)) {
+      state.notify = saveNotifyPrefs({ ...state.notify, lastLocalStreak: today });
+    }
+    return;
+  }
+
+  if (state.notify.taskNudge && data.planRead && !data.counterDone && hour >= 20 && state.notify.lastLocalTask !== today) {
+    const msg = buildNotificationMessage('task', { day, lang, streak });
+    if (await showLocalNotification(msg)) {
+      state.notify = saveNotifyPrefs({ ...state.notify, lastLocalTask: today });
+    }
+  }
+}
+
+async function enableNotificationsFlow() {
+  const setup = await requestNotificationSetup();
+  if (!setup.ok) {
+    showToast(setup.message || 'Could not enable notifications.');
+    renderNotificationsUI();
+    return false;
+  }
+  state.notify = saveNotifyPrefs({
+    ...state.notify,
+    enabled: true,
+    promptDismissed: true,
+    token: setup.token || state.notify.token
+  });
+  await syncNotificationSubscription();
+  if (!unsubForegroundPush) {
+    unsubForegroundPush = await listenForegroundPush((payload) => {
+      const data = (payload && (payload.data || payload.notification)) || {};
+      if (data.title) showToast(data.body ? `${data.title} · ${data.body}` : data.title);
+    });
+  }
+  renderNotificationsUI();
+  showToast(setup.pushActive
+    ? `Reminders enabled for ${formatReminderHour(state.notify.reminderHour)} IST!`
+    : `Reminders enabled (${formatReminderHour(state.notify.reminderHour)} IST).`);
+  return true;
 }
 
 async function revokeDeletedAccount() {
@@ -848,6 +1044,7 @@ async function bootBackend() {
   state.warning = null;
   updateSyncNotes();
   startBoardRealtime();
+  startAnnouncementsRealtime();
   if (state.profile) {
     const ok = await hydrate({ claim: false });
     if (!ok && state.backend?.mode === 'firebase' && state.profile) showRecovery();
@@ -855,6 +1052,7 @@ async function bootBackend() {
       await loadAccessFlags();
       startSelfRealtime();
       beatPresence();
+      await hydrateNotifyPreferences();
     }
     renderAll();
   }
@@ -1873,6 +2071,71 @@ function renderTodayRing() {
   dom.todayProgressRing.title = label;
 }
 
+function renderAnnouncementBanner() {
+  if (!dom.announcementBanner) return;
+  const active = (state.announcements || []).find((item) => {
+    if (!item || !item.id) return false;
+    if (item.id === state.notify.lastSeenAnnouncementId) return false;
+    if (item.audience === 'incomplete-today' && state.phase === 'during') {
+      const todayEntry = readState(state.today);
+      if (todayEntry.planRead && todayEntry.counterDone) return false;
+    }
+    return true;
+  });
+  if (!active) {
+    dom.announcementBanner.hidden = true;
+    return;
+  }
+  const ml = getBibleLang() === 'ml';
+  const title = (ml && active.titleMl) ? active.titleMl : (active.title || 'Advent 26 Update');
+  const body = (ml && active.bodyMl) ? active.bodyMl : (active.body || '');
+  const bodyWrap = dom.announcementBanner.querySelector('.announce-banner-body');
+  if (bodyWrap) bodyWrap.classList.toggle('is-ml', ml && Boolean(active.titleMl || active.bodyMl));
+  if (dom.announcementTitle) dom.announcementTitle.textContent = title;
+  if (dom.announcementBody) dom.announcementBody.textContent = body;
+  dom.announcementBanner.dataset.announcementId = active.id;
+  dom.announcementBanner.hidden = false;
+}
+
+function renderNotificationsUI() {
+  const prefs = state.notify;
+  const support = getNotificationSupport();
+
+  if (dom.notifyToggle) dom.notifyToggle.checked = Boolean(prefs.enabled);
+  if (dom.notifyHour) dom.notifyHour.value = String(prefs.reminderHour);
+  if (dom.notifyStreakToggle) dom.notifyStreakToggle.checked = prefs.streakSaver !== false;
+  if (dom.notifyTaskToggle) dom.notifyTaskToggle.checked = prefs.taskNudge !== false;
+  if (dom.notifyAnnounceToggle) dom.notifyAnnounceToggle.checked = prefs.announcements !== false;
+
+  if (dom.notifyStatusNote) {
+    if (support.needsIosInstall) {
+      dom.notifyStatusNote.textContent = 'On iPhone or iPad, add Advent 26 to your Home Screen first, or use the Calendar (.ics) alarm below.';
+    } else if (!support.hasNotificationApi) {
+      dom.notifyStatusNote.textContent = 'Browser alerts are unavailable here. Use “Add Calendar alarm (.ics)” for daily reminders.';
+    } else if (support.permission === 'denied') {
+      dom.notifyStatusNote.textContent = 'Blocked in browser settings. Allow notifications for this site or use the Calendar (.ics) alarm.';
+    } else if (prefs.enabled && prefs.token) {
+      dom.notifyStatusNote.textContent = `Push reminders active · ${formatReminderHour(prefs.reminderHour)} IST (${getBibleLang() === 'ml' ? 'മലയാളം' : 'English'}).`;
+    } else if (prefs.enabled) {
+      dom.notifyStatusNote.textContent = support.hasVapidKey
+        ? `Reminders on (${formatReminderHour(prefs.reminderHour)} IST). Re-open while online to finish push registration.`
+        : `In-app reminders on (${formatReminderHour(prefs.reminderHour)} IST). Add a Firebase VAPID key in firebase-config.js for lock-screen push, or tap “Add Calendar alarm (.ics)”.`;
+    } else {
+      dom.notifyStatusNote.textContent = 'Turn on reminders to get daily nudges and protect your streak.';
+    }
+  }
+
+  if (dom.notifyPromptCard) {
+    const showPrompt = Boolean(
+      state.profile
+      && !prefs.enabled
+      && !prefs.promptDismissed
+      && support.permission !== 'denied'
+    );
+    dom.notifyPromptCard.hidden = !showPrompt;
+  }
+}
+
 function renderAll() {
   renderToday();
   renderStreak();
@@ -1881,6 +2144,8 @@ function renderAll() {
   renderBoard();
   updateSyncNotes();
   renderTodayRing();
+  renderNotificationsUI();
+  renderAnnouncementBanner();
   const isGuest = !state.profile;
   const staffProfile = isStaff(state.profile);
   if (dom.headerUserName) {
@@ -2316,6 +2581,7 @@ async function submitOnboarding(event) {
       await loadAccessFlags();
       startSelfRealtime();
       beatPresence();
+      await syncNotificationSubscription();
       return { claimed, profile };
     })(), 25000, 'This is taking longer than expected. Check your connection and tap the button again.');
 
@@ -2827,6 +3093,7 @@ async function completeQuizStep(dayNumber, quizPoints) {
   if (selectedDate >= EVENT.start && selectedDate <= EVENT.end && state.phase !== 'before') {
     await saveDay(selectedDate);
     await syncReader();
+    syncNotificationSubscription();
   }
   renderAll();
   const gained = Math.max(0, dayPoints(state.reads[selectedDate], EVENT.points) - beforePoints);
@@ -2889,6 +3156,7 @@ async function markRead(quizPoints = null, dayNumber = state.selectedDay) {
   if (!preview && day >= EVENT.start && day <= EVENT.end && state.phase !== 'before') {
     await saveDay(day);
     await syncReader();
+    syncNotificationSubscription();
   }
   renderAll();
   if (today) {
@@ -2936,9 +3204,11 @@ async function toggleCounterActivity() {
   persist();
   if (!preview && selectedDate >= EVENT.start && selectedDate <= EVENT.end) {
     await saveDay(selectedDate);
+    syncNotificationSubscription();
   }
   renderReading();
   renderTodayRing();
+  renderAnnouncementBanner();
   if (nextDone && Boolean(data.planRead)) {
     openDayCompleteDialog(state.selectedDay);
   } else {
@@ -3180,6 +3450,7 @@ function startClock() {
       if (state.profile) syncReader();
     }
     updateSyncNotes();
+    void checkLocalReminders();
   }, 30000);
 }
 
@@ -3204,6 +3475,9 @@ function setBibleLang(lang) {
   }
   renderDaily();
   renderReading();
+  renderAnnouncementBanner();
+  renderNotificationsUI();
+  syncNotificationSubscription();
 }
 
 function bindEvents() {
@@ -3352,6 +3626,81 @@ function bindEvents() {
     button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
   });
   if (dom.fontRange) dom.fontRange.addEventListener('input', () => applyFont(dom.fontRange.value));
+
+  if (dom.announcementDismissBtn) {
+    dom.announcementDismissBtn.addEventListener('click', () => {
+      const id = dom.announcementBanner?.dataset.announcementId || '';
+      if (id) state.notify = saveNotifyPrefs({ ...state.notify, lastSeenAnnouncementId: id });
+      renderAnnouncementBanner();
+    });
+  }
+  if (dom.notifyPromptEnableBtn) {
+    dom.notifyPromptEnableBtn.addEventListener('click', () => {
+      void enableNotificationsFlow();
+    });
+  }
+  if (dom.notifyPromptDismissBtn) {
+    dom.notifyPromptDismissBtn.addEventListener('click', () => {
+      state.notify = saveNotifyPrefs({ ...state.notify, promptDismissed: true });
+      renderNotificationsUI();
+    });
+  }
+  if (dom.notifyToggle) {
+    dom.notifyToggle.addEventListener('change', async () => {
+      if (dom.notifyToggle.checked) {
+        const ok = await enableNotificationsFlow();
+        if (!ok) dom.notifyToggle.checked = false;
+      } else {
+        state.notify = saveNotifyPrefs({ ...state.notify, enabled: false });
+        renderNotificationsUI();
+        await syncNotificationSubscription();
+        showToast('Daily reminders turned off.');
+      }
+    });
+  }
+  if (dom.notifyHour) {
+    dom.notifyHour.addEventListener('change', async () => {
+      const hour = Number(dom.notifyHour.value);
+      state.notify = saveNotifyPrefs({ ...state.notify, reminderHour: hour });
+      renderNotificationsUI();
+      await syncNotificationSubscription();
+      showToast(`Reminder time set to ${formatReminderHour(hour)} IST.`);
+    });
+  }
+  [
+    [dom.notifyStreakToggle, 'streakSaver'],
+    [dom.notifyTaskToggle, 'taskNudge'],
+    [dom.notifyAnnounceToggle, 'announcements']
+  ].forEach(([node, key]) => {
+    if (!node) return;
+    node.addEventListener('change', async () => {
+      state.notify = saveNotifyPrefs({ ...state.notify, [key]: Boolean(node.checked) });
+      renderNotificationsUI();
+      await syncNotificationSubscription();
+    });
+  });
+  if (dom.notifyTestBtn) {
+    dom.notifyTestBtn.addEventListener('click', async () => {
+      const setup = await requestNotificationSetup();
+      if (!setup.ok) {
+        showToast(setup.message || 'Could not send test alert.');
+        return;
+      }
+      const msg = buildNotificationMessage('test', {
+        day: currentTodayIndex(),
+        lang: getBibleLang(),
+        streak: Number(state.stats?.currentStreak) || 0
+      });
+      const shown = await showLocalNotification(msg);
+      showToast(shown ? 'Test notification sent!' : `${msg.title} · ${msg.body}`);
+    });
+  }
+  if (dom.notifyIcsBtn) {
+    dom.notifyIcsBtn.addEventListener('click', () => {
+      downloadCalendarReminder(state.notify.reminderHour, getBibleLang());
+      showToast('Calendar reminder (.ics) downloaded — open it to add the 25-day alarm.');
+    });
+  }
 
   if (dom.exportBtn) dom.exportBtn.addEventListener('click', exportBackup);
   if (dom.importBtn) dom.importBtn.addEventListener('click', () => dom.importFile.click());

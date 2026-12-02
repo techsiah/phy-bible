@@ -1654,6 +1654,133 @@ html[data-theme="candle"] .guest-banner-sub {
   cursor: pointer;
 }
 
+/* ── Announcements & Notification Prompt ──────────────────── */
+
+.announce-banner,
+.notify-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid rgba(201, 138, 26, 0.24);
+  box-shadow: 0 6px 20px -10px rgba(169, 124, 44, 0.22);
+}
+
+.announce-banner {
+  background: linear-gradient(135deg, #FFFDF8, #FBF4E4);
+  align-items: flex-start;
+}
+
+html[data-theme="candle"] .announce-banner,
+html[data-theme="candle"] .notify-prompt {
+  background: var(--panel);
+  border-color: rgba(229, 169, 59, 0.28);
+  box-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.5);
+}
+
+.announce-banner-icon,
+.notify-prompt-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+html[data-theme="candle"] .announce-banner-icon,
+html[data-theme="candle"] .notify-prompt-icon {
+  color: var(--gold-bright);
+}
+
+.announce-banner-icon svg,
+.notify-prompt-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.announce-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.announce-banner-kicker {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+}
+
+html[data-theme="candle"] .announce-banner-kicker {
+  color: var(--gold-bright);
+}
+
+.announce-banner-title,
+.notify-prompt-title {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.announce-banner-text,
+.notify-prompt-sub {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: var(--ink-soft);
+}
+
+.announce-banner-body.is-ml .announce-banner-title,
+.announce-banner-body.is-ml .announce-banner-text {
+  font-family: var(--font-ml);
+}
+
+.announce-banner-close {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+
+.notify-prompt-lead {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+}
+
+.notify-prompt-copy {
+  min-width: 0;
+}
+
+.notify-prompt-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .notify-prompt {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .notify-prompt-actions {
+    justify-content: flex-end;
+  }
+}
+
 @media (max-width: 600px) {
   .guest-banner {
     flex-direction: column;
@@ -4374,6 +4501,96 @@ html[data-theme="candle"] .select-option[aria-selected="true"]::after {
   font-size: 0.84rem;
   font-weight: 600;
   color: var(--ink);
+}
+
+.settings-item-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-item-sub {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  line-height: 1.3;
+}
+
+.settings-select {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.switch-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.switch-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.switch-track {
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--panel-3);
+  border: 1px solid var(--line);
+  position: relative;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.18s ease;
+}
+
+.switch-toggle input:checked + .switch-track {
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+.switch-toggle input:checked + .switch-track::after {
+  transform: translateX(18px);
+}
+
+.switch-toggle input:focus-visible + .switch-track {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.notify-settings-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.notify-settings-actions .settings-btn {
+  width: 100%;
+  font-size: 0.76rem;
+  padding: 9px 10px;
 }
 
 .settings-item .segmented {

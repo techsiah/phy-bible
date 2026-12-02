@@ -130,6 +130,15 @@
         <span>Participants</span>
         <span class="tab-count" id="tabCountParticipants">0</span>
       </button>
+      <button class="admin-tab" data-tab="announcements" data-pane="pane-announcements" type="button">
+        <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span>Announcements</span>
+        <span class="tab-count" id="tabCountAnnouncements">0</span>
+      </button>
       <button class="admin-tab" data-tab="export" data-pane="pane-export" type="button">
         <svg class="admin-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
           stroke-linecap="round" stroke-linejoin="round">
@@ -460,6 +469,83 @@
           <button class="btn btn-gold small" id="printLeaderboardBtn" type="button">
             Print Notice Board Sheet
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Pane 3: Organizer Announcements & Push ───────────── -->
+    <section class="tab-pane" id="pane-announcements" hidden>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-head">
+            <span class="stat-label">Reminders Enabled</span>
+          </div>
+          <div class="stat-value" id="metricPushEnabled">0</div>
+          <div class="stat-sub">Participants who opted in</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-head">
+            <span class="stat-label">FCM Push Devices</span>
+          </div>
+          <div class="stat-value" id="metricPushTokens">0</div>
+          <div class="stat-sub">Devices ready for background push</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-head">
+            <span class="stat-label">Published Updates</span>
+          </div>
+          <div class="stat-value" id="metricAnnouncements">0</div>
+          <div class="stat-sub">Shown live in app &amp; via push</div>
+        </div>
+      </div>
+
+      <div class="admin-grid-2">
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Broadcast Announcement</h2>
+          </div>
+          <form id="announcementForm" class="admin-modal-form" autocomplete="off">
+            <div class="input-group">
+              <label for="annTitle">Title (English)</label>
+              <input type="text" id="annTitle" maxlength="80" placeholder="e.g. Evening Prayer Fellowship at 6:30 PM"
+                required>
+            </div>
+            <div class="input-group">
+              <label for="annBody">Message (English)</label>
+              <textarea id="annBody" rows="3" maxlength="300"
+                placeholder="Write a short message for students..." required></textarea>
+            </div>
+            <div class="input-group">
+              <label for="annTitleMl">Title (Malayalam — optional)</label>
+              <input type="text" id="annTitleMl" maxlength="100" lang="ml"
+                placeholder="മലയാളം തലക്കെട്ട് (ഐച്ഛികം)">
+            </div>
+            <div class="input-group">
+              <label for="annBodyMl">Message (Malayalam — optional)</label>
+              <textarea id="annBodyMl" rows="2" maxlength="360" lang="ml"
+                placeholder="മലയാളം സന്ദേശം (ഐച്ഛികം)"></textarea>
+            </div>
+            <div class="input-group">
+              <label for="annAudience">Audience</label>
+              <select id="annAudience">
+                <option value="all">All participants</option>
+                <option value="incomplete-today">Only who haven't finished today</option>
+              </select>
+            </div>
+            <p class="fb-note" style="margin-top:0;">
+              Publishes immediately as a live banner in open apps. The GitHub Actions push job delivers background push notifications to opted-in devices on its schedule or when triggered manually.
+            </p>
+            <button type="submit" class="btn btn-primary small" id="publishAnnouncementBtn">Publish Announcement</button>
+          </form>
+        </div>
+
+        <div class="admin-card">
+          <div class="admin-card-head">
+            <h2 class="admin-card-title">Recent Announcements</h2>
+          </div>
+          <div id="announcementsList" class="announce-admin-list">
+            <p class="fb-note" style="margin-top:0;">No announcements published yet.</p>
+          </div>
         </div>
       </div>
     </section>

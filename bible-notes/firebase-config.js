@@ -12,3 +12,7 @@ window.FIREBASE_CONFIG = {
   appId: '1:484096616943:web:6d19f47ab8cf4dd9deae1a',
   measurementId: 'G-76VY8FF8KZ'
 };
+
+/* Free Web Push certificate key from Firebase Console -> Project Settings ->
+   Cloud Messaging -> Web Push certificates -> Generate key pair. */
+window.FIREBASE_VAPID_KEY = window.FIREBASE_VAPID_KEY || '';
