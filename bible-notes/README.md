@@ -152,7 +152,7 @@ verifying the student in person. No device ID is needed anywhere.
 An organizer portal is included at `admin.html` (with a PIN lock, default: `JYPRC2026`).
 
 Features:
-- **College Analytics & Overview**: Live total readers, active streaks, points, top records, department breakdown bars (all 9 departments), and milestone unlock trackers.
+- **College Analytics & Overview**: Live total readers, active streaks, points, top records, department breakdown bars (all 10 departments), and milestone unlock trackers.
 - **Participants Directory**: Search and filter by roll number, department, year level, and streak status (active vs broken) with multi-column sorting.
 - **Export & Notice Board Reports**: One-click export for Participants CSV, Full JSON snapshot, and high-contrast printable notice board sheets.
 

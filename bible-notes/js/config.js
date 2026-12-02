@@ -35,7 +35,8 @@ export const DEPARTMENTS = [
   'Department of Travel and Tourism',
   'Department of Journalism and Mass Communication',
   'Department of Biochemistry',
-  'Department of Commerce'
+  'Department of Commerce',
+  'Department of Computer Science'
 ];
 
 export const YEARS = [
