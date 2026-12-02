@@ -219,6 +219,7 @@ const state = {
 
 let toastTimer = null;
 let clockTimer = null;
+let presenceTimer = null;
 let tour = null;
 let tourTimer = null;
 let onboardingRestore = false;
@@ -605,6 +606,7 @@ function init() {
 
   state.backendReady = bootBackend();
   startClock();
+  startPresence();
 
   // Home-screen shortcuts and manifest shortcuts queue a view on <html>.
   const startView = document.documentElement.dataset.startView;
@@ -733,6 +735,7 @@ async function bootBackend() {
     if (state.profile) {
       await loadEarlyAccess();
       startSelfRealtime();
+      beatPresence();
     }
     renderAll();
   }
@@ -2115,6 +2118,7 @@ async function submitOnboarding(event) {
         if (!restored) throw new Error('Could not load your saved entry. Try again.');
         await loadEarlyAccess();
         startSelfRealtime();
+        beatPresence();
         return found;
       })(), 15000, 'Restore is taking too long. Check your internet connection and try again.');
       if (!reader) throw new Error('Could not restore your entry. Try again.');
@@ -2179,6 +2183,7 @@ async function submitOnboarding(event) {
     if (!restored) throw new Error('Could not load your saved entry. Try again.');
     await loadEarlyAccess();
     startSelfRealtime();
+    beatPresence();
 
     closeDialog(dom.onboarding);
     enterApp();
@@ -2852,6 +2857,23 @@ async function leaveDevice() {
 
 /* ── Clock and lifecycle ───────────────────────────────────── */
 
+/* Refresh the public presence stamp while the app is open. The admin portal
+   shows a Live badge for readers seen within EVENT.presence.liveWindowMs. */
+function beatPresence() {
+  if (!state.backend || !state.profile) return;
+  if (typeof state.backend.heartbeat !== 'function') return;
+  state.backend.heartbeat(readerKey(state.profile));
+}
+
+function startPresence() {
+  window.clearInterval(presenceTimer);
+  const ms = Number(EVENT.presence && EVENT.presence.heartbeatMs) || 60000;
+  presenceTimer = window.setInterval(() => {
+    if (document.hidden) return;
+    beatPresence();
+  }, ms);
+}
+
 function startClock() {
   window.clearInterval(clockTimer);
   clockTimer = window.setInterval(() => {
@@ -3141,10 +3163,16 @@ function bindEvents() {
     });
   }
 
-  window.addEventListener('online', updateSyncNotes);
+  window.addEventListener('online', () => {
+    updateSyncNotes();
+    beatPresence();
+  });
   window.addEventListener('offline', updateSyncNotes);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) updateSyncNotes();
+    if (!document.hidden) {
+      updateSyncNotes();
+      beatPresence();
+    }
   });
 
   bindAppShell();

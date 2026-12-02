@@ -22,6 +22,12 @@ export const EVENT = {
   ],
   leaderboardLimit: 1000,
   boardCacheMs: 5 * 60 * 1000,
+  // Presence: browsers refresh a private lastSeen stamp while the app is open,
+  // and the organizer portal treats anyone seen within liveWindowMs as live.
+  presence: {
+    heartbeatMs: 90 * 1000,
+    liveWindowMs: 4 * 60 * 1000
+  },
   maxNotes: 500,
   maxNoteLength: 20000
 };

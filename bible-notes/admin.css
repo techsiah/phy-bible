@@ -609,6 +609,35 @@ html[data-theme="candle"] .admin-actions .sync-badge[data-mode="firebase"] {
   text-transform: uppercase;
 }
 
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.live-pill .live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-block;
+  animation: liveBreath 2.4s ease-in-out infinite;
+}
+
+html[data-theme="candle"] .live-pill {
+  background: rgba(110, 231, 183, 0.12);
+  color: #6ee7b7;
+}
+
 .phone-link {
   display: block;
   margin-top: 2px;

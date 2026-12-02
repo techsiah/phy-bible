@@ -11,6 +11,7 @@ import { initBackend } from './backend.js';
 // added via admins/{uid} docs in Firestore Console.
 const PRIMARY_ADMIN_UID = '8BxvFDLch0PAmHMdH0FpIO1zKU83';
 let _firebaseAdminAuth = null; // set in initAdminFirebase()
+const LIVE_WINDOW_MS = Number(EVENT.presence && EVENT.presence.liveWindowMs) || 3 * 60 * 1000;
 
 // Professional SVG Icon Library
 const ICONS = {
@@ -34,7 +35,10 @@ const adminState = {
   },
   selectedReader: null,
   // Real-time listener cleanup functions
-  _unsubReaders: null
+  _unsubReaders: null,
+  _unsubPresence: null,
+  // reader doc id -> lastSeen (ms), organizer-only presence collection
+  presence: {}
 };
 
 // DOM Helper
@@ -48,6 +52,16 @@ function esc(str) {
 function genderLabel(value) {
   const found = GENDERS.find((gender) => gender.value === value);
   return found ? found.label : '';
+}
+
+/* A reader is "live" when their app sent a presence heartbeat recently. */
+function isReaderLive(reader) {
+  if (!reader) return false;
+  const id = reader.id || reader.roll;
+  const seen = Number(
+    (adminState.presence && adminState.presence[id]) || reader.lastSeen
+  );
+  return Number.isFinite(seen) && seen > 0 && Date.now() - seen < LIVE_WINDOW_MS;
 }
 
 /* ── Authentication ─────────────────────────────────────────
@@ -165,6 +179,7 @@ async function handleLogin(e) {
 
 async function handleLogout() {
   stopRealtimeSync();
+  if (liveTicker) { clearInterval(liveTicker); liveTicker = null; }
   try {
     if (_firebaseAdminAuth) await _firebaseAdminAuth.signOut();
   } catch (err) { /* ignore */ }
@@ -209,6 +224,7 @@ async function bootPortal() {
     adminState.warning = null;
     updateModeBadge();
     startRealtimeSync();
+    startLiveTicker();
   } catch (err) {
     console.error('Portal boot failed:', err);
     adminState.warning = err.message || 'Failed to load portal data. Check connection.';
@@ -233,10 +249,31 @@ function startRealtimeSync() {
     if (!firstReaders) flashLiveBadge();
     firstReaders = false;
   });
+
+  if (typeof adminState.backend.subscribePresence === 'function') {
+    adminState._unsubPresence = adminState.backend.subscribePresence((presence) => {
+      adminState.presence = presence || {};
+      renderOverview();
+      renderParticipants();
+    });
+  }
 }
 
 function stopRealtimeSync() {
   if (adminState._unsubReaders) { adminState._unsubReaders(); adminState._unsubReaders = null; }
+  if (adminState._unsubPresence) { adminState._unsubPresence(); adminState._unsubPresence = null; }
+}
+
+/* Presence is refreshed by student heartbeats, but a reader can also go quiet
+   without any Firestore write. Re-render periodically so Live badges expire. */
+let liveTicker = null;
+function startLiveTicker() {
+  if (liveTicker) return;
+  liveTicker = setInterval(() => {
+    if (document.hidden || !adminState.authenticated) return;
+    renderOverview();
+    renderParticipants();
+  }, 30000);
 }
 
 /** Briefly pulse the live badge to signal a real-time update arrived. */
@@ -301,12 +338,14 @@ function renderOverview() {
 
   // Key metrics
   const totalReaders = readers.length;
+  const liveNow = readers.filter(isReaderLive).length;
   const activeStreaks = readers.filter((r) => Number(r.currentStreak) > 0).length;
   const totalPoints = readers.reduce((acc, r) => acc + (Number(r.points) || 0), 0);
   const maxStreak = readers.reduce((max, r) => Math.max(max, Number(r.currentStreak) || 0), 0);
   const maxPoints = readers.reduce((max, r) => Math.max(max, Number(r.points) || 0), 0);
 
   $('metricTotalReaders').textContent = totalReaders;
+  if ($('metricLiveNow')) $('metricLiveNow').textContent = liveNow;
   $('metricActiveStreaks').textContent = activeStreaks;
   $('metricTotalPoints').textContent = totalPoints.toLocaleString();
   $('metricMaxStreak').textContent = `${maxStreak} days`;
@@ -412,6 +451,7 @@ function filterAndSortReaders() {
     if (year !== 'all' && String(r.year) !== year) return false;
 
     // Status filter
+    if (status === 'live' && !isReaderLive(r)) return false;
     if (status === 'active' && Number(r.currentStreak || 0) <= 0) return false;
     if (status === 'broken' && Number(r.currentStreak || 0) > 0) return false;
 
@@ -450,7 +490,9 @@ function renderParticipants() {
   if (!tbody) return;
 
   const filtered = filterAndSortReaders();
-  $('filteredParticipantsCount').textContent = `Showing ${filtered.length} of ${adminState.readers.length} participants`;
+  const liveCount = adminState.readers.filter(isReaderLive).length;
+  $('filteredParticipantsCount').textContent =
+    `Showing ${filtered.length} of ${adminState.readers.length} participants · ${liveCount} live now`;
 
   if (!filtered.length) {
     tbody.innerHTML = `
@@ -489,6 +531,7 @@ function renderParticipants() {
           <strong>${esc(displayName)}</strong>
           <span style="font-size: 0.74rem; color: var(--ink-faint);">${esc(subLine)}</span>
           ${r.earlyAccess ? '<span class="early-pill" title="Early access to the calendar">Early</span>' : ''}
+          ${isReaderLive(r) ? '<span class="live-pill" title="Active in the app right now"><span class="live-dot"></span>Live</span>' : ''}
         </td>
         <td>
           <div style="font-weight: 500;">${esc(deptShort || '—')}</div>
@@ -798,7 +841,7 @@ function exportParticipantsCSV() {
     return;
   }
 
-  const headers = ['Roll Number', 'Name', 'Gender', 'Department', 'Year', 'Program', 'Current Streak', 'Longest Streak', 'Total Days', 'Points', 'Last Updated'];
+  const headers = ['Roll Number', 'Name', 'Gender', 'Department', 'Year', 'Program', 'Current Streak', 'Longest Streak', 'Total Days', 'Points', 'Live Now', 'Last Updated'];
   const rows = readers.map((r) => [
     r.roll,
     r.name || '',
@@ -810,6 +853,7 @@ function exportParticipantsCSV() {
     r.longestStreak || 0,
     r.totalDays || 0,
     r.points || 0,
+    isReaderLive(r) ? 'Yes' : 'No',
     r.updatedAt ? new Date(r.updatedAt).toISOString() : ''
   ]);
 
@@ -861,15 +905,17 @@ function renderFirebaseUsage() {
   const readers = adminState.readers || [];
   const readerCount = readers.length;
   const dayDocCount = readers.reduce((sum, r) => sum + (Number(r.totalDays) || 0), 0);
+  const presenceCount = readerCount; // at most one presence doc per reader
   const configCount = 1; // config/earlyAccess
-  const totalDocs = readerCount * 2 + dayDocCount + configCount;
+  const totalDocs = readerCount * 2 + dayDocCount + presenceCount + configCount;
 
   // Conservative average Firestore document sizes (including field names & metadata overhead)
   const boardBytes = readerCount * 420;
   const readerBytes = readerCount * 520;
   const dayBytes = dayDocCount * 220;
+  const presenceBytes = readerCount * 120;
   const configBytes = configCount * 140;
-  const totalBytes = boardBytes + readerBytes + dayBytes + configBytes;
+  const totalBytes = boardBytes + readerBytes + dayBytes + presenceBytes + configBytes;
 
   // Conservative daily read/write estimates:
   // Each active reader opens app ~2x/day (hydrating self + board) + live listener updates
@@ -946,6 +992,7 @@ function renderFirebaseUsage() {
       { path: 'board/{key}', purpose: 'Public leaderboard projections', docs: readerCount, bytes: boardBytes, rule: 'Signed-in read · Owner write' },
       { path: 'readers/{key}', purpose: 'Private student profiles & phones', docs: readerCount, bytes: readerBytes, rule: 'Owner-only read/write' },
       { path: 'readers/{key}/days/{day}', purpose: 'Daily reading & points check-ins', docs: dayDocCount, bytes: dayBytes, rule: 'Owner-only read/write' },
+      { path: 'presence/{key}', purpose: 'Organizer-only live presence stamps', docs: presenceCount, bytes: presenceBytes, rule: 'Organizer read · Owner write' },
       { path: 'config/earlyAccess', purpose: 'Global early access toggle', docs: configCount, bytes: configBytes, rule: 'Public read' }
     ];
     tbody.innerHTML = collections.map((c) => `

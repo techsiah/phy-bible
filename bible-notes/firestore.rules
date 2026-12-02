@@ -14,6 +14,7 @@ rules_version = '2';
    readers/{roll}/days/{d}   owner-only reading history (one doc per day).
    readers/{roll}/notes/{n}  owner-only notes.
    board/{roll}              public projection used by the leaderboard.
+   presence/{roll}           organizer-only lastSeen presence stamp.
 
    The public board deliberately has no phone number, UID, notes, or reading
    history, so the sign-in pair and private entries stay private.
@@ -239,6 +240,20 @@ service cloud.firestore {
 
       // Only the owner or an admin may delete a board entry.
       allow delete: if isOwner(roll) || isAdmin();
+    }
+
+    /* ── Organizer-only presence ────────────────────────────── */
+
+    match /presence/{roll} {
+      // Only organizers may read presence; it powers the Live badge.
+      allow read: if isAdmin();
+
+      // The reader's browser may create/refresh only the lastSeen stamp.
+      allow create, update: if isOwner(roll)
+        && request.resource.data.keys().hasOnly(['lastSeen'])
+        && request.resource.data.lastSeen is number;
+
+      allow delete: if isAdmin();
     }
   }
 }

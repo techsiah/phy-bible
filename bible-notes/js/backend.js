@@ -147,6 +147,7 @@ function createFirestoreBackend(db, initialUid) {
   }
   const readerRef = (idOrProfile) => db.collection('readers').doc(readerKey(idOrProfile));
   const boardRef = (idOrProfile) => db.collection('board').doc(readerKey(idOrProfile));
+  const presenceRef = (idOrProfile) => db.collection('presence').doc(readerKey(idOrProfile));
 
   function boardDoc(data) {
     return {
@@ -270,6 +271,16 @@ function createFirestoreBackend(db, initialUid) {
     async updateReader(roll, patch) {
       await readerRef(roll).set({ ...patch, uid, updatedAt: Date.now() }, { merge: true });
       await writeBoard(roll, patch);
+    },
+    /* Presence heartbeat: refreshes an organizer-only lastSeen stamp. Kept
+       out of `board` so students' live leaderboards do not re-render on every
+       heartbeat. */
+    async heartbeat(idOrProfile) {
+      try {
+        await presenceRef(idOrProfile).set({ lastSeen: Date.now() }, { merge: true });
+      } catch (err) {
+        console.warn('Presence update deferred', err);
+      }
     },
     async getReader(roll) {
       const snap = await readerRef(roll).get();
@@ -459,6 +470,20 @@ function createFirestoreBackend(db, initialUid) {
         if (unsubReaders) unsubReaders();
       };
     },
+    /**
+     * Real-time subscription to organizer-only presence stamps.
+     * cb(map) receives { readerDocId: lastSeenMs } immediately and on change.
+     */
+    subscribePresence(cb) {
+      return db.collection('presence').onSnapshot(
+        (snap) => {
+          const out = {};
+          snap.forEach((doc) => { out[doc.id] = Number(doc.data().lastSeen) || 0; });
+          cb(out);
+        },
+        (err) => console.warn('presence subscription error', err)
+      );
+    },
     async adminUpdateReader(id, patch) {
       const clean = {
         roll: String(patch.roll || '').trim(),
@@ -492,6 +517,11 @@ function createFirestoreBackend(db, initialUid) {
           throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
         }
         throw err;
+      }
+      try {
+        await presenceRef(id).delete();
+      } catch (err) {
+        /* Presence cleanup is best-effort. */
       }
     },
     async signOut() {

@@ -99,10 +99,15 @@ unavailable until a real Firebase project is configured.
 | --- | --- | --- |
 | Roll, name, gender, department, year, program, streak, points | `board/{roll}` | Everyone signed in |
 | Roll, phone, reading history, notes | `readers/{roll}` and its subcollections | Owner only |
+| Last-seen presence stamp | `presence/{roll}` | Organizers only |
 
 Notes and reading history are **never** included in the leaderboard. The public
 board is a separate projection, so the phone number and private entries stay out
 of it.
+
+Pages also load Google Analytics (`G-4NRB5PFSQ4`) for aggregate usage statistics
+such as visits and page views. It does not receive reader names, roll numbers,
+phone numbers, notes, or reading history.
 
 The app signs each browser in anonymously only so it can reach Firestore. That
 session is not the student's identity and is never shown. A student's entry is
@@ -152,13 +157,14 @@ verifying the student in person. No device ID is needed anywhere.
 An organizer portal is included at `admin.html` (with a PIN lock, default: `JYPRC2026`).
 
 Features:
-- **College Analytics & Overview**: Live total readers, active streaks, points, top records, department breakdown bars (all 10 departments), and milestone unlock trackers.
-- **Participants Directory**: Search and filter by roll number, department, year level, and streak status (active vs broken) with multi-column sorting.
+- **College Analytics & Overview**: Live total readers, readers currently in the app, active streaks, points, top records, department breakdown bars (all 10 departments), and milestone unlock trackers.
+- **Participants Directory**: Search and filter by roll number, department, year level, live presence, and streak status (active vs broken) with multi-column sorting. A green **Live** badge marks readers whose app sent a presence heartbeat in the last few minutes.
 - **Export & Notice Board Reports**: One-click export for Participants CSV, Full JSON snapshot, and high-contrast printable notice board sheets.
 
 `readers/{ROLL}` also holds the profile and aggregate stats; `board/{ROLL}` is the
-public copy. Update the profile in `readers/{ROLL}` if a roll was typed wrong, and
-the app refreshes `board/{ROLL}` on next open.
+public copy. Presence heartbeats write only `lastSeen` to `presence/{ROLL}`, which
+only organizers can read. Update the profile in `readers/{ROLL}` if a roll was
+typed wrong, and the app refreshes `board/{ROLL}` on next open.
 
 ---
 
