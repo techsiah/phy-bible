@@ -40,9 +40,11 @@ export function isReadDay(day) {
 
 /* A door can be completed only on its own calendar day. Missed days stay
    readable, but they never earn points or extend a streak later. Early
-   access preview is the one deliberate exception. */
+   access preview and an organizer's full past-day grant are the two
+   deliberate exceptions. */
 export function canMarkDay(date, today, phase, options = {}) {
   if (options.preview) return true;
+  if (options.pastFull && date < today) return true;
   return phase === 'during' && date === today;
 }
 

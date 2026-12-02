@@ -18,9 +18,10 @@ rules_version = '2';
    The public board deliberately has no phone number, UID, or reading
    history, so the sign-in pair and private entries stay private.
 
-   Admin writes (earlyAccess/pastAccess toggles, member edits, deletions) come
-   from organizer browsers signed in with Firebase Email/Password auth whose UID
-   appears in admins/{uid}. Anonymous browsers cannot do any of those.
+   Admin writes (earlyAccess/pastAccess/pastAccessMode toggles, member edits,
+   deletions) come from organizer browsers signed in with Firebase
+   Email/Password auth whose UID appears in admins/{uid}. Anonymous browsers
+   cannot do any of those.
 */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -179,7 +180,7 @@ service cloud.firestore {
           // Full owner update (streak/points sync)
           (isOwner(roll)
             && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['earlyAccess', 'pastAccess'])
+              .hasAny(['earlyAccess', 'pastAccess', 'pastAccessMode'])
             && request.resource.data.roll is string
             && request.resource.data.roll.size() >= 1
             && request.resource.data.roll.size() <= 24
@@ -218,9 +219,10 @@ service cloud.firestore {
           // Admin toggles access flags
           || (isAdmin()
             && request.resource.data.diff(resource.data).affectedKeys()
-              .hasOnly(['earlyAccess', 'pastAccess'])
+              .hasOnly(['earlyAccess', 'pastAccess', 'pastAccessMode'])
             && request.resource.data.get('earlyAccess', false) is bool
-            && request.resource.data.get('pastAccess', false) is bool)
+            && request.resource.data.get('pastAccess', false) is bool
+            && request.resource.data.get('pastAccessMode', 'read') in ['read', 'full'])
           // Admin patches any profile fields (correcting dept/name etc.)
           || isAdmin()
         );

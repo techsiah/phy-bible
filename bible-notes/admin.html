@@ -763,6 +763,58 @@
     </div>
   </div>
 
+  <!-- ── Past-Day Access Modal ─────────────────────────────────── -->
+  <div class="admin-modal-backdrop" id="pastAccessModalBackdrop" hidden>
+    <div class="admin-modal">
+      <div class="admin-modal-head">
+        <h2>Past-day access</h2>
+        <button class="action-btn" id="closePastAccessModal" type="button">✕</button>
+      </div>
+      <p style="margin: 0 0 14px; color: var(--ink-soft); font-size: 0.88rem;">
+        Choose how <strong id="pastAccessReaderLabel">this reader</strong> can use days that have already passed.
+      </p>
+      <div class="past-access-options">
+        <button type="button" class="past-access-option" data-past-mode="full">
+          <span class="past-access-option-icon" aria-hidden="true">✦</span>
+          <span class="past-access-option-copy">
+            <strong>Full access</strong>
+            <span>Past days work like normal: mark the reading, take the quiz, and earn points and streaks.</span>
+          </span>
+        </button>
+        <button type="button" class="past-access-option" data-past-mode="read">
+          <span class="past-access-option-icon" aria-hidden="true">◉</span>
+          <span class="past-access-option-copy">
+            <strong>Read only</strong>
+            <span>Past days can be opened and read, but cannot be completed or added to the streak.</span>
+          </span>
+        </button>
+      </div>
+      <p id="pastAccessError" style="color: var(--red); font-size: 0.82rem; margin: 12px 0 0;" hidden></p>
+      <div class="admin-modal-actions" style="justify-content: space-between;">
+        <button type="button" class="action-btn danger" id="removePastAccessBtn">Remove access</button>
+        <button type="button" class="action-btn" id="cancelPastAccessBtn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Delete Participant Modal ─────────────────────────────── -->
+  <div class="admin-modal-backdrop" id="deleteReaderModalBackdrop" hidden>
+    <div class="admin-modal">
+      <div class="admin-modal-head">
+        <h2>Delete participant</h2>
+        <button class="action-btn" id="closeDeleteReaderModal" type="button">✕</button>
+      </div>
+      <p style="margin: 0; color: var(--ink-soft); font-size: 0.9rem; line-height: 1.5;">
+        Delete <strong id="deleteReaderLabel">this participant</strong>? This removes them from the leaderboard and cannot be undone.
+      </p>
+      <p id="deleteReaderError" style="color: var(--red); font-size: 0.82rem; margin: 12px 0 0;" hidden></p>
+      <div class="admin-modal-actions">
+        <button type="button" class="action-btn" id="cancelDeleteReaderBtn">Cancel</button>
+        <button type="button" class="action-btn danger" id="confirmDeleteReaderBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ── Toast Feedback ───────────────────────────────────────── -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>
     <span id="toastText"></span>

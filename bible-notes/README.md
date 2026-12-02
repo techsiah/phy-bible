@@ -202,8 +202,11 @@ midnight. The longest streak and its milestone points are kept.
 A door can only be completed on its own IST day. Past doors stay open for
 reading, but they can no longer be marked, so a latecomer cannot
 backfill missed days and claim their streak. Past doors are closed to readers by
-default; an organizer can reopen them for one reader with the **Past** toggle in
-the participants directory, and that access is still reading only.
+default; an organizer can reopen them for one reader with the **Past** button in
+the participants directory. The button asks whether the grant is **read only**
+(the reader can open and read the day, but not complete it) or **full access**
+(the past day behaves like a normal day, including the quiz, points, and
+streak). Grants created before the mode existed are treated as full access.
 
 Two separate boards:
 

@@ -240,6 +240,7 @@ const state = {
   board: 'streaks',
   earlyAccess: false,
   pastAccess: false,
+  pastAccessMode: 'read',
   notify: loadNotifyPrefs(),
   announcements: [],
   cache: null,
@@ -699,25 +700,41 @@ function earlyOpen() {
   return state.phase === 'before' && state.earlyAccess && Boolean(state.profile);
 }
 
-/* Admin-granted access to revisit passed doors. It is reading-only: past days
-   still cannot be completed because completion always uses canMarkDay(). */
+/* Admin-granted access to revisit passed doors. "read" keeps a past day
+   readable only; "full" lets it behave like a normal day, including the quiz,
+   points, and streaks. Older grants without a mode default to read-only. */
 function pastOpen() {
   return Boolean(state.profile) && Boolean(state.pastAccess);
+}
+
+function pastFullOpen() {
+  return pastOpen() && state.pastAccessMode === 'full';
+}
+
+/* Full past-day access only applies to days before today. Future doors stay
+   locked and the preview/current-day rules are unchanged. */
+function pastFullDay(date) {
+  return Boolean(date) && date < state.today && pastFullOpen();
 }
 
 async function loadAccessFlags() {
   if (!state.backend || !state.profile) {
     state.earlyAccess = false;
     state.pastAccess = false;
+    state.pastAccessMode = 'read';
     return;
   }
   try {
     const board = await state.backend.getBoard(readerKey(state.profile));
     state.earlyAccess = Boolean(board && board.earlyAccess);
     state.pastAccess = Boolean(board && board.pastAccess);
+    // Older grants predate the mode field. Treat them as full access, matching
+    // the organizer's intent that a past-day grant means a normal day.
+    state.pastAccessMode = board && board.pastAccessMode === 'read' ? 'read' : 'full';
   } catch (err) {
     state.earlyAccess = false;
     state.pastAccess = false;
+    state.pastAccessMode = 'read';
   }
 }
 
@@ -954,6 +971,7 @@ async function revokeDeletedAccount() {
   state.reader = null;
   state.earlyAccess = false;
   state.pastAccess = false;
+  state.pastAccessMode = 'read';
   state.reads = {};
   state.milestones = [];
   store.clearData();
@@ -976,9 +994,13 @@ function startSelfRealtime() {
       if (!state.profile) return;
       const nextEarly = Boolean(board.earlyAccess);
       const nextPast = Boolean(board.pastAccess);
-      let changed = nextEarly !== state.earlyAccess || nextPast !== state.pastAccess;
+      const nextPastMode = board.pastAccessMode === 'read' ? 'read' : 'full';
+      let changed = nextEarly !== state.earlyAccess
+        || nextPast !== state.pastAccess
+        || nextPastMode !== state.pastAccessMode;
       state.earlyAccess = nextEarly;
       state.pastAccess = nextPast;
+      state.pastAccessMode = nextPastMode;
 
       ['name', 'gender', 'dept', 'year', 'program'].forEach((field) => {
         if (board[field] && board[field] !== state.profile[field]) {
@@ -1603,6 +1625,7 @@ function renderReading() {
   const today = state.selectedDay === currentTodayIndex() && state.phase === 'during';
   const isFuture = !preview && selectedDate > state.today;
   const isPast = !preview && selectedDate < state.today;
+  const pastFull = isPast && pastFullDay(selectedDate);
 
   dom.readingCard.classList.toggle('is-today', today);
   dom.readingCard.classList.toggle('is-future', isFuture);
@@ -1708,9 +1731,9 @@ function renderReading() {
 
   const data = readState(selectedDate);
 
-  /* Past doors with organizer access stay readable, but completion is closed
-     so a late arrival can never backfill a streak. */
-  if (isPast) {
+  /* Past doors with organizer access stay readable. Read-only grants stop
+     here; full grants continue into the normal completion flow below. */
+  if (isPast && !pastFull) {
     stopReadTimer();
     if (dom.markReadBtn) dom.markReadBtn.hidden = true;
     if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
@@ -1743,7 +1766,11 @@ function renderReading() {
   }
 
   if (dom.readStatus) {
-    if (preview) {
+    if (pastFull) {
+      dom.readStatus.textContent = data.planRead
+        ? `Read on ${formatLongDate(selectedDate)} · ${dayPoints(data, EVENT.points)} points`
+        : 'Full organizer access · this past day counts normally toward your points and streak.';
+    } else if (preview) {
       dom.readStatus.textContent = `Early access · reading only. Points and streaks begin ${formatLongDate(EVENT.start)}.`;
     } else {
       dom.readStatus.textContent = data.planRead
@@ -2869,7 +2896,8 @@ function openQuiz() {
   const day = state.selectedDay;
   const dayDate = dateForDay(EVENT.start, day);
   const preview = earlyOpen();
-  if (!canMarkDay(dayDate, state.today, state.phase, { preview })) {
+  const pastFull = pastFullDay(dayDate);
+  if (!canMarkDay(dayDate, state.today, state.phase, { preview, pastFull })) {
     showToast(dayDate < state.today
       ? 'This day has passed. Only today’s reading counts toward your streak.'
       : 'That door has not opened yet.');
@@ -3042,7 +3070,11 @@ function checkQuizAnswer(event) {
 
 function finishQuiz() {
   if (!quizState || quizState.solved) return;
-  if (!canMarkDay(dateForDay(EVENT.start, quizState.day), state.today, state.phase, { preview: earlyOpen() })) {
+  const quizDate = dateForDay(EVENT.start, quizState.day);
+  if (!canMarkDay(quizDate, state.today, state.phase, {
+    preview: earlyOpen(),
+    pastFull: pastFullDay(quizDate)
+  })) {
     closeDialog(dom.quizDialog);
     showToast('This day has passed. Its quiz can no longer be scored.');
     return;
@@ -3069,7 +3101,10 @@ function finishQuiz() {
    reading credit; new days receive both in the same local update. */
 async function completeQuizStep(dayNumber, quizPoints) {
   const selectedDate = dateForDay(EVENT.start, dayNumber);
-  if (!canMarkDay(selectedDate, state.today, state.phase, { preview: earlyOpen() })) {
+  if (!canMarkDay(selectedDate, state.today, state.phase, {
+    preview: earlyOpen(),
+    pastFull: pastFullDay(selectedDate)
+  })) {
     showToast('This day has passed. Its quiz can no longer be scored.');
     return;
   }
@@ -3125,7 +3160,8 @@ async function markRead(quizPoints = null, dayNumber = state.selectedDay) {
   const preview = earlyOpen();
   const day = dateForDay(EVENT.start, dayNumber);
   const today = dayNumber === currentTodayIndex() && state.phase === 'during';
-  if (!canMarkDay(day, state.today, state.phase, { preview })) {
+  const pastFull = pastFullDay(day);
+  if (!canMarkDay(day, state.today, state.phase, { preview, pastFull })) {
     showToast(day < state.today
       ? 'This day has passed. Only today’s reading counts toward your streak.'
       : 'That door has not opened yet.');
@@ -3159,7 +3195,7 @@ async function markRead(quizPoints = null, dayNumber = state.selectedDay) {
     syncNotificationSubscription();
   }
   renderAll();
-  if (today) {
+  if (today || pastFull) {
     const gained = Math.max(0, dayPoints(state.reads[day], EVENT.points) - beforePoints);
     const streak = state.stats.currentStreak;
     const pointLabel = gained === 1 ? 'point' : 'points';
@@ -3180,7 +3216,10 @@ async function toggleCounterActivity() {
   if (!requireProfile()) return;
   const selectedDate = dateForDay(EVENT.start, state.selectedDay);
   const preview = earlyOpen();
-  if (!canMarkDay(selectedDate, state.today, state.phase, { preview })) {
+  if (!canMarkDay(selectedDate, state.today, state.phase, {
+    preview,
+    pastFull: pastFullDay(selectedDate)
+  })) {
     showToast(selectedDate < state.today
       ? 'This day has passed. Its activity can no longer be completed.'
       : 'That activity is not open yet.');

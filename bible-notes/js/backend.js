@@ -447,8 +447,14 @@ function createFirestoreBackend(db, initialUid) {
     async setEarlyAccess(roll, enabled) {
       await boardRef(roll).set({ earlyAccess: Boolean(enabled) }, { merge: true });
     },
-    async setPastAccess(roll, enabled) {
-      await boardRef(roll).set({ pastAccess: Boolean(enabled) }, { merge: true });
+    async setPastAccess(roll, mode) {
+      // Accept the legacy boolean API too: true = read-only, false = none.
+      const next = mode === true ? 'read' : mode === false ? 'none' : mode;
+      const granted = next === 'read' || next === 'full';
+      await boardRef(roll).set({
+        pastAccess: granted,
+        pastAccessMode: next === 'full' ? 'full' : 'read'
+      }, { merge: true });
     },
     subscribeSelf(key, { onBoard, onReader, onDeleted } = {}) {
       let deleted = false;
@@ -688,29 +694,39 @@ function createFirestoreBackend(db, initialUid) {
         console.warn('Could not look up duplicate entries', err);
       }
 
-      for (const key of keys) {
-        try {
-          await deleteReaderEntry(key);
-        } catch (err) {
-          if (isPermissionDenied(err)) {
-            throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
+      // Retry the whole pass: a live reader can have a write in flight that
+      // recreates their board document just as it is removed.
+      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      let lastError = null;
+      let remaining = [];
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        for (const key of keys) {
+          try {
+            await deleteReaderEntry(key);
+          } catch (err) {
+            if (isPermissionDenied(err)) {
+              throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
+            }
+            lastError = err;
           }
-          throw err;
         }
+
+        await wait(attempt === 0 ? 250 : 600);
+
+        remaining = [];
+        for (const key of keys) {
+          if (!(await verifyReaderEntryGone(key))) remaining.push(key);
+        }
+        if (!remaining.length) return;
       }
 
       // Never report success while a document is still in Firestore — that is
       // what made the row disappear from the table but reappear on reload.
-      const remaining = [];
-      for (const key of keys) {
-        if (!(await verifyReaderEntryGone(key))) remaining.push(key);
-      }
-      if (remaining.length) {
-        throw new BackendError(
-          'DELETE_FAILED',
-          `Still in Firestore: ${remaining.join(', ')}. Deploy firestore.rules, then try again.`
-        );
-      }
+      if (lastError) throw lastError;
+      throw new BackendError(
+        'DELETE_FAILED',
+        `Still in Firestore: ${remaining.join(', ')}. Deploy firestore.rules, then try again.`
+      );
     },
     async signOut() {
       try { await window.firebase.auth().signOut(); } catch (err) { /* ignore */ }

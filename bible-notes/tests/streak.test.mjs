@@ -79,6 +79,16 @@ test('only today can be marked; late days stay locked', () => {
   assert.equal(canMarkDay('2026-12-05', '2026-11-30', 'before', { preview: true }), true);
 });
 
+test('full organizer past access can complete an earlier day', () => {
+  assert.equal(canMarkDay('2026-12-02', '2026-12-03', 'during', { pastFull: true }), true);
+  assert.equal(canMarkDay('2026-12-25', '2026-12-26', 'after', { pastFull: true }), true);
+  // Full access never opens future doors or a day that has not passed.
+  assert.equal(canMarkDay('2026-12-05', '2026-12-03', 'during', { pastFull: true }), false);
+  assert.equal(canMarkDay('2026-12-05', '2026-11-30', 'before', { pastFull: true }), false);
+  // Read-only access is not passed as pastFull, so the day stays closed.
+  assert.equal(canMarkDay('2026-12-02', '2026-12-03', 'during', { pastFull: false }), false);
+});
+
 test('streak, points, and the three-day milestone', () => {
   const reads = {
     '2026-12-01': plan(),

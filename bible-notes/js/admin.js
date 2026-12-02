@@ -645,6 +645,9 @@ function renderParticipants() {
     const yrRaw = r.year || (idParts[2] ? idParts[2].match(/^(\d+)/)?.[1] || (idParts[2].startsWith('PG') ? 'PG' : '') : '');
     const yrLabel = yrRaw === 'PG' ? 'PG' : (yrRaw ? `${yrRaw}Y` : '—');
     const staffMember = r.type === 'staff';
+    const pastMode = r.pastAccess ? (r.pastAccessMode === 'read' ? 'read' : 'full') : 'none';
+    const pastLabel = pastMode === 'full' ? 'Full' : 'Read';
+
     const subLine = staffMember
       ? [roleLabel(r.role) || 'Staff', deptShort || ''].filter(Boolean).join(' · ')
       : `${displayRoll} · ${r.program || 'UG'}`;
@@ -656,7 +659,7 @@ function renderParticipants() {
           <strong>${esc(displayName)}</strong>
           <span style="font-size: 0.74rem; color: var(--ink-faint);">${esc(subLine)}</span>
           ${r.earlyAccess ? '<span class="early-pill" title="Early access to the calendar">Early</span>' : ''}
-          ${r.pastAccess ? '<span class="past-pill" title="Can revisit past days">Past</span>' : ''}
+          ${r.pastAccess ? `<span class="past-pill${pastMode === 'full' ? ' full' : ''}" title="${pastMode === 'full' ? 'Full access to past days' : 'Read-only access to past days'}">Past · ${pastLabel}</span>` : ''}
           ${isReaderLive(r) ? '<span class="live-pill" title="Active in the app right now"><span class="live-dot"></span>Live</span>' : ''}
         </td>
         <td>
@@ -676,7 +679,7 @@ function renderParticipants() {
             <button class="action-btn" data-action="view-reader" data-id="${esc(r.id || r.roll)}">Details</button>
             <button class="action-btn" data-action="edit-reader" data-id="${esc(r.id || r.roll)}">Edit</button>
             <button class="action-btn${r.earlyAccess ? ' primary' : ''}" data-action="toggle-early" data-id="${esc(r.id || r.roll)}" aria-pressed="${r.earlyAccess ? 'true' : 'false'}" title="Open the calendar before December 1">${r.earlyAccess ? 'Early ✓' : 'Early'}</button>
-            <button class="action-btn${r.pastAccess ? ' primary' : ''}" data-action="toggle-past" data-id="${esc(r.id || r.roll)}" aria-pressed="${r.pastAccess ? 'true' : 'false'}" title="Allow this reader to revisit past days">${r.pastAccess ? 'Past ✓' : 'Past'}</button>
+            <button class="action-btn${r.pastAccess ? ' primary' : ''}" data-action="toggle-past" data-id="${esc(r.id || r.roll)}" aria-pressed="${r.pastAccess ? 'true' : 'false'}" title="Choose full or read-only access to past days">${r.pastAccess ? `Past · ${pastLabel}` : 'Past'}</button>
             <button class="action-btn danger" data-action="delete-reader" data-id="${esc(r.id || r.roll)}">Delete</button>
           </div>
         </td>
@@ -694,7 +697,7 @@ function renderParticipants() {
   });
 
   tbody.querySelectorAll('button[data-action="toggle-past"]').forEach((btn) => {
-    btn.addEventListener('click', () => togglePastAccess(btn.dataset.id, btn));
+    btn.addEventListener('click', () => openPastAccessModal(btn.dataset.id));
   });
 
   tbody.querySelectorAll('button[data-action="edit-reader"]').forEach((btn) => {
@@ -702,7 +705,7 @@ function renderParticipants() {
   });
 
   tbody.querySelectorAll('button[data-action="delete-reader"]').forEach((btn) => {
-    btn.addEventListener('click', () => deleteReader(btn.dataset.id, btn));
+    btn.addEventListener('click', () => openDeleteReaderModal(btn.dataset.id));
   });
 }
 
@@ -727,26 +730,65 @@ async function toggleEarlyAccess(id, btn) {
   }
 }
 
-async function togglePastAccess(id, btn) {
+let pastAccessTargetId = null;
+
+function openPastAccessModal(id) {
   const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
   if (!reader) return;
   if (!adminState.backend) {
     showToast('Connect to Firebase before changing past-day access.');
     return;
   }
-  const next = !reader.pastAccess;
-  btn.disabled = true;
+  pastAccessTargetId = id;
+  const label = $('pastAccessReaderLabel');
+  if (label) {
+    label.textContent = reader.name
+      ? `${reader.name} (${reader.roll || id})`
+      : (reader.roll || id);
+  }
+  const mode = reader.pastAccess ? (reader.pastAccessMode === 'read' ? 'read' : 'full') : 'none';
+  document.querySelectorAll('[data-past-mode]').forEach((btn) => {
+    const current = btn.dataset.pastMode === mode;
+    btn.classList.toggle('is-current', current);
+    btn.setAttribute('aria-pressed', String(current));
+  });
+  const errorEl = $('pastAccessError');
+  if (errorEl) errorEl.hidden = true;
+  const removeBtn = $('removePastAccessBtn');
+  if (removeBtn) removeBtn.disabled = mode === 'none';
+  $('pastAccessModalBackdrop').hidden = false;
+}
+
+async function applyPastAccess(mode) {
+  const id = pastAccessTargetId;
+  const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
+  if (!reader || !adminState.backend) return;
+  const buttons = document.querySelectorAll('[data-past-mode]');
+  const removeBtn = $('removePastAccessBtn');
+  buttons.forEach((btn) => { btn.disabled = true; });
+  if (removeBtn) removeBtn.disabled = true;
+  const errorEl = $('pastAccessError');
+  if (errorEl) errorEl.hidden = true;
   try {
-    await adminState.backend.setPastAccess(id, next);
-    reader.pastAccess = next;
+    await adminState.backend.setPastAccess(id, mode);
+    reader.pastAccess = mode !== 'none';
+    reader.pastAccessMode = mode === 'full' ? 'full' : 'read';
+    $('pastAccessModalBackdrop').hidden = true;
     renderParticipants();
-    showToast(next
-      ? `Past-day access enabled for ${reader.roll || id}.`
-      : `Past-day access removed for ${reader.roll || id}.`);
+    const who = reader.roll || id;
+    showToast(mode === 'full'
+      ? `Full past-day access enabled for ${who}.`
+      : mode === 'read'
+        ? `Read-only past-day access enabled for ${who}.`
+        : `Past-day access removed for ${who}.`);
   } catch (err) {
-    showToast(err.message || 'Could not update past-day access.');
+    if (errorEl) {
+      errorEl.textContent = err.message || 'Could not update past-day access.';
+      errorEl.hidden = false;
+    }
   } finally {
-    btn.disabled = false;
+    buttons.forEach((btn) => { btn.disabled = false; });
+    if (removeBtn) removeBtn.disabled = !reader.pastAccess;
   }
 }
 
@@ -857,6 +899,25 @@ function initModals() {
     if (e.target === $('editReaderModalBackdrop')) $('editReaderModalBackdrop').hidden = true;
   });
   $('editReaderForm')?.addEventListener('submit', handleEditReaderSubmit);
+
+  // Past-Day Access Modal
+  document.querySelectorAll('[data-past-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => applyPastAccess(btn.dataset.pastMode));
+  });
+  $('removePastAccessBtn')?.addEventListener('click', () => applyPastAccess('none'));
+  $('closePastAccessModal')?.addEventListener('click', () => { $('pastAccessModalBackdrop').hidden = true; });
+  $('cancelPastAccessBtn')?.addEventListener('click', () => { $('pastAccessModalBackdrop').hidden = true; });
+  $('pastAccessModalBackdrop')?.addEventListener('click', (e) => {
+    if (e.target === $('pastAccessModalBackdrop')) $('pastAccessModalBackdrop').hidden = true;
+  });
+
+  // Delete Participant Modal
+  $('confirmDeleteReaderBtn')?.addEventListener('click', confirmDeleteReader);
+  $('closeDeleteReaderModal')?.addEventListener('click', () => { $('deleteReaderModalBackdrop').hidden = true; });
+  $('cancelDeleteReaderBtn')?.addEventListener('click', () => { $('deleteReaderModalBackdrop').hidden = true; });
+  $('deleteReaderModalBackdrop')?.addEventListener('click', (e) => {
+    if (e.target === $('deleteReaderModalBackdrop')) $('deleteReaderModalBackdrop').hidden = true;
+  });
 }
 
 function populateEditReaderSelects() {
@@ -939,26 +1000,57 @@ async function handleEditReaderSubmit(e) {
   }
 }
 
-async function deleteReader(id, btn) {
+let deleteTargetId = null;
+
+function openDeleteReaderModal(id) {
   const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
   if (!reader) return;
   if (!adminState.backend) {
     showToast('Connect to Firebase before deleting participants.');
     return;
   }
+  deleteTargetId = id;
   const label = reader.name ? `${reader.name} (${reader.roll})` : reader.roll;
-  if (!window.confirm(`Delete participant ${label}? This removes them from the leaderboard and cannot be undone.`)) return;
+  const labelEl = $('deleteReaderLabel');
+  if (labelEl) labelEl.textContent = label;
+  const errorEl = $('deleteReaderError');
+  if (errorEl) errorEl.hidden = true;
+  const confirmBtn = $('confirmDeleteReaderBtn');
+  if (confirmBtn) {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = 'Delete';
+  }
+  $('deleteReaderModalBackdrop').hidden = false;
+}
 
-  btn.disabled = true;
+async function confirmDeleteReader() {
+  const id = deleteTargetId;
+  const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
+  if (!reader || !adminState.backend) return;
+  const label = reader.name ? `${reader.name} (${reader.roll})` : reader.roll;
+  const confirmBtn = $('confirmDeleteReaderBtn');
+  const errorEl = $('deleteReaderError');
+  if (errorEl) errorEl.hidden = true;
+  if (confirmBtn) {
+    confirmBtn.disabled = true;
+    confirmBtn.textContent = 'Deleting…';
+  }
   try {
     await adminState.backend.adminDeleteReader(id, reader);
     adminState.readers = adminState.readers.filter((r) => (r.id || r.roll) !== id);
+    $('deleteReaderModalBackdrop').hidden = true;
     renderAll();
     showToast(`Deleted participant ${label}.`);
   } catch (err) {
-    showToast(err.message || 'Could not delete participant.');
+    if (errorEl) {
+      errorEl.textContent = err.message || 'Could not delete participant.';
+      errorEl.hidden = false;
+    }
   } finally {
-    btn.disabled = false;
+    if (confirmBtn) {
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = 'Delete';
+    }
   }
 }
 

@@ -623,6 +623,77 @@ html[data-theme="candle"] .admin-actions .sync-badge[data-mode="firebase"] {
   text-transform: uppercase;
 }
 
+.past-pill.full {
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+}
+
+.past-access-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.past-access-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.past-access-option:hover {
+  border-color: var(--gold);
+  background: var(--panel);
+}
+
+.past-access-option.is-current {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.18);
+}
+
+.past-access-option:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.past-access-option-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  background: rgba(245, 166, 35, 0.16);
+  color: var(--gold-deep);
+  font-size: 0.95rem;
+}
+
+.past-access-option-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.past-access-option-copy strong {
+  font-size: 0.92rem;
+}
+
+.past-access-option-copy span {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
 .live-pill {
   display: inline-flex;
   align-items: center;
