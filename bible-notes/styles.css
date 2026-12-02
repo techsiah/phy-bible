@@ -2585,6 +2585,34 @@ html[data-theme="candle"] .reading {
   justify-content: flex-end;
 }
 
+.bible-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-soft);
+}
+
+.lang-pill {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1.2;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-pill.is-active {
+  background: var(--gold);
+  color: #FFFFFF;
+}
+
 .passage.is-ml {
   font-family: var(--font-ml);
   font-size: calc(var(--reading-size) * 1.02);
@@ -2710,8 +2738,12 @@ html[data-theme="candle"] .reading {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-family: var(--font-ml);
   transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.counter-activity.is-ml .counter-activity-title,
+.counter-activity.is-ml .counter-activity-desc {
+  font-family: var(--font-ml);
 }
 
 .counter-activity.is-done {
@@ -2727,16 +2759,17 @@ html[data-theme="candle"] .reading {
 }
 
 .counter-activity-kicker {
-  font-family: var(--font-ml);
-  font-size: 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--gold-deep, var(--gold));
 }
 
 .counter-activity-badge {
-  font-family: var(--font-ml);
-  font-size: 0.7rem;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -2769,8 +2802,7 @@ html[data-theme="candle"] .reading {
   align-self: flex-start;
   height: 36px;
   padding: 0 16px;
-  font-family: var(--font-ml);
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   border-radius: 999px;
 }
 

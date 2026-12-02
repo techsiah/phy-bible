@@ -1,8 +1,10 @@
 /* Christmas 2026 — Jesus Youth · Pazhassi Raja College
    Local-first reading, streaks, and a shared leaderboard. */
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, COUNTER_ACTIVITIES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
+import { PLAN_ML } from './plan-ml.js';
 import { QUIZZES, QUIZ_REWARDS } from './quiz.js';
+import { QUIZZES_ML } from './quiz-ml.js';
 import { COUNTER_ACTIVITIES_ML } from './counter-ml.js';
 import {
   BOOKS, chaptersFor, formatBookName, assembleReference,
@@ -39,6 +41,7 @@ const dom = {
   adventProgress: $('adventProgress'),
   adventHint: $('adventHint'),
   readingCard: $('readingCard'),
+  bibleLangSwitch: $('bibleLangSwitch'),
   readingDay: $('readingDay'),
   readingTheme: $('readingTheme'),
   readingRef: $('readingRef'),
@@ -1220,6 +1223,9 @@ function renderDaily() {
   }
 
   const plan = currentPlan();
+  const bibleLang = getBibleLang();
+  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
+  const activePlan = mlPlan || plan;
 
   if (dom.dailyLabel) {
     dom.dailyLabel.textContent = `Day ${plan.day} · ${plan.theme}`;
@@ -1227,9 +1233,9 @@ function renderDaily() {
 
   if (dom.dailyText) {
     dom.dailyText.classList.add('is-verses');
-    dom.dailyText.classList.remove('is-ml');
+    dom.dailyText.classList.toggle('is-ml', Boolean(mlPlan));
     const fragment = document.createDocumentFragment();
-    plan.verses.forEach((verse) => {
+    activePlan.verses.forEach((verse) => {
       const span = document.createElement('span');
       span.className = 'daily-verse-line';
       const sup = el('sup', '', String(verse.v));
@@ -1240,8 +1246,8 @@ function renderDaily() {
   }
 
   if (dom.dailyRef) {
-    dom.dailyRef.classList.remove('is-ml');
-    dom.dailyRef.textContent = `— ${plan.ref} · ${plan.title}`;
+    dom.dailyRef.classList.toggle('is-ml', Boolean(mlPlan));
+    dom.dailyRef.textContent = `— ${activePlan.ref} · ${activePlan.title}`;
   }
 }
 
@@ -1403,6 +1409,7 @@ function renderReading() {
 
   if (state.phase === 'before' && !preview) {
     stopReadTimer();
+    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = 'Advent';
     if (dom.readingTheme) dom.readingTheme.textContent = 'Get ready';
     if (dom.readingRef) dom.readingRef.textContent = '';
@@ -1422,6 +1429,7 @@ function renderReading() {
 
   if (isFuture) {
     stopReadTimer();
+    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
     if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
     if (dom.readingRef) dom.readingRef.textContent = plan.ref;
@@ -1442,6 +1450,7 @@ function renderReading() {
   /* Passed doors are closed unless an organizer granted back access. */
   if (isPast && !pastOpen()) {
     stopReadTimer();
+    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
     if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
     if (dom.readingRef) dom.readingRef.textContent = '';
@@ -1460,20 +1469,33 @@ function renderReading() {
     return;
   }
 
+  const bibleLang = getBibleLang();
+  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
+
+  if (dom.bibleLangSwitch) {
+    dom.bibleLangSwitch.hidden = false;
+    dom.bibleLangSwitch.querySelectorAll('[data-bible-lang]').forEach((btn) => {
+      const active = btn.dataset.bibleLang === bibleLang;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
   if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
   if (dom.readingRef) {
-    dom.readingRef.classList.remove('is-ml');
-    dom.readingRef.textContent = plan.ref;
+    dom.readingRef.classList.toggle('is-ml', Boolean(mlPlan));
+    dom.readingRef.textContent = mlPlan ? mlPlan.ref : plan.ref;
   }
   if (dom.readingTitle) {
-    dom.readingTitle.classList.remove('is-ml');
-    dom.readingTitle.textContent = plan.title;
+    dom.readingTitle.classList.toggle('is-ml', Boolean(mlPlan));
+    dom.readingTitle.textContent = mlPlan ? mlPlan.title : plan.title;
   }
   if (dom.passageText) {
-    dom.passageText.classList.remove('is-ml');
+    dom.passageText.classList.toggle('is-ml', Boolean(mlPlan));
+    const verses = mlPlan ? mlPlan.verses : plan.verses;
     const fragment = document.createDocumentFragment();
-    plan.verses.forEach((verse) => {
+    verses.forEach((verse) => {
       const p = document.createElement('p');
       const sup = el('sup', '', String(verse.v));
       p.append(sup, document.createTextNode(` ${verse.t}`));
@@ -1530,7 +1552,8 @@ function renderReading() {
   }
 
   if (dom.counterActivityBox) {
-    const activities = COUNTER_ACTIVITIES_ML;
+    const ml = bibleLang === 'ml';
+    const activities = ml ? COUNTER_ACTIVITIES_ML : COUNTER_ACTIVITIES;
     const activity = activities[state.selectedDay - 1] || activities[0];
     const quizComplete = Boolean(data.quizDone) || Boolean(data.counterDone);
     const showActivity = Boolean(activity) && (preview || (data.planRead && quizComplete));
@@ -1538,16 +1561,23 @@ function renderReading() {
     if (showActivity) {
       const done = Boolean(data.counterDone);
       dom.counterActivityBox.classList.toggle('is-done', done);
+      dom.counterActivityBox.classList.toggle('is-ml', ml);
       if (dom.counterActivityKicker) {
-        dom.counterActivityKicker.textContent = 'കൗണ്ടർ പ്രവർത്തനം';
+        dom.counterActivityKicker.textContent = 'Counter Activity';
       }
-      if (dom.counterActivityTitle) dom.counterActivityTitle.textContent = activity.title;
-      if (dom.counterActivityDesc) dom.counterActivityDesc.textContent = activity.detail;
+      if (dom.counterActivityTitle) {
+        dom.counterActivityTitle.lang = ml ? 'ml' : 'en';
+        dom.counterActivityTitle.textContent = activity.title;
+      }
+      if (dom.counterActivityDesc) {
+        dom.counterActivityDesc.lang = ml ? 'ml' : 'en';
+        dom.counterActivityDesc.textContent = activity.detail;
+      }
       if (dom.counterActivityBadge) {
-        dom.counterActivityBadge.textContent = done ? 'പൂർത്തിയായി' : 'ക്വിസിന് ശേഷം';
+        dom.counterActivityBadge.textContent = done ? 'Completed' : 'After the quiz';
       }
       if (dom.counterActivityBtn) {
-        dom.counterActivityBtn.textContent = done ? 'പൂർത്തിയായി ✓' : 'ചെയ്തതായി അടയാളപ്പെടുത്തൂ';
+        dom.counterActivityBtn.textContent = done ? 'Completed ✓' : 'Mark as done';
         dom.counterActivityBtn.setAttribute('aria-pressed', String(done));
       }
     }
@@ -2517,7 +2547,10 @@ function shuffle(list) {
 }
 
 function quizPlanEntry() {
-  return currentPlan();
+  const plan = currentPlan();
+  const bibleLang = getBibleLang();
+  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
+  return mlPlan || plan;
 }
 
 function openQuiz() {
@@ -2533,7 +2566,8 @@ function openQuiz() {
       : 'That door has not opened yet.');
     return;
   }
-  const questions = QUIZZES[day];
+  const lang = getBibleLang();
+  const questions = (lang === 'ml' ? QUIZZES_ML[day] : null) || QUIZZES[day];
   if (!questions || !questions.length) {
     markRead();
     return;
@@ -2550,8 +2584,8 @@ function openQuiz() {
   };
 
   if (dom.quizQuestions) {
-    dom.quizQuestions.classList.remove('is-ml');
-    dom.quizQuestions.lang = 'en';
+    dom.quizQuestions.classList.toggle('is-ml', lang === 'ml');
+    dom.quizQuestions.lang = lang;
   }
   if (dom.quizKicker) dom.quizKicker.textContent = `Quick check · Day ${day}`;
   if (dom.quizTitle) dom.quizTitle.textContent = 'Before today’s task';
@@ -3107,6 +3141,27 @@ function startClock() {
 
 /* ── Events ────────────────────────────────────────────────── */
 
+const BIBLE_LANG_KEY = 'xmas2026.bibleLang.v1';
+
+function getBibleLang() {
+  try {
+    return localStorage.getItem(BIBLE_LANG_KEY) === 'ml' ? 'ml' : 'en';
+  } catch (err) {
+    return 'en';
+  }
+}
+
+function setBibleLang(lang) {
+  const next = lang === 'ml' ? 'ml' : 'en';
+  try {
+    localStorage.setItem(BIBLE_LANG_KEY, next);
+  } catch (err) {
+    /* ignore */
+  }
+  renderDaily();
+  renderReading();
+}
+
 function bindEvents() {
   if (dom.openBtn) dom.openBtn.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -3126,6 +3181,14 @@ function bindEvents() {
     }
   });
   // Splash screen stays until user clicks one of the 2 action buttons
+
+  if (dom.bibleLangSwitch) {
+    dom.bibleLangSwitch.addEventListener('click', (event) => {
+      const btn = event.target.closest('[data-bible-lang]');
+      if (!btn) return;
+      setBibleLang(btn.dataset.bibleLang);
+    });
+  }
 
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.addEventListener('click', () => {

@@ -42,10 +42,10 @@ export const TOUR_STEPS = [
     id: 'reading',
     around: 'app',
     view: 'today',
-    target: '#readingCard',
+    target: '#bibleLangSwitch',
     kicker: "Today's reading",
-    title: 'Read the passage',
-    body: 'The day’s Scripture sits here with a short prompt to help you listen. Take your time with it before the quiz.'
+    title: 'Read in English or Malayalam',
+    body: 'The passage sits below with a prompt to help you listen. Switch language here at the top of the card.'
   },
   {
     id: 'mark',
