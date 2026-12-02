@@ -1,10 +1,8 @@
 /* Christmas 2026 — Jesus Youth · Pazhassi Raja College
    Local-first reading, streaks, and a shared leaderboard. */
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, COUNTER_ACTIVITIES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
-import { PLAN_ML } from './plan-ml.js';
 import { QUIZZES, QUIZ_REWARDS } from './quiz.js';
-import { QUIZZES_ML } from './quiz-ml.js';
 import { COUNTER_ACTIVITIES_ML } from './counter-ml.js';
 import {
   BOOKS, chaptersFor, formatBookName, assembleReference,
@@ -41,7 +39,6 @@ const dom = {
   adventProgress: $('adventProgress'),
   adventHint: $('adventHint'),
   readingCard: $('readingCard'),
-  bibleLangSwitch: $('bibleLangSwitch'),
   readingDay: $('readingDay'),
   readingTheme: $('readingTheme'),
   readingRef: $('readingRef'),
@@ -160,12 +157,20 @@ const dom = {
   recoveryReset: $('recoveryReset'),
   recoveryClose: $('recoveryClose'),
   dayCompleteDialog: $('dayCompleteDialog'),
+  dayCompleteConfetti: $('dayCompleteConfetti'),
   dayCompleteKicker: $('dayCompleteKicker'),
   dayCompleteTitle: $('dayCompleteTitle'),
   dayCompleteText: $('dayCompleteText'),
+  dayCompleteEarned: $('dayCompleteEarned'),
+  dayEarnedBreakdown: $('dayEarnedBreakdown'),
   dayCompleteStreak: $('dayCompleteStreak'),
   dayCompletePoints: $('dayCompletePoints'),
+  dayCompleteRank: $('dayCompleteRank'),
   dayCompleteDays: $('dayCompleteDays'),
+  dayCompleteBoardList: $('dayCompleteBoardList'),
+  dayCompleteBoardYou: $('dayCompleteBoardYou'),
+  dayCompleteBoardEmpty: $('dayCompleteBoardEmpty'),
+  dayCompleteBoardBtn: $('dayCompleteBoardBtn'),
   dayCompleteClose: $('dayCompleteClose'),
   quizDialog: $('quizDialog'),
   quizForm: $('quizForm'),
@@ -1215,9 +1220,6 @@ function renderDaily() {
   }
 
   const plan = currentPlan();
-  const bibleLang = getBibleLang();
-  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
-  const activePlan = mlPlan || plan;
 
   if (dom.dailyLabel) {
     dom.dailyLabel.textContent = `Day ${plan.day} · ${plan.theme}`;
@@ -1225,9 +1227,9 @@ function renderDaily() {
 
   if (dom.dailyText) {
     dom.dailyText.classList.add('is-verses');
-    dom.dailyText.classList.toggle('is-ml', Boolean(mlPlan));
+    dom.dailyText.classList.remove('is-ml');
     const fragment = document.createDocumentFragment();
-    activePlan.verses.forEach((verse) => {
+    plan.verses.forEach((verse) => {
       const span = document.createElement('span');
       span.className = 'daily-verse-line';
       const sup = el('sup', '', String(verse.v));
@@ -1238,8 +1240,8 @@ function renderDaily() {
   }
 
   if (dom.dailyRef) {
-    dom.dailyRef.classList.toggle('is-ml', Boolean(mlPlan));
-    dom.dailyRef.textContent = `— ${activePlan.ref} · ${activePlan.title}`;
+    dom.dailyRef.classList.remove('is-ml');
+    dom.dailyRef.textContent = `— ${plan.ref} · ${plan.title}`;
   }
 }
 
@@ -1401,7 +1403,6 @@ function renderReading() {
 
   if (state.phase === 'before' && !preview) {
     stopReadTimer();
-    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = 'Advent';
     if (dom.readingTheme) dom.readingTheme.textContent = 'Get ready';
     if (dom.readingRef) dom.readingRef.textContent = '';
@@ -1421,7 +1422,6 @@ function renderReading() {
 
   if (isFuture) {
     stopReadTimer();
-    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
     if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
     if (dom.readingRef) dom.readingRef.textContent = plan.ref;
@@ -1442,7 +1442,6 @@ function renderReading() {
   /* Passed doors are closed unless an organizer granted back access. */
   if (isPast && !pastOpen()) {
     stopReadTimer();
-    if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
     if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
     if (dom.readingRef) dom.readingRef.textContent = '';
@@ -1461,33 +1460,20 @@ function renderReading() {
     return;
   }
 
-  const bibleLang = getBibleLang();
-  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
-
-  if (dom.bibleLangSwitch) {
-    dom.bibleLangSwitch.hidden = false;
-    dom.bibleLangSwitch.querySelectorAll('[data-bible-lang]').forEach((btn) => {
-      const active = btn.dataset.bibleLang === bibleLang;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-  }
-
   if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
   if (dom.readingTheme) dom.readingTheme.textContent = plan.theme;
   if (dom.readingRef) {
-    dom.readingRef.classList.toggle('is-ml', Boolean(mlPlan));
-    dom.readingRef.textContent = mlPlan ? mlPlan.ref : plan.ref;
+    dom.readingRef.classList.remove('is-ml');
+    dom.readingRef.textContent = plan.ref;
   }
   if (dom.readingTitle) {
-    dom.readingTitle.classList.toggle('is-ml', Boolean(mlPlan));
-    dom.readingTitle.textContent = mlPlan ? mlPlan.title : plan.title;
+    dom.readingTitle.classList.remove('is-ml');
+    dom.readingTitle.textContent = plan.title;
   }
   if (dom.passageText) {
-    dom.passageText.classList.toggle('is-ml', Boolean(mlPlan));
-    const verses = mlPlan ? mlPlan.verses : plan.verses;
+    dom.passageText.classList.remove('is-ml');
     const fragment = document.createDocumentFragment();
-    verses.forEach((verse) => {
+    plan.verses.forEach((verse) => {
       const p = document.createElement('p');
       const sup = el('sup', '', String(verse.v));
       p.append(sup, document.createTextNode(` ${verse.t}`));
@@ -1544,8 +1530,7 @@ function renderReading() {
   }
 
   if (dom.counterActivityBox) {
-    const ml = bibleLang === 'ml';
-    const activities = ml ? COUNTER_ACTIVITIES_ML : COUNTER_ACTIVITIES;
+    const activities = COUNTER_ACTIVITIES_ML;
     const activity = activities[state.selectedDay - 1] || activities[0];
     const quizComplete = Boolean(data.quizDone) || Boolean(data.counterDone);
     const showActivity = Boolean(activity) && (preview || (data.planRead && quizComplete));
@@ -1554,19 +1539,15 @@ function renderReading() {
       const done = Boolean(data.counterDone);
       dom.counterActivityBox.classList.toggle('is-done', done);
       if (dom.counterActivityKicker) {
-        dom.counterActivityKicker.textContent = ml ? 'കൗണ്ടർ പ്രവർത്തനം' : 'Counter Activity';
+        dom.counterActivityKicker.textContent = 'കൗണ്ടർ പ്രവർത്തനം';
       }
       if (dom.counterActivityTitle) dom.counterActivityTitle.textContent = activity.title;
       if (dom.counterActivityDesc) dom.counterActivityDesc.textContent = activity.detail;
       if (dom.counterActivityBadge) {
-        dom.counterActivityBadge.textContent = done
-          ? (ml ? 'പൂർത്തിയായി' : 'Completed')
-          : (ml ? 'ക്വിസിന് ശേഷം' : 'After the quiz');
+        dom.counterActivityBadge.textContent = done ? 'പൂർത്തിയായി' : 'ക്വിസിന് ശേഷം';
       }
       if (dom.counterActivityBtn) {
-        dom.counterActivityBtn.textContent = done
-          ? (ml ? 'പൂർത്തിയായി ✓' : 'Completed ✓')
-          : (ml ? 'ചെയ്തതായി അടയാളപ്പെടുത്തൂ' : 'Mark as done');
+        dom.counterActivityBtn.textContent = done ? 'പൂർത്തിയായി ✓' : 'ചെയ്തതായി അടയാളപ്പെടുത്തൂ';
         dom.counterActivityBtn.setAttribute('aria-pressed', String(done));
       }
     }
@@ -2285,12 +2266,200 @@ async function submitOnboarding(event) {
   }
 }
 
-/* ── Reading actions ───────────────────────────────────────── */
+/* ── Reading actions & day-complete celebration ───────────── */
+
+let dayCompleteFrames = [];
+let dayCompleteGeneration = 0;
+
+function cancelDayCompleteAnimations() {
+  dayCompleteGeneration += 1;
+  dayCompleteFrames.forEach((id) => cancelAnimationFrame(id));
+  dayCompleteFrames = [];
+}
+
+function animateDayCount(node, target, options = {}) {
+  if (!node) return;
+  const end = Math.max(0, Math.round(Number(target) || 0));
+  const duration = options.duration || 760;
+  if (prefersReducedMotion()) {
+    node.textContent = String(end);
+    return;
+  }
+  const generation = dayCompleteGeneration;
+  const startedAt = performance.now();
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  const step = (now) => {
+    if (generation !== dayCompleteGeneration) return;
+    if (!dom.dayCompleteDialog || !dom.dayCompleteDialog.open) return;
+    const progress = Math.min(1, (now - startedAt) / duration);
+    node.textContent = String(Math.round(end * ease(progress)));
+    if (progress < 1) dayCompleteFrames.push(requestAnimationFrame(step));
+  };
+  dayCompleteFrames.push(requestAnimationFrame(step));
+}
+
+function pointsEarnedOnDate(date) {
+  const entry = state.reads[date];
+  if (!entry) return 0;
+  const withoutDay = {
+    ...state.reads,
+    [date]: { ...entry, planRead: false, extraReads: 0, refs: [], quizPoints: null }
+  };
+  const before = computeStats(withoutDay, state.today, EVENT);
+  return Math.max(0, state.stats.points - before.points);
+}
+
+function earnedChip(label, points) {
+  const chip = el('span', 'day-earned-chip');
+  chip.append(document.createTextNode(label), el('strong', '', `+${points}`));
+  return chip;
+}
+
+function renderDayEarnedBreakdown(entry, milestonePoints, preview = false) {
+  if (!dom.dayEarnedBreakdown) return;
+  const fragment = document.createDocumentFragment();
+  if (preview) {
+    const chip = el('span', 'day-earned-chip');
+    chip.textContent = 'Preview · points begin Dec 1';
+    fragment.append(chip);
+    dom.dayEarnedBreakdown.replaceChildren(fragment);
+    return;
+  }
+  const planRead = Boolean(entry && entry.planRead);
+  const quiz = planRead ? Math.max(0, Math.min(10, Number(entry && entry.quizPoints) || 0)) : 0;
+  const readingTotal = Math.max(0, dayPoints(entry, EVENT.points) - quiz);
+  const base = planRead ? EVENT.points.plan : 0;
+  const extraPoints = Math.max(0, readingTotal - base);
+  if (base) fragment.append(earnedChip('Reading', base));
+  if (extraPoints) fragment.append(earnedChip('Extra reading', extraPoints));
+  if (quiz) fragment.append(earnedChip('Quiz', quiz));
+  if (milestonePoints) {
+    const reached = EVENT.milestones.find(
+      (milestone) => milestone.points === milestonePoints && milestone.days === state.stats.currentStreak
+    );
+    fragment.append(earnedChip(reached ? reached.label : 'Milestone', milestonePoints));
+  }
+  if (!fragment.childNodes.length) fragment.append(earnedChip('Completed', 0));
+  dom.dayEarnedBreakdown.replaceChildren(fragment);
+}
+
+function pointsLeaderboard() {
+  const cache = state.cache;
+  const readers = Array.isArray(cache && cache.readers) ? cache.readers.map((reader) => ({ ...reader })) : [];
+  const myId = state.profile ? readerKey(state.profile) : null;
+  if (myId) {
+    const mine = {
+      id: myId,
+      name: state.profile.name || '',
+      roll: state.profile.roll,
+      dept: state.profile.dept,
+      year: state.profile.year,
+      program: state.profile.program,
+      type: state.profile.type,
+      role: state.profile.role,
+      points: state.stats.points,
+      currentStreak: state.stats.currentStreak,
+      longestStreak: state.stats.longestStreak,
+      totalDays: state.stats.totalDays
+    };
+    const index = readers.findIndex((reader) => (reader.id || readerKey(reader)) === myId);
+    if (index >= 0) readers[index] = { ...readers[index], ...mine };
+    else readers.push(mine);
+  }
+  readers.sort((x, y) =>
+    (Number(y.points) || 0) - (Number(x.points) || 0) ||
+    (Number(y.currentStreak) || 0) - (Number(x.currentStreak) || 0) ||
+    String(x.roll).localeCompare(String(y.roll))
+  );
+  const rank = myId ? readers.findIndex((reader) => (reader.id || readerKey(reader)) === myId) + 1 : 0;
+  return { readers, rank, myId };
+}
+
+function miniBoardRow(reader, position, myId, rowIndex) {
+  const item = el('li', 'day-board-row');
+  const isMe = Boolean(myId && (reader.id || readerKey(reader)) === myId);
+  if (isMe) item.classList.add('is-me');
+  item.style.setProperty('--row', String(rowIndex));
+  const rank = el('span', 'day-board-rank', String(position));
+  if (position <= 3) rank.classList.add(`rank-${position}`);
+  const name = String(reader.name || '').trim() || (isStaff(reader) ? 'Staff' : `Roll ${reader.roll || ''}`.trim());
+  const main = el('span', 'day-board-main');
+  main.append(
+    el('span', 'day-board-name', isMe ? `${name} · you` : name),
+    el('span', 'day-board-sub', `${Number(reader.currentStreak) || 0}-day streak`)
+  );
+  const value = el('span', 'day-board-value');
+  value.append(el('strong', '', String(Number(reader.points) || 0)), el('small', '', 'pts'));
+  item.append(rank, main, value);
+  return item;
+}
+
+function renderDayCompleteBoard() {
+  if (!dom.dayCompleteBoardList) return;
+  const { readers, rank, myId } = pointsLeaderboard();
+  const hasBoard = Boolean(state.cache && Array.isArray(state.cache.readers));
+  const shownRank = hasBoard ? rank : 0;
+  if (dom.dayCompleteRank) dom.dayCompleteRank.textContent = shownRank ? `#${shownRank}` : '—';
+  if (dom.dayCompleteBoardYou) {
+    dom.dayCompleteBoardYou.textContent = shownRank
+      ? (shownRank === 1 ? 'You are #1' : `You are #${shownRank}`)
+      : '';
+  }
+  const empty = dom.dayCompleteBoardEmpty;
+  if (!hasBoard || !readers.length) {
+    dom.dayCompleteBoardList.replaceChildren();
+    if (empty) {
+      empty.hidden = false;
+      empty.textContent = hasBoard
+        ? 'No readers on the board yet.'
+        : 'The college board appears when you are online.';
+    }
+    return;
+  }
+  if (empty) empty.hidden = true;
+
+  const fragment = document.createDocumentFragment();
+  const top = readers.slice(0, 3);
+  top.forEach((reader, index) => {
+    fragment.append(miniBoardRow(reader, index + 1, myId, index));
+  });
+  const myIndex = myId ? readers.findIndex((reader) => (reader.id || readerKey(reader)) === myId) : -1;
+  if (myIndex > 2) {
+    fragment.append(el('li', 'day-board-gap', '···'));
+    fragment.append(miniBoardRow(readers[myIndex], myIndex + 1, myId, top.length + 1));
+  }
+  dom.dayCompleteBoardList.replaceChildren(fragment);
+}
+
+function launchDayConfetti() {
+  const host = dom.dayCompleteConfetti;
+  if (!host) return;
+  host.replaceChildren();
+  if (prefersReducedMotion()) return;
+  const colors = ['var(--gold-bright)', 'var(--xmas-red-bright)', 'var(--pine)', '#FFFFFF', 'var(--gold)'];
+  for (let index = 0; index < 16; index += 1) {
+    const piece = document.createElement('span');
+    piece.className = 'day-confetti-piece';
+    piece.style.left = `${6 + Math.random() * 88}%`;
+    piece.style.setProperty('--dx', `${(Math.random() * 2 - 1) * 110}px`);
+    piece.style.setProperty('--rot', `${(Math.random() * 2 - 1) * 640}deg`);
+    piece.style.setProperty('--delay', `${Math.random() * 0.35}s`);
+    piece.style.setProperty('--dur', `${1.3 + Math.random() * 0.9}s`);
+    piece.style.setProperty('--bg', colors[index % colors.length]);
+    host.append(piece);
+  }
+}
 
 function openDayCompleteDialog(dayIndex) {
   if (!dom.dayCompleteDialog) return;
-  const entry = currentEntry(dayIndex) || PLAN[dayIndex - 1];
+  cancelDayCompleteAnimations();
+  const planEntry = PLAN[dayIndex - 1];
+  const date = dateForDay(EVENT.start, dayIndex);
+  const entry = state.reads[date] || null;
   const isFinal = dayIndex === 25;
+  const dayTotal = Math.max(0, dayPoints(entry, EVENT.points));
+  const earned = pointsEarnedOnDate(date);
+  const milestonePoints = Math.max(0, earned - dayTotal);
   if (dom.dayCompleteKicker) {
     dom.dayCompleteKicker.textContent = `Day ${dayIndex} Complete`;
   }
@@ -2300,14 +2469,37 @@ function openDayCompleteDialog(dayIndex) {
       : `You completed Day ${dayIndex}!`;
   }
   if (dom.dayCompleteText) {
-    dom.dayCompleteText.textContent = entry && entry.ref
-      ? `${entry.ref}, today’s quiz, and the counter activity are all finished.`
-      : 'Today’s Bible reading, quiz, and counter activity are all finished.';
+    dom.dayCompleteText.textContent = planEntry && planEntry.ref
+      ? `${planEntry.ref}, today’s quiz, and the counter activity are all finished. Here’s where you stand.`
+      : 'Today’s Bible reading, quiz, and counter activity are all finished. Here’s where you stand.';
   }
-  if (dom.dayCompleteStreak) dom.dayCompleteStreak.textContent = String(state.stats.currentStreak);
-  if (dom.dayCompletePoints) dom.dayCompletePoints.textContent = String(state.stats.points);
-  if (dom.dayCompleteDays) dom.dayCompleteDays.textContent = String(state.stats.totalDays);
+  renderDayEarnedBreakdown(entry, milestonePoints, state.phase === 'before');
+  renderDayCompleteBoard();
+  launchDayConfetti();
+  if (dom.dayCompleteEarned) dom.dayCompleteEarned.textContent = '0';
+  if (dom.dayCompletePoints) dom.dayCompletePoints.textContent = '0';
+  if (dom.dayCompleteStreak) dom.dayCompleteStreak.textContent = '0';
+  if (dom.dayCompleteDays) dom.dayCompleteDays.textContent = '0';
   openDialog(dom.dayCompleteDialog);
+  if (dom.dayCompleteTitle) dom.dayCompleteTitle.focus({ preventScroll: true });
+  dom.dayCompleteDialog.scrollTop = 0;
+  animateDayCount(dom.dayCompleteEarned, earned, { duration: 700 });
+  animateDayCount(dom.dayCompletePoints, state.stats.points, { duration: 950 });
+  animateDayCount(dom.dayCompleteStreak, state.stats.currentStreak, { duration: 800 });
+  animateDayCount(dom.dayCompleteDays, state.stats.totalDays, { duration: 800 });
+  haptic(12);
+  if (state.backend) {
+    const refreshBoard = (attempt = 0) => {
+      loadBoard(false).then(() => {
+        if (!dom.dayCompleteDialog || !dom.dayCompleteDialog.open) return;
+        renderDayCompleteBoard();
+        if (state.loadingBoard && attempt < 4) {
+          window.setTimeout(() => refreshBoard(attempt + 1), 400);
+        }
+      });
+    };
+    refreshBoard();
+  }
 }
 
 /* ── Quick quiz before the counter activity ─────────────────── */
@@ -2325,10 +2517,7 @@ function shuffle(list) {
 }
 
 function quizPlanEntry() {
-  const plan = currentPlan();
-  const bibleLang = getBibleLang();
-  const mlPlan = bibleLang === 'ml' ? PLAN_ML.find((entry) => entry.day === plan.day) : null;
-  return mlPlan || plan;
+  return currentPlan();
 }
 
 function openQuiz() {
@@ -2344,8 +2533,7 @@ function openQuiz() {
       : 'That door has not opened yet.');
     return;
   }
-  const lang = getBibleLang();
-  const questions = (lang === 'ml' ? QUIZZES_ML[day] : null) || QUIZZES[day];
+  const questions = QUIZZES[day];
   if (!questions || !questions.length) {
     markRead();
     return;
@@ -2362,8 +2550,8 @@ function openQuiz() {
   };
 
   if (dom.quizQuestions) {
-    dom.quizQuestions.classList.toggle('is-ml', lang === 'ml');
-    dom.quizQuestions.lang = lang;
+    dom.quizQuestions.classList.remove('is-ml');
+    dom.quizQuestions.lang = 'en';
   }
   if (dom.quizKicker) dom.quizKicker.textContent = `Quick check · Day ${day}`;
   if (dom.quizTitle) dom.quizTitle.textContent = 'Before today’s task';
@@ -2919,27 +3107,6 @@ function startClock() {
 
 /* ── Events ────────────────────────────────────────────────── */
 
-const BIBLE_LANG_KEY = 'xmas2026.bibleLang.v1';
-
-function getBibleLang() {
-  try {
-    return localStorage.getItem(BIBLE_LANG_KEY) === 'ml' ? 'ml' : 'en';
-  } catch (err) {
-    return 'en';
-  }
-}
-
-function setBibleLang(lang) {
-  const next = lang === 'ml' ? 'ml' : 'en';
-  try {
-    localStorage.setItem(BIBLE_LANG_KEY, next);
-  } catch (err) {
-    /* ignore */
-  }
-  renderDaily();
-  renderReading();
-}
-
 function bindEvents() {
   if (dom.openBtn) dom.openBtn.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -2959,14 +3126,6 @@ function bindEvents() {
     }
   });
   // Splash screen stays until user clicks one of the 2 action buttons
-
-  if (dom.bibleLangSwitch) {
-    dom.bibleLangSwitch.addEventListener('click', (event) => {
-      const btn = event.target.closest('[data-bible-lang]');
-      if (!btn) return;
-      setBibleLang(btn.dataset.bibleLang);
-    });
-  }
 
   document.querySelectorAll('[data-view]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -3157,7 +3316,35 @@ function bindEvents() {
   if (dom.recoveryRetry) dom.recoveryRetry.addEventListener('click', retryRecovery);
   if (dom.recoveryReset) dom.recoveryReset.addEventListener('click', resetThisDevice);
   if (dom.recoveryClose) dom.recoveryClose.addEventListener('click', () => closeDialog(dom.recoveryDialog));
-  if (dom.dayCompleteClose) dom.dayCompleteClose.addEventListener('click', () => closeDialog(dom.dayCompleteDialog));
+  if (dom.dayCompleteClose) dom.dayCompleteClose.addEventListener('click', () => {
+    cancelDayCompleteAnimations();
+    closeDialog(dom.dayCompleteDialog);
+  });
+  if (dom.dayCompleteDialog) {
+    dom.dayCompleteDialog.addEventListener('close', cancelDayCompleteAnimations);
+  }
+  if (dom.dayCompleteBoardBtn) {
+    dom.dayCompleteBoardBtn.addEventListener('click', () => {
+      cancelDayCompleteAnimations();
+      closeDialog(dom.dayCompleteDialog);
+      state.board = 'points';
+      if (dom.boardTabs) {
+        dom.boardTabs.querySelectorAll('button').forEach((item) => {
+          item.setAttribute('aria-pressed', String(item.dataset.board === 'points'));
+        });
+      }
+      switchView('together');
+      const revealMe = (attempt = 0) => {
+        const row = dom.boardList && dom.boardList.querySelector('.board-row.is-me');
+        if (row && typeof row.scrollIntoView === 'function') {
+          row.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+          return;
+        }
+        if (attempt < 5) window.setTimeout(() => revealMe(attempt + 1), 250);
+      };
+      window.setTimeout(() => revealMe(), 120);
+    });
+  }
 
   window.addEventListener('online', () => {
     updateSyncNotes();
