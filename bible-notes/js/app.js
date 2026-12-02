@@ -89,6 +89,9 @@ const dom = {
   headerGreetingBar: $('headerGreetingBar'),
   headerUserName: $('headerUserName'),
   headerGreetingSub: $('headerGreetingSub'),
+  todayProgressRing: $('todayProgressRing'),
+  todayRingFill: $('todayRingFill'),
+  todayRingValue: $('todayRingValue'),
   openReadingBtn: $('openReadingBtn'),
   quickExtraBtn: $('quickExtraBtn'),
   quickStreakBtn: $('quickStreakBtn'),
@@ -1831,6 +1834,45 @@ function renderProfile() {
   dom.profileSummary.append(card);
 }
 
+const TODAY_RING_CIRCUMFERENCE = 2 * Math.PI * 17;
+
+function todayCompletionState() {
+  const preview = earlyOpen();
+  let targetDate = null;
+  if (state.phase === 'during') {
+    targetDate = state.today;
+  } else if (state.phase === 'before' && preview) {
+    targetDate = dateForDay(EVENT.start, state.selectedDay);
+  } else if (state.phase === 'after') {
+    targetDate = EVENT.end;
+  }
+  const entry = targetDate ? readState(targetDate) : null;
+  const readDone = Boolean(entry && entry.planRead);
+  const quizDone = Boolean(entry && entry.planRead && (entry.quizDone || entry.quizPoints != null));
+  const counterDone = Boolean(entry && entry.counterDone);
+  const done = Number(readDone) + Number(quizDone) + Number(counterDone);
+  const percent = Math.round((done / 3) * 100);
+  return { targetDate, readDone, quizDone, counterDone, done, total: 3, percent };
+}
+
+function renderTodayRing() {
+  if (!dom.todayProgressRing) return;
+  const { percent, done, total } = todayCompletionState();
+  const offset = TODAY_RING_CIRCUMFERENCE * (1 - percent / 100);
+  if (dom.todayRingFill) {
+    dom.todayRingFill.style.strokeDasharray = TODAY_RING_CIRCUMFERENCE.toFixed(3);
+    dom.todayRingFill.style.strokeDashoffset = offset.toFixed(2);
+  }
+  if (dom.todayRingValue) {
+    dom.todayRingValue.textContent = `${percent}%`;
+  }
+  dom.todayProgressRing.classList.toggle('has-progress', percent > 0 && percent < 100);
+  dom.todayProgressRing.classList.toggle('is-complete', percent >= 100);
+  const label = `Today's completion: ${percent}% (${done} of ${total} done)`;
+  dom.todayProgressRing.setAttribute('aria-label', label);
+  dom.todayProgressRing.title = label;
+}
+
 function renderAll() {
   renderToday();
   renderStreak();
@@ -1838,6 +1880,7 @@ function renderAll() {
   renderProfile();
   renderBoard();
   updateSyncNotes();
+  renderTodayRing();
   const isGuest = !state.profile;
   const staffProfile = isStaff(state.profile);
   if (dom.headerUserName) {
@@ -2895,6 +2938,7 @@ async function toggleCounterActivity() {
     await saveDay(selectedDate);
   }
   renderReading();
+  renderTodayRing();
   if (nextDone && Boolean(data.planRead)) {
     openDayCompleteDialog(state.selectedDay);
   } else {
@@ -3252,9 +3296,29 @@ function bindEvents() {
       }
     });
   }
+  if (dom.todayProgressRing) {
+    dom.todayProgressRing.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const { percent, readDone, quizDone, counterDone } = todayCompletionState();
+      if (state.view !== 'today') switchView('today');
+      if (state.phase === 'during') selectDay(currentTodayIndex());
+      if (percent >= 100) {
+        showToast('Today: 100% · Reading, quiz & counter activity all done!');
+      } else if (readDone && quizDone && !counterDone) {
+        showToast(`Today: ${percent}% · Complete the counter activity to reach 100%`);
+      } else if (readDone && !quizDone) {
+        showToast(`Today: ${percent}% · Take the quiz and complete the counter activity`);
+      } else {
+        showToast(`Today: ${percent}% · Read today’s passage to get started`);
+      }
+      if (dom.readingCard && typeof dom.readingCard.scrollIntoView === 'function') {
+        dom.readingCard.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+      }
+    });
+  }
   if (dom.headerGreetingBar) {
     dom.headerGreetingBar.addEventListener('click', (event) => {
-      if (event.target.closest('#accountBtn')) return;
+      if (event.target.closest('#accountBtn, #todayProgressRing')) return;
       if (!state.profile) showOnboarding();
       else openSettings();
     });

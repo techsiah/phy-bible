@@ -248,9 +248,30 @@
           <h1 class="header-greeting-title">Hi, <span id="headerUserName">Friend</span></h1>
           <p class="header-greeting-sub" id="headerGreetingSub">Advent 26 · December 1 – 25</p>
         </div>
-        <button class="avatar-profile-btn" id="accountBtn" type="button" aria-label="Account">
-          <span class="avatar-initial" id="avatarInitial" aria-hidden="true">?</span>
-        </button>
+        <div class="header-greeting-actions">
+          <button class="today-ring" id="todayProgressRing" type="button" aria-label="Today's completion: 0%">
+            <svg class="today-ring-svg" viewBox="0 0 42 42" aria-hidden="true">
+              <defs>
+                <linearGradient id="todayRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#F4C152" />
+                  <stop offset="100%" stop-color="#C98A1A" />
+                </linearGradient>
+              </defs>
+              <circle class="today-ring-track" cx="21" cy="21" r="17" />
+              <circle class="today-ring-fill" id="todayRingFill" cx="21" cy="21" r="17" />
+            </svg>
+            <span class="today-ring-value" id="todayRingValue">0%</span>
+            <span class="today-ring-check" aria-hidden="true">
+              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M2.5 6.3 5 8.8 9.5 3.6" />
+              </svg>
+            </span>
+          </button>
+          <button class="avatar-profile-btn" id="accountBtn" type="button" aria-label="Account">
+            <span class="avatar-initial" id="avatarInitial" aria-hidden="true">?</span>
+          </button>
+        </div>
       </div>
       <button id="settingsBtn" type="button" hidden></button>
       <button id="registerBtn" type="button" hidden></button>
