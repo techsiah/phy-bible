@@ -700,9 +700,23 @@
 
         <p class="form-error" id="obError" role="alert"></p>
         <button class="btn btn-primary wide" id="onboardSubmit" type="submit">Start reading</button>
+        <p class="onboard-progress" id="obProgress" role="status" aria-live="polite" hidden>
+          <span class="onboard-spinner" aria-hidden="true"></span>
+          <span id="obProgressText">Creating your account…</span>
+        </p>
         <button class="btn-quiet center" id="cancelOnboarding" type="button" style="margin-top:6px;">Browse first
           without registering</button>
       </form>
+      <div class="onboard-success" id="obSuccess" hidden role="status" aria-live="polite">
+        <span class="onboard-success-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+        <h3 id="obSuccessTitle">Account created</h3>
+        <p id="obSuccessText">Welcome! Your 25-day journey starts now.</p>
+      </div>
     </div>
   </dialog>
 

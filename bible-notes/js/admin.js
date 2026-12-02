@@ -787,7 +787,7 @@ async function deleteReader(id, btn) {
 
   btn.disabled = true;
   try {
-    await adminState.backend.adminDeleteReader(id);
+    await adminState.backend.adminDeleteReader(id, reader);
     adminState.readers = adminState.readers.filter((r) => (r.id || r.roll) !== id);
     renderAll();
     showToast(`Deleted participant ${label}.`);

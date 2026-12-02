@@ -133,7 +133,7 @@ service cloud.firestore {
           && request.resource.data.points >= 0
           && request.resource.data.points <= 25
           && request.resource.data.updatedAt is number;
-        allow delete: if false;
+        allow delete: if isAdmin();
       }
 
       match /notes/{noteId} {

@@ -2804,6 +2804,19 @@ html[data-theme="candle"] .reading {
   transform: translateY(1px);
 }
 
+/* Inline spinner for buttons that are waiting on the network. */
+.btn.is-busy::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  opacity: 0.75;
+  animation: onboardSpin 0.7s linear infinite;
+}
+
 .btn.small {
   padding: 8px 14px;
   font-size: 0.76rem;
@@ -3775,6 +3788,121 @@ html[data-theme="candle"] .link-btn {
   background: var(--panel);
   color: var(--ink);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Rotating progress feedback while an account is being created or restored. */
+.onboard-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 20px;
+  margin: -4px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  text-align: center;
+  animation: onboardFadeIn 0.24s ease both;
+}
+
+.onboard-progress[hidden] {
+  display: none;
+}
+
+.onboard-spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid rgba(169, 124, 44, 0.28);
+  border-top-color: var(--gold);
+  animation: onboardSpin 0.7s linear infinite;
+}
+
+/* One-time success confirmation shown before the app opens. */
+.onboard-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 10px 30px;
+  text-align: center;
+  animation: onboardFadeIn 0.3s ease both;
+}
+
+.onboard-success[hidden] {
+  display: none;
+}
+
+.onboard-success-check {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgba(31, 138, 83, 0.14);
+  color: #1f8a53;
+  animation: onboardPop 0.45s cubic-bezier(0.22, 1.4, 0.4, 1) both;
+}
+
+.onboard-success-check svg {
+  width: 30px;
+  height: 30px;
+}
+
+.onboard-success-check path {
+  stroke-dasharray: 26;
+  stroke-dashoffset: 26;
+  animation: onboardCheck 0.4s 0.16s ease forwards;
+}
+
+.onboard-success h3 {
+  margin: 4px 0 0;
+  font-size: 1.1rem;
+}
+
+.onboard-success p {
+  max-width: 30ch;
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+@keyframes onboardSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes onboardFadeIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes onboardPop {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes onboardCheck {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboard-spinner,
+  .btn.is-busy::before {
+    animation-duration: 1.6s;
+  }
+
+  .onboard-success-check,
+  .onboard-success-check path,
+  .onboard-progress,
+  .onboard-success {
+    animation: none;
+  }
+
+  .onboard-success-check path {
+    stroke-dashoffset: 0;
+  }
 }
 
 .form {

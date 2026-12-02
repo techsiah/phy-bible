@@ -149,6 +149,79 @@ function createFirestoreBackend(db, initialUid) {
   const boardRef = (idOrProfile) => db.collection('board').doc(readerKey(idOrProfile));
   const presenceRef = (idOrProfile) => db.collection('presence').doc(readerKey(idOrProfile));
 
+  /* Compare a stored doc against the profile shown in admin. Legacy docs can
+     be missing year/program (older key format), so those fields only have to
+     match when both sides actually have a value. Roll and, when present,
+     department must always match. */
+  function sameReaderIdentity(data, hint) {
+    if (!data || !hint) return false;
+    const norm = (v) => String(v || '').trim().toLowerCase();
+    if (!norm(data.roll) || norm(data.roll) !== norm(hint.roll)) return false;
+    if (norm(data.dept) && norm(hint.dept) && norm(data.dept) !== norm(hint.dept)) return false;
+    if (norm(data.year) && norm(hint.year) && norm(data.year) !== norm(hint.year)) return false;
+    if (norm(data.program) && norm(hint.program) && norm(data.program) !== norm(hint.program)) return false;
+    return true;
+  }
+
+  /* Find legacy or duplicate docs for the same person, so an admin delete
+     removes the entry even when the board and reader IDs drifted apart. */
+  async function findMatchingIds(collectionName, roll, hint) {
+    const ids = [];
+    if (!roll) return ids;
+    const snap = await db.collection(collectionName)
+      .where('roll', '==', roll)
+      .get({ source: 'server' });
+    snap.forEach((doc) => {
+      if (sameReaderIdentity(doc.data(), hint)) ids.push(doc.id);
+    });
+    return ids;
+  }
+
+  /* Deleting a Firestore document does not delete its subcollections. Clear
+     private days and notes explicitly, then remove the parent documents. */
+  async function deleteSubcollection(docRef, name) {
+    const snap = await docRef.collection(name).get({ source: 'server' });
+    const refs = [];
+    snap.forEach((doc) => refs.push(doc.ref));
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = db.batch();
+      refs.slice(i, i + 400).forEach((ref) => batch.delete(ref));
+      await batch.commit();
+    }
+  }
+
+  async function deleteReaderEntry(key) {
+    const ref = readerRef(key);
+    // Notes and day history are cleaned up best-effort so an older rules
+    // deployment cannot stop the profile itself from being removed.
+    try {
+      await deleteSubcollection(ref, 'notes');
+    } catch (err) {
+      console.warn('Could not clear notes for', key, err);
+    }
+    try {
+      await deleteSubcollection(ref, 'days');
+    } catch (err) {
+      console.warn('Could not clear reading history for', key, err);
+    }
+    await ref.delete();
+    await boardRef(key).delete();
+    try {
+      await presenceRef(key).delete();
+    } catch (err) {
+      /* Presence cleanup is best-effort. */
+    }
+  }
+
+  async function verifyReaderEntryGone(key) {
+    const ref = readerRef(key);
+    const [reader, board] = await Promise.all([
+      ref.get({ source: 'server' }),
+      boardRef(key).get({ source: 'server' })
+    ]);
+    return !reader.exists && !board.exists;
+  }
+
   function boardDoc(data) {
     return {
       roll: data.roll,
@@ -501,27 +574,70 @@ function createFirestoreBackend(db, initialUid) {
         /* Reader doc may not exist or may be legacy; board is already updated. */
       }
     },
-    async adminDeleteReader(id) {
-      // Delete private reader doc first so subscribeReaders fallback never backfills board
+    async adminDeleteReader(id, profile) {
+      // Build the identity from the table row; fall back to whatever is stored.
+      let hint = profile
+        ? {
+          roll: profile.roll,
+          dept: profile.dept,
+          year: profile.year,
+          program: profile.program
+        }
+        : null;
+
+      if (!hint || !hint.roll) {
+        const [readerSnap, boardSnap] = await Promise.all([
+          readerRef(id).get({ source: 'server' }),
+          boardRef(id).get({ source: 'server' })
+        ]);
+        const data = readerSnap.exists ? readerSnap.data() : (boardSnap.exists ? boardSnap.data() : null);
+        if (!data) return; // Already gone.
+        hint = {
+          roll: data.roll,
+          dept: data.dept,
+          year: data.year,
+          program: data.program
+        };
+      }
+
+      // Delete the visible document, its canonical key, and any legacy docs
+      // for the same person that used an older id format.
+      const keys = new Set([id]);
+      if (hint.roll) keys.add(readerKey(hint));
       try {
-        await readerRef(id).delete();
+        const [readerIds, boardIds] = await Promise.all([
+          findMatchingIds('readers', hint.roll, hint),
+          findMatchingIds('board', hint.roll, hint)
+        ]);
+        readerIds.concat(boardIds).forEach((key) => keys.add(key));
       } catch (err) {
-        if (isPermissionDenied(err)) {
-          throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
+        // On an older rules deployment the lookup may be denied; the known id
+        // is still removed below and the failure is reported if it survives.
+        console.warn('Could not look up duplicate entries', err);
+      }
+
+      for (const key of keys) {
+        try {
+          await deleteReaderEntry(key);
+        } catch (err) {
+          if (isPermissionDenied(err)) {
+            throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
+          }
+          throw err;
         }
       }
-      try {
-        await boardRef(id).delete();
-      } catch (err) {
-        if (isPermissionDenied(err)) {
-          throw new BackendError('PERMISSION_DENIED', 'Permission denied. Deploy the updated firestore.rules to Firebase.');
-        }
-        throw err;
+
+      // Never report success while a document is still in Firestore — that is
+      // what made the row disappear from the table but reappear on reload.
+      const remaining = [];
+      for (const key of keys) {
+        if (!(await verifyReaderEntryGone(key))) remaining.push(key);
       }
-      try {
-        await presenceRef(id).delete();
-      } catch (err) {
-        /* Presence cleanup is best-effort. */
+      if (remaining.length) {
+        throw new BackendError(
+          'DELETE_FAILED',
+          `Still in Firestore: ${remaining.join(', ')}. Deploy firestore.rules, then try again.`
+        );
       }
     },
     async signOut() {

@@ -123,6 +123,12 @@ const dom = {
   onboardForm: $('onboardForm'),
   onboardDesc: $('onboardDesc'),
   onboardSubmit: $('onboardSubmit'),
+  onboardTabs: document.querySelectorAll('#onboarding .onboard-tabs'),
+  obProgress: $('obProgress'),
+  obProgressText: $('obProgressText'),
+  obSuccess: $('obSuccess'),
+  obSuccessTitle: $('obSuccessTitle'),
+  obSuccessText: $('obSuccessText'),
   obTabRegister: $('obTabRegister'),
   obRestoreToggle: $('obRestoreToggle'),
   obTypeTabs: $('obTypeTabs'),
@@ -281,9 +287,11 @@ function setBusy(button, busy, label) {
   if (busy) {
     button.dataset.label = button.textContent;
     button.disabled = true;
+    button.classList.add('is-busy');
     if (label) button.textContent = label;
   } else {
     button.disabled = false;
+    button.classList.remove('is-busy');
     if (button.dataset.label) button.textContent = button.dataset.label;
     delete button.dataset.label;
   }
@@ -309,6 +317,108 @@ function withTimeout(promise, ms, message) {
     timer = window.setTimeout(() => reject(new Error(message)), ms);
   });
   return Promise.race([promise, timeout]).finally(() => window.clearTimeout(timer));
+}
+
+/* Registration and restore talk to Firestore, which can take a few seconds on
+   a slow connection. Rotate short, honest status lines so the button never
+   looks frozen, and always pair the wait with a timeout. */
+const ONBOARD_STEPS = {
+  register: [
+    { label: 'Creating your account…', hint: 'Setting up your private reading space.' },
+    { label: 'Saving your details…', hint: 'Your roll number and phone are your key.' },
+    { label: 'Syncing your streak…', hint: 'Bringing in anything you already logged.' },
+    { label: 'Preparing your calendar…', hint: 'Twenty-five days of Advent, ready to open.' },
+    { label: 'Almost there…', hint: 'Thanks for waiting — this only happens once.' }
+  ],
+  staff: [
+    { label: 'Creating your staff entry…', hint: 'No roll number needed.' },
+    { label: 'Saving your details…', hint: 'Getting your place on the leaderboard ready.' },
+    { label: 'Almost there…', hint: 'Thanks for waiting.' }
+  ],
+  restore: [
+    { label: 'Finding your entry…', hint: 'Matching the details you registered with.' },
+    { label: 'Checking your streak…', hint: 'Counting the days you have already read.' },
+    { label: 'Bringing back your notes…', hint: 'Your private notes stay private.' },
+    { label: 'Almost there…', hint: 'Thanks for waiting.' }
+  ]
+};
+let onboardingProgressTimer = null;
+
+function stopOnboardingProgress() {
+  window.clearInterval(onboardingProgressTimer);
+  onboardingProgressTimer = null;
+  if (dom.obProgress) dom.obProgress.hidden = true;
+}
+
+function startOnboardingProgress(button, kind) {
+  stopOnboardingProgress();
+  const steps = ONBOARD_STEPS[kind] || ONBOARD_STEPS.register;
+  let index = 0;
+
+  const paint = () => {
+    const step = steps[index];
+    if (button) button.textContent = step.label;
+    if (dom.obProgressText) dom.obProgressText.textContent = step.hint;
+  };
+
+  setBusy(button, true, steps[0].label);
+  if (dom.obProgress) dom.obProgress.hidden = false;
+  paint();
+
+  onboardingProgressTimer = window.setInterval(() => {
+    if (index >= steps.length - 1) return;
+    index += 1;
+    paint();
+  }, 2200);
+}
+
+function resetOnboardingStatus() {
+  stopOnboardingProgress();
+  if (dom.onboardForm) dom.onboardForm.hidden = false;
+  if (dom.onboardTabs) dom.onboardTabs.forEach((node) => { node.hidden = false; });
+  if (dom.onboardDesc) dom.onboardDesc.hidden = false;
+  if (dom.obSuccess) dom.obSuccess.hidden = true;
+  if (dom.onboardSubmit) setBusy(dom.onboardSubmit, false);
+}
+
+/* Show a clear success state in the dialog before the app opens, so the
+   person knows their account was created (or their entry was restored). */
+async function celebrateOnboarding(kind, reader) {
+  stopOnboardingProgress();
+  if (dom.onboardSubmit) setBusy(dom.onboardSubmit, false);
+  const fullName = String(reader?.name || state.profile?.name || '').trim();
+  const firstName = fullName.split(/\s+/)[0] || 'friend';
+
+  let title = 'Account created';
+  let message = `Welcome, ${firstName}. Your 25-day journey starts now.`;
+  if (kind === 'restore') {
+    title = 'Welcome back';
+    message = `Good to see you again, ${firstName}. Your streak and notes are restored.`;
+  } else if (kind === 'returning') {
+    title = 'Welcome back';
+    message = `You are already registered, ${firstName}. Your entry is synced to this device.`;
+  } else if (kind === 'staff') {
+    title = 'Staff entry created';
+    message = `Welcome, ${firstName}. Your place on the leaderboard is ready.`;
+  }
+
+  if (dom.onboardForm) dom.onboardForm.hidden = true;
+  if (dom.onboardTabs) dom.onboardTabs.forEach((node) => { node.hidden = true; });
+  if (dom.onboardDesc) dom.onboardDesc.hidden = true;
+  if (dom.obSuccess) {
+    if (dom.obSuccessTitle) dom.obSuccessTitle.textContent = title;
+    if (dom.obSuccessText) dom.obSuccessText.textContent = message;
+    // Restart the check animation each time the dialog succeeds.
+    dom.obSuccess.hidden = false;
+    const icon = dom.obSuccess.querySelector('.onboard-success-check');
+    if (icon) {
+      icon.style.animation = 'none';
+      void icon.offsetWidth;
+      icon.style.animation = '';
+    }
+  }
+  haptic(18);
+  await new Promise((resolve) => window.setTimeout(resolve, 1300));
 }
 
 function showToast(message, action) {
@@ -1001,7 +1111,8 @@ function populateStatic() {
     });
   }
   if (dom.obYear) {
-    YEARS.forEach((year) => {
+    // PG is a program option, not a year of study, so it is not listed here.
+    YEARS.filter((year) => year.value !== 'PG').forEach((year) => {
       const option = document.createElement('option');
       option.value = year.value;
       option.textContent = year.label;
@@ -1955,6 +2066,7 @@ function showOnboarding() {
   onboardingType = 'student';
   setRestoreMode(false);
   setRegisterType('student');
+  resetOnboardingStatus();
   dom.obError.textContent = '';
   openDialog(dom.onboarding);
   window.setTimeout(() => dom.obName?.focus(), 100);
@@ -2100,6 +2212,8 @@ async function submitOnboarding(event) {
   }
 
   const submit = dom.onboardSubmit || dom.onboardForm.querySelector('button[type="submit"]');
+  // Guard against a second submit (Enter key) while the first is still in flight.
+  if (submit && submit.disabled) return;
   dom.obError.textContent = '';
 
   /* Returning student: roll + phone + department + year restore the same entry. */
@@ -2108,7 +2222,7 @@ async function submitOnboarding(event) {
       dom.obError.textContent = 'You appear to be offline. Connect to the internet and try again.';
       return;
     }
-    setBusy(submit, true, 'Restoring…');
+    startOnboardingProgress(submit, 'restore');
     try {
       const reader = await withTimeout((async () => {
         const found = await state.backend.restoreReader(roll, phone, dept, year, program);
@@ -2122,6 +2236,7 @@ async function submitOnboarding(event) {
         return found;
       })(), 15000, 'Restore is taking too long. Check your internet connection and try again.');
       if (!reader) throw new Error('Could not restore your entry. Try again.');
+      await celebrateOnboarding('restore', reader || state.profile);
       closeDialog(dom.onboarding);
       enterApp();
       showToast('Welcome back. Your streak and notes are restored.');
@@ -2138,6 +2253,7 @@ async function submitOnboarding(event) {
         dom.obError.textContent = err.message || 'Could not restore your entry. Check your connection and try again.';
       }
     } finally {
+      stopOnboardingProgress();
       setBusy(submit, false);
     }
     return;
@@ -2157,34 +2273,45 @@ async function submitOnboarding(event) {
     return;
   }
 
-  setBusy(submit, true, 'Registering…');
+  if (navigator.onLine === false) {
+    dom.obError.textContent = 'You appear to be offline. Connect to the internet and try again.';
+    return;
+  }
+
+  startOnboardingProgress(submit, staffMode ? 'staff' : 'register');
 
   try {
-    const profile = {
-      roll,
-      name,
-      phone,
-      gender,
-      dept,
-      year,
-      program,
-      ...(staffMode ? { type: 'staff', role: staffRole } : {}),
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    };
-    await state.backend.claimReader(profile);
+    const result = await withTimeout((async () => {
+      const profile = {
+        roll,
+        name,
+        phone,
+        gender,
+        dept,
+        year,
+        program,
+        ...(staffMode ? { type: 'staff', role: staffRole } : {}),
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      const claimed = await state.backend.claimReader(profile);
 
-    state.profile = profile;
-    store.saveProfile(profile);
+      state.profile = profile;
+      store.saveProfile(profile);
 
-    // Load the synced entry for this roll. On a returning student this
-    // restores the existing streak, notes, and profile details.
-    const restored = await hydrate({ claim: false });
-    if (!restored) throw new Error('Could not load your saved entry. Try again.');
-    await loadEarlyAccess();
-    startSelfRealtime();
-    beatPresence();
+      // Load the synced entry for this roll. On a returning student this
+      // restores the existing streak, notes, and profile details.
+      const restored = await hydrate({ claim: false });
+      if (!restored) throw new Error('Could not load your saved entry. Try again.');
+      await loadEarlyAccess();
+      startSelfRealtime();
+      beatPresence();
+      return { claimed, profile };
+    })(), 25000, 'This is taking longer than expected. Check your connection and tap the button again.');
 
+    const createdAt = Number(result.claimed?.createdAt) || 0;
+    const returning = createdAt > 0 && createdAt < result.profile.createdAt - 2000;
+    await celebrateOnboarding(returning ? 'returning' : (staffMode ? 'staff' : 'created'), result.claimed);
     closeDialog(dom.onboarding);
     enterApp();
     showToast(staffMode ? 'Welcome. Your staff entry is registered.' : 'Welcome to the 25-day journey.');
@@ -2197,6 +2324,7 @@ async function submitOnboarding(event) {
       dom.obError.textContent = err.message || 'Could not register. Check your connection and try again.';
     }
   } finally {
+    stopOnboardingProgress();
     setBusy(submit, false);
   }
 }
@@ -3023,6 +3151,7 @@ function bindEvents() {
   if (dom.onboarding) dom.onboarding.addEventListener('click', (event) => {
     if (event.target === dom.onboarding) closeDialog(dom.onboarding);
   });
+  if (dom.onboarding) dom.onboarding.addEventListener('close', resetOnboardingStatus);
   if (dom.closeSettings) dom.closeSettings.addEventListener('click', () => closeDialog(dom.settingsDialog));
   if (dom.replayTourBtn) dom.replayTourBtn.addEventListener('click', () => {
     closeDialog(dom.settingsDialog);
