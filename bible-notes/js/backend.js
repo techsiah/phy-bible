@@ -284,6 +284,80 @@ function createFirestoreBackend(db, initialUid) {
     return snap.data();
   }
 
+  /* A public board row can outlive its private reader document (for example
+     after a partial cleanup). If the row has no history yet, recreate the
+     private record from the public projection so the student can still get in.
+     Rows with history need an organizer to repair them first. */
+  async function recoverBoardOnlyReader(id, form) {
+    let board;
+    try {
+      const snap = await boardRef(id).get({ source: 'server' });
+      if (!snap.exists) return null;
+      board = snap.data();
+    } catch (err) {
+      return null;
+    }
+
+    const same = (a, b) => String(a || '').trim() === String(b || '').trim();
+    if (!same(board.roll, form.roll)
+      || !same(board.dept, form.dept)
+      || !same(board.year, form.year)
+      || !same(board.program, form.program)) {
+      return null;
+    }
+
+    // If the private record exists, this was a real credential mismatch.
+    // A missing record is readable under the rules; an existing one is not.
+    try {
+      const existing = await readerRef(id).get();
+      if (existing.exists) return null;
+    } catch (err) {
+      if (isPermissionDenied(err)) return null;
+      throw err;
+    }
+
+    if ((Number(board.totalDays) || 0) > 0 || (Number(board.points) || 0) > 0) {
+      throw new BackendError(
+        'ORPHANED',
+        'This entry lost its private record. Ask an organizer to repair it before restoring.'
+      );
+    }
+
+    const activeUid = await ensureUid();
+    const now = Date.now();
+    const doc = {
+      roll: String(form.roll || '').trim(),
+      name: board.name || '',
+      gender: board.gender || '',
+      dept: form.dept,
+      year: form.year,
+      program: form.program,
+      type: board.type || '',
+      role: board.role || '',
+      phone: String(form.phone || ''),
+      uid: activeUid,
+      createdAt: now,
+      updatedAt: now
+    };
+
+    try {
+      await db.runTransaction(async (tx) => {
+        const current = await tx.get(readerRef(id));
+        if (current.exists) {
+          const err = new Error('Already exists');
+          err.code = 'already-exists';
+          throw err;
+        }
+        tx.set(readerRef(id), doc);
+      });
+    } catch (err) {
+      // Someone claimed it between the check and the create.
+      if (isAlreadyExists(err) || isPermissionDenied(err)) return null;
+      throw err;
+    }
+    return doc;
+  }
+
   return {
     mode: 'firebase',
     warning: null,
@@ -337,9 +411,16 @@ function createFirestoreBackend(db, initialUid) {
     },
     async restoreReader(roll, phone, dept, year, program) {
       const id = readerKey({ roll, dept, year, program });
-      const reader = await transferReader(id, phone, dept, year);
-      await writeBoard(id, reader);
-      return reader;
+      try {
+        const reader = await transferReader(id, phone, dept, year);
+        await writeBoard(id, reader);
+        return reader;
+      } catch (err) {
+        if (err.code !== 'PHONE_MISMATCH' && err.code !== 'NOT_FOUND') throw err;
+        const recovered = await recoverBoardOnlyReader(id, { roll, phone, dept, year, program });
+        if (!recovered) throw err;
+        return recovered;
+      }
     },
     async updateReader(roll, patch) {
       await readerRef(roll).set({ ...patch, uid, updatedAt: Date.now() }, { merge: true });

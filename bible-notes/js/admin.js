@@ -54,6 +54,15 @@ function genderLabel(value) {
   return found ? found.label : '';
 }
 
+/* Show only the last four digits of a registered phone. Organizers can use
+   this to check a restore attempt without exposing the full credential. */
+function maskPhone(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (!digits) return '—';
+  if (digits.length <= 4) return digits;
+  return `••••••${digits.slice(-4)}`;
+}
+
 /* A reader is "live" when their app sent a presence heartbeat recently. */
 function isReaderLive(reader) {
   if (!reader) return false;
@@ -685,13 +694,14 @@ function initParticipantsFilters() {
 
 /* ── Participant Details Modal ─────────────────────────────── */
 
-function openReaderModal(id) {
+async function openReaderModal(id) {
   const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
   if (!reader) return;
 
   adminState.selectedReader = reader;
   $('modalName').textContent = reader.name || '—';
   $('modalRoll').textContent = reader.roll;
+  if ($('modalPhone')) $('modalPhone').textContent = '…';
   $('modalGender').textContent = genderLabel(reader.gender) || '—';
   $('modalDept').textContent = reader.dept || '—';
   $('modalYear').textContent = reader.year ? `${reader.year} Year (${reader.program || 'UG'})` : '—';
@@ -701,6 +711,15 @@ function openReaderModal(id) {
   $('modalLastUpdated').textContent = reader.updatedAt ? new Date(reader.updatedAt).toLocaleString() : '—';
 
   $('readerModalBackdrop').hidden = false;
+
+  if ($('modalPhone')) {
+    try {
+      const record = adminState.backend ? await adminState.backend.getReader(id) : null;
+      $('modalPhone').textContent = record && record.phone ? maskPhone(record.phone) : '—';
+    } catch (err) {
+      $('modalPhone').textContent = '—';
+    }
+  }
 }
 
 function initModals() {

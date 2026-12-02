@@ -2300,6 +2300,8 @@ async function submitOnboarding(event) {
         dom.obError.textContent = staffMode
           ? 'No staff entry was found for that phone number. Check it, or register as new staff.'
           : 'No entry was found for those details. Check the roll number, year, and program, or register as a new reader.';
+      } else if (err.code === 'ORPHANED') {
+        dom.obError.textContent = 'This entry lost its private record. Ask an organizer to repair it, or register again with the same details.';
       } else {
         dom.obError.textContent = err.message || 'Could not restore your entry. Check your connection and try again.';
       }
