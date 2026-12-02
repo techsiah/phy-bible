@@ -27,9 +27,7 @@ export const EVENT = {
   presence: {
     heartbeatMs: 90 * 1000,
     liveWindowMs: 4 * 60 * 1000
-  },
-  maxNotes: 500,
-  maxNoteLength: 20000
+  }
 };
 
 export const DEPARTMENTS = [

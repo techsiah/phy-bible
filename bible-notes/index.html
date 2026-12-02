@@ -15,7 +15,7 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#FAF7F2">
   <meta name="description"
-    content="Jesus Youth · Pazhassi Raja College — 25 days of Advent reading, streaks, and private notes. Advent 26.">
+    content="Jesus Youth · Pazhassi Raja College — 25 days of Advent reading, streaks, and a shared leaderboard. Advent 26.">
   <title>Advent 26 · 25 Days · 25 Reflections · One Journey</title>
   <meta name="application-name" content="Advent 26">
   <meta name="mobile-web-app-capable" content="yes">
@@ -123,11 +123,11 @@
           <li class="cover-perk">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
               stroke-linejoin="round" aria-hidden="true">
-              <rect x="4.5" y="10" width="15" height="10.5" rx="2.4" />
-              <path d="M8.2 10V7.6a3.8 3.8 0 0 1 7.6 0V10" />
-              <path d="M12 14.4v2" />
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z" />
+              <path d="M4 5.5v16" />
+              <path d="M8 7h8M8 11h6" />
             </svg>
-            <span>Private notes</span>
+            <span>Daily reflections</span>
           </li>
         </ul>
 
@@ -339,19 +339,19 @@
         <!-- Section: Quick Actions / Quick Journal (Matching the 3 pastel cards in image) -->
         <div class="section-title-row">
           <h2 class="section-heading">Quick Actions</h2>
-          <button type="button" class="section-link-btn" data-view="notes">See all</button>
         </div>
 
         <div class="quick-journal-carousel">
-          <!-- Card 1: Pause & reflect (Pastel Peach) -->
-          <div class="quick-card card-peach" id="quickReflectBtn" role="button" tabindex="0">
+          <!-- Card 1: Extra reading (Pastel Peach) -->
+          <div class="quick-card card-peach" id="quickExtraBtn" role="button" tabindex="0">
             <div class="quick-card-top">
               <div class="quick-card-head">
                 <span class="quick-card-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"
                     stroke-linejoin="round">
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z" />
+                    <path d="M4 5.5v16" />
+                    <path d="M15 7v6M12 10h6" />
                   </svg>
                 </span>
                 <svg class="quick-card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -359,12 +359,12 @@
                   <path d="M7 17 17 7M9 7h8v8" />
                 </svg>
               </div>
-              <h4 class="quick-card-title">Pause &amp; reflect</h4>
-              <p class="quick-card-desc">What are you grateful for today?</p>
+              <h4 class="quick-card-title">Read something else</h4>
+              <p class="quick-card-desc">Log another passage and earn +5 points.</p>
             </div>
             <div class="quick-card-tags">
               <span class="q-tag">Today</span>
-              <span class="q-tag highlight">Personal</span>
+              <span class="q-tag highlight">+5 points</span>
             </div>
           </div>
 
@@ -440,8 +440,8 @@
           <p class="reading-prompt" id="readingPrompt"></p>
           <div class="reading-actions">
             <button class="btn btn-primary" id="markReadBtn" type="button" hidden>Take the quiz</button>
-            <button class="btn btn-ghost" id="writeNoteBtn" type="button">Write a note</button>
-            <button class="btn btn-quiet" id="extraReadBtn" type="button" hidden>Read something else</button>
+            <button class="btn btn-primary btn-extra" id="extraReadBtn" type="button" hidden>Read something
+              else (+5)</button>
           </div>
           <p class="reading-status" id="readStatus" aria-live="polite"></p>
           <div class="counter-activity" id="counterActivityBox" hidden>
@@ -528,26 +528,6 @@
         <p class="board-foot" id="boardFoot"></p>
       </section>
 
-      <!-- Notes -->
-      <section class="view" id="view-notes" aria-label="Your notes" hidden>
-        <div class="section-head notes-head">
-          <h2>Margins</h2>
-          <button class="btn btn-primary small" id="newNoteBtn" type="button">New note</button>
-        </div>
-        <div class="search">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="10.8" cy="10.8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4" />
-            <path d="m15.5 15.5 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
-          </svg>
-          <input type="search" id="noteSearch" placeholder="Search references, notes, tags" aria-label="Search notes">
-        </div>
-        <ul class="notes-list" id="notesList" aria-label="Saved notes"></ul>
-        <div class="empty" id="notesEmpty" hidden>
-          <div class="empty-mark" aria-hidden="true">✦</div>
-          <p class="empty-title">Your margins are waiting.</p>
-          <p class="empty-hint">Write your first note from Today.</p>
-        </div>
-      </section>
     </main>
 
     <!-- ── Modern Fixed Bottom Navigation ───────────────────────── -->
@@ -568,11 +548,12 @@
         </svg>
         <span>Calendar</span>
       </button>
-      <button type="button" class="nav-fab" id="centerActionBtn" aria-label="New Note / Action">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"
+      <button type="button" class="nav-fab" id="centerActionBtn" aria-label="Log another reading">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
           stroke-linejoin="round">
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <line x1="5" y1="12" x2="19" y2="12" />
+          <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5Z" />
+          <path d="M4 5.5v16" />
+          <path d="M15 7v6M12 10h6" />
         </svg>
       </button>
       <button type="button" class="nav-btn" data-view="together" aria-current="false">
@@ -584,13 +565,6 @@
           <path d="M16 3.13a4 4 0 0 1 0 7.75" />
         </svg>
         <span>Leaderboard</span>
-      </button>
-      <button type="button" class="nav-btn" data-view="notes" aria-current="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-          stroke-linejoin="round">
-          <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-        </svg>
-        <span>Margins</span>
       </button>
     </nav>
 
@@ -720,33 +694,6 @@
     </div>
   </dialog>
 
-  <!-- ── Note editor ───────────────────────────────────────────── -->
-  <dialog class="sheet" id="noteDialog" aria-labelledby="noteDialogTitle">
-    <div class="sheet-inner">
-      <div class="sheet-head">
-        <h2 id="noteDialogTitle">New note</h2>
-      </div>
-      <form id="noteForm" class="form" autocomplete="off">
-        <label class="field" for="noteRef">
-          <span class="field-label">Reference</span>
-          <input type="text" id="noteRef" placeholder="e.g. John 3:16" spellcheck="false">
-        </label>
-        <label class="field" for="noteText">
-          <span class="field-label">Your note</span>
-          <textarea id="noteText" rows="7" placeholder="What is the Lord showing you?"></textarea>
-        </label>
-        <label class="field" for="noteTags">
-          <span class="field-label">Tags <span class="optional">optional</span></span>
-          <input type="text" id="noteTags" placeholder="faith, prayer, promise">
-        </label>
-        <div class="form-actions">
-          <button class="btn btn-ghost" id="noteCancel" type="button">Cancel</button>
-          <button class="btn btn-primary" type="submit">Save note</button>
-        </div>
-      </form>
-    </div>
-  </dialog>
-
   <!-- ── Extra reading ─────────────────────────────────────────── -->
   <dialog class="sheet" id="extraDialog" aria-labelledby="extraTitle">
     <div class="sheet-inner">
@@ -796,7 +743,7 @@
         <h3>Your entry</h3>
         <div class="profile-summary" id="profileSummary"></div>
         <p class="settings-note">Sign in on any device with your roll number and phone number to restore your streak and
-          notes.</p>
+          points.</p>
       </section>
 
       <section class="settings-section">
@@ -872,7 +819,7 @@
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
                 <rect x="6" y="14" width="12" height="8" />
               </svg>
-              <span>Print notes</span>
+              <span>Print my journey</span>
             </span>
             <svg class="settings-row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -880,8 +827,8 @@
             </svg>
           </button>
         </div>
-        <p class="settings-note" id="syncNote2" style="margin:8px 2px 0;">Notes are private to your roll. Only you can
-          read them.</p>
+        <p class="settings-note" id="syncNote2" style="margin:8px 2px 0;">Your readings and points stay tied to your
+          roll number.</p>
         <input type="file" id="importFile" accept=".json,application/json" hidden>
       </section>
 
@@ -921,7 +868,7 @@
             </span>
           </button>
         </div>
-        <p class="settings-note" style="margin:8px 2px 0;">Log out from this device. Your readings and notes stay saved
+        <p class="settings-note" style="margin:8px 2px 0;">Log out from this device. Your readings and points stay saved
           to your roll number.</p>
       </section>
     </div>
@@ -965,7 +912,6 @@
         <div class="day-complete-stat"><strong id="dayCompleteDays">0</strong><span>Days done</span></div>
       </div>
       <div class="form-actions day-complete-actions">
-        <button class="btn btn-ghost" id="dayCompleteNoteBtn" type="button">Write a note</button>
         <button class="btn btn-primary" id="dayCompleteClose" type="button">Continue</button>
       </div>
     </div>

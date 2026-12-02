@@ -57,13 +57,13 @@ export const TOUR_STEPS = [
     body: 'A short quiz unlocks after the reading. Pass it to mark the day, build your streak, and earn points.'
   },
   {
-    id: 'note',
+    id: 'extra',
     around: 'app',
     view: 'today',
-    target: '#writeNoteBtn',
-    kicker: 'Private margins',
-    title: 'Write what speaks to you',
-    body: 'Notes stay private to you — they are never shown on the leaderboard.'
+    target: '#extraReadBtn',
+    kicker: 'Keep going',
+    title: 'Read something else',
+    body: 'Log another passage to earn +5 points, up to three extras a day.'
   },
   {
     id: 'board',

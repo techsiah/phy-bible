@@ -2452,13 +2452,6 @@ html[data-theme="candle"] .tabs button[aria-current="true"] {
   font-size: 0.92rem;
 }
 
-.section-head.notes-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 /* ── Daily verse ───────────────────────────────────────────── */
 
 .daily {
@@ -2841,6 +2834,29 @@ html[data-theme="candle"] .reading {
 
 .btn-primary:disabled {
   opacity: 0.5;
+  box-shadow: none;
+}
+
+/* Extra reading: the strong companion action beside the completed status. */
+.btn-extra {
+  background: linear-gradient(180deg, var(--pine), var(--pine-deep));
+  color: #ffffff;
+  border-color: rgba(9, 46, 26, 0.5);
+  box-shadow: 0 10px 22px -12px rgba(14, 63, 35, 0.85);
+  font-weight: 600;
+}
+
+.btn-extra:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+html[data-theme="candle"] .btn-extra {
+  color: #07130c;
+}
+
+.btn-extra:disabled {
+  opacity: 0.55;
   box-shadow: none;
 }
 
@@ -3442,175 +3458,6 @@ html[data-theme="candle"] .link-btn {
   line-height: 1.4;
   color: var(--on-bg-faint);
   text-align: center;
-}
-
-/* ── Notes ─────────────────────────────────────────────────── */
-
-.search {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
-  margin-bottom: 18px;
-}
-
-.search svg {
-  width: 17px;
-  height: 17px;
-  color: var(--on-bg-faint);
-  flex: none;
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--on-bg);
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
-}
-
-.search input::placeholder {
-  color: var(--on-bg-faint);
-}
-
-.search input:focus {
-  outline: none;
-}
-
-.notes-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 10px;
-}
-
-.note {
-  padding: 16px 18px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.03);
-  transition: border-color 0.16s ease, background 0.16s ease;
-}
-
-.note:hover {
-  border-color: rgba(217, 178, 95, 0.35);
-}
-
-.note.is-pinned {
-  border-color: rgba(217, 178, 95, 0.5);
-  background: rgba(217, 178, 95, 0.06);
-}
-
-.note-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.note-ref {
-  border: 0;
-  background: none;
-  padding: 0;
-  color: var(--gold-bright);
-  font-size: 0.92rem;
-  letter-spacing: 0.02em;
-  text-align: left;
-}
-
-.note-ref:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.note-date {
-  font-family: var(--font-sans);
-  font-size: 0.66rem;
-  color: var(--on-bg-faint);
-  flex: none;
-}
-
-.note-text {
-  margin: 0 0 10px;
-  font-size: 0.92rem;
-  line-height: 1.6;
-  color: var(--on-bg-soft);
-  white-space: pre-wrap;
-}
-
-.note-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.tag {
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--on-bg-faint);
-  border-radius: 999px;
-  padding: 3px 9px;
-  font-family: var(--font-sans);
-  font-size: 0.66rem;
-}
-
-.tag:hover {
-  border-color: var(--gold);
-  color: var(--gold-bright);
-}
-
-.note-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.note-action {
-  border: 0;
-  background: none;
-  padding: 0;
-  font-family: var(--font-sans);
-  font-size: 0.7rem;
-  letter-spacing: 0.03em;
-  color: var(--on-bg-faint);
-}
-
-.note-action:hover {
-  color: var(--gold-bright);
-}
-
-.note-action.danger:hover {
-  color: var(--red);
-}
-
-.empty {
-  text-align: center;
-  padding: 44px 16px;
-}
-
-.empty-mark {
-  font-size: 1.6rem;
-  color: var(--gold-bright);
-  opacity: 0.7;
-}
-
-.empty-title {
-  margin: 8px 0 2px;
-  font-size: 1.1rem;
-}
-
-.empty-hint {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  color: var(--on-bg-faint);
 }
 
 /* ── Footer ────────────────────────────────────────────────── */
@@ -4800,8 +4647,7 @@ html[data-theme="candle"] .toast button {
   .field input,
   .field textarea,
   .field select,
-  .select-trigger,
-  .search input {
+  .select-trigger {
     font-size: 16px;
   }
 }
@@ -4878,7 +4724,6 @@ html[data-theme="candle"] .toast button {
   .streak-card,
   .reading-actions,
   .board-tools,
-  .search,
   .section-head .btn {
     display: none !important;
   }
@@ -4889,17 +4734,6 @@ html[data-theme="candle"] .toast button {
 
   .view[hidden] {
     display: none !important;
-  }
-
-  .note {
-    break-inside: avoid;
-    border-color: #ccc;
-    background: #fff;
-  }
-
-  .note-text,
-  .note-ref {
-    color: #111;
   }
 }
 

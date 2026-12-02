@@ -142,20 +142,6 @@ export function formatReference(raw) {
   return assembleReference(parsed.book, parsed.chapter, parsed.verse);
 }
 
-export function parseTags(raw) {
-  const seen = new Set();
-  const tags = [];
-  String(raw || '').split(',').forEach((part) => {
-    const tag = part.trim().replace(/^#/, '').replace(/\s+/g, ' ').slice(0, 24);
-    if (!tag) return;
-    const key = tag.toLowerCase();
-    if (seen.has(key) || tags.length >= 8) return;
-    seen.add(key);
-    tags.push(tag);
-  });
-  return tags;
-}
-
 export function normalizeRoll(raw) {
   return String(raw || '')
     .trim()

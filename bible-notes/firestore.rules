@@ -12,11 +12,10 @@ rules_version = '2';
                              at registration; a full match transfers the entry
                              to the new browser.
    readers/{roll}/days/{d}   owner-only reading history (one doc per day).
-   readers/{roll}/notes/{n}  owner-only notes.
    board/{roll}              public projection used by the leaderboard.
    presence/{roll}           organizer-only lastSeen presence stamp.
 
-   The public board deliberately has no phone number, UID, notes, or reading
+   The public board deliberately has no phone number, UID, or reading
    history, so the sign-in pair and private entries stay private.
 
    Admin writes (earlyAccess/pastAccess toggles, member edits, deletions) come
@@ -134,21 +133,6 @@ service cloud.firestore {
           && request.resource.data.points <= 25
           && request.resource.data.updatedAt is number;
         allow delete: if isAdmin();
-      }
-
-      match /notes/{noteId} {
-        allow read: if isOwner(roll) || isAdmin();
-        allow create, update: if isOwner(roll)
-          && request.resource.data.id == noteId
-          && request.resource.data.text is string
-          && request.resource.data.text.size() <= 20000
-          && request.resource.data.ref is string
-          && request.resource.data.ref.size() <= 120
-          && request.resource.data.createdAt is number
-          && request.resource.data.updatedAt is number
-          && request.resource.data.tags is list
-          && request.resource.data.tags.size() <= 8;
-        allow delete: if isOwner(roll) || isAdmin();
       }
     }
 

@@ -1,24 +1,25 @@
 /* Local persistence. Everything here is device-local; Firestore sync lives in
-   backend.js. Notes are mirrored to Firestore when a profile exists. */
+   backend.js. Reading history is mirrored to Firestore when a profile exists. */
 import { EVENT } from './config.js';
-import { normalizeNote } from './notes.js';
 
 const P = 'xmas2026';
 const KEYS = {
   profile: `${P}.profile.v1`,
-  notes: `${P}.notes.v1`,
   reads: `${P}.reads.v1`,
   milestones: `${P}.milestones.v1`,
   cache: `${P}.cache.v1`,
   theme: `${P}.theme.v1`,
   font: `${P}.font.v1`,
-  legacyNotes: 'bible-notes.notes.v1',
   legacyTheme: 'bible-notes.theme.v1'
 };
 
 /* Kept outside KEYS so clearing app data (logout, reset) does not bring the
    first-visit tour back. */
 const TOUR_KEY = `${P}.tour.v1`;
+
+/* Notes were removed from the app. These keys may still exist on older
+   devices; they are purged instead of read or written. */
+const REMOVED_NOTE_KEYS = [`${P}.notes.v1`, 'bible-notes.notes.v1'];
 
 export function readJSON(key, fallback) {
   try {
@@ -66,6 +67,11 @@ export function markTourSeen() {
 
 export function clearData() {
   Object.values(KEYS).forEach((key) => removeKey(key));
+  purgeNotes();
+}
+
+export function purgeNotes() {
+  REMOVED_NOTE_KEYS.forEach((key) => removeKey(key));
 }
 
 export function clearDemo() {
@@ -108,26 +114,6 @@ export function loadReads() {
 
 export function saveReads(reads) {
   return writeJSON(KEYS.reads, reads);
-}
-
-export function loadNotes() {
-  const fresh = readJSON(KEYS.notes, null);
-  if (Array.isArray(fresh)) {
-    return fresh.map(normalizeNote).filter(Boolean);
-  }
-
-  const legacy = readJSON(KEYS.legacyNotes, null);
-  if (Array.isArray(legacy)) {
-    const migrated = legacy.map(normalizeNote).filter(Boolean);
-    writeJSON(KEYS.notes, migrated);
-    return migrated;
-  }
-
-  return [];
-}
-
-export function saveNotes(notes) {
-  return writeJSON(KEYS.notes, notes.slice(0, EVENT.maxNotes));
 }
 
 export function loadMilestones() {
@@ -233,12 +219,11 @@ export async function copyText(text) {
 
 export function exportBackup(state) {
   return JSON.stringify({
-    app: 'Christmas 2026 · Bible Notes',
-    version: 2,
+    app: 'Advent 26',
+    version: 3,
     exportedAt: new Date().toISOString(),
     event: EVENT.id,
     profile: state.profile,
-    notes: state.notes,
     reads: state.reads,
     milestones: state.milestones
   }, null, 2);
@@ -248,16 +233,15 @@ export async function importBackup(file) {
   if (file.size > 5 * 1024 * 1024) throw new Error('That backup is too large.');
   const raw = await file.text();
   const data = JSON.parse(raw);
-  const notes = Array.isArray(data)
-    ? data
-    : Array.isArray(data.notes)
-      ? data.notes
-      : null;
-  if (!notes) throw new Error('Not a Bible Notes backup.');
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Not an Advent 26 backup.');
+  }
+  if (!data.reads && !data.profile && !data.milestones) {
+    throw new Error('Not an Advent 26 backup.');
+  }
 
   return {
     profile: data.profile && data.profile.roll ? data.profile : null,
-    notes: notes.map(normalizeNote).filter(Boolean),
     reads: normalizeReads(data.reads || {}),
     milestones: Array.isArray(data.milestones)
       ? [...new Set(data.milestones.filter((n) => Number.isFinite(n)).map(Number))]

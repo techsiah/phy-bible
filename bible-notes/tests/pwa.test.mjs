@@ -43,7 +43,7 @@ test('every manifest icon exists at its declared size', async () => {
 
 test('shortcuts point at real app views', async () => {
   const manifest = JSON.parse(await read('manifest.webmanifest'));
-  const allowed = new Set(['today', 'notes', 'together', 'journey']);
+  const allowed = new Set(['today', 'together', 'journey']);
 
   for (const shortcut of manifest.shortcuts || []) {
     const url = new URL(shortcut.url, 'https://example.test/');

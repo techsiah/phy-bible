@@ -3,7 +3,7 @@
 
    App files use network-first so a deploy is picked up on the next load. Vendor
    SDK files are versioned and immutable, so they stay cache-first. */
-const CACHE = 'xmas2026-shell-v56';
+const CACHE = 'xmas2026-shell-v57';
 
 const ASSETS = [
   './',
@@ -29,7 +29,6 @@ const ASSETS = [
   'js/refs.js',
   'js/streak.js',
   'js/store.js',
-  'js/notes.js',
   'js/select.js',
   'js/tour.js',
   'js/backend.js',

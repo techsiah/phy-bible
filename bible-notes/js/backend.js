@@ -3,13 +3,12 @@
    Firestore layout:
      readers/{roll}            private profile + stats (owner only)
      readers/{roll}/days/{d}   reading history (owner only)
-     readers/{roll}/notes/{n}  private notes (owner only)
      board/{roll}              public projection for the leaderboard
 
    A student signs in with their roll number and the phone number they
    registered with. There is no device code: registering that pair on a new
    device transfers the private entry to it automatically, so the same
-   student gets the same streak and notes on any device.
+   student gets the same streak on any device.
 
    The public projection in `board` means the phone number and private
    history never appear on the leaderboard.
@@ -178,7 +177,7 @@ function createFirestoreBackend(db, initialUid) {
   }
 
   /* Deleting a Firestore document does not delete its subcollections. Clear
-     private days and notes explicitly, then remove the parent documents. */
+     private days explicitly, then remove the parent documents. */
   async function deleteSubcollection(docRef, name) {
     const snap = await docRef.collection(name).get({ source: 'server' });
     const refs = [];
@@ -192,13 +191,8 @@ function createFirestoreBackend(db, initialUid) {
 
   async function deleteReaderEntry(key) {
     const ref = readerRef(key);
-    // Notes and day history are cleaned up best-effort so an older rules
-    // deployment cannot stop the profile itself from being removed.
-    try {
-      await deleteSubcollection(ref, 'notes');
-    } catch (err) {
-      console.warn('Could not clear notes for', key, err);
-    }
+    // Day history is cleaned up best-effort so an older rules deployment
+    // cannot stop the profile itself from being removed.
     try {
       await deleteSubcollection(ref, 'days');
     } catch (err) {
@@ -496,18 +490,6 @@ function createFirestoreBackend(db, initialUid) {
     },
     async saveDay(roll, day, data) {
       await readerRef(roll).collection('days').doc(day).set(data, { merge: true });
-    },
-    async getNotes(roll) {
-      const snap = await readerRef(roll).collection('notes').get();
-      const out = [];
-      snap.forEach((doc) => out.push({ ...doc.data(), id: doc.id }));
-      return out;
-    },
-    async saveNote(roll, note) {
-      await readerRef(roll).collection('notes').doc(note.id).set(note, { merge: true });
-    },
-    async deleteNote(roll, id) {
-      await readerRef(roll).collection('notes').doc(id).delete();
     },
     async listReaders() {
       // Primary source: board (public projection)

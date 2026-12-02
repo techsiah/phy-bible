@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Advent 26 · 25 Reflections · One Journey",
   "short_name": "Advent 26",
-  "description": "Jesus Youth · Pazhassi Raja College — 25 days of Advent readings, streaks, private notes, and a shared leaderboard.",
+  "description": "Jesus Youth · Pazhassi Raja College — 25 days of Advent readings, streaks, and a shared leaderboard.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./?source=pwa",
@@ -46,13 +46,6 @@
       "short_name": "Today",
       "description": "Open today's Advent door",
       "url": "./?view=today",
-      "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "My notes",
-      "short_name": "Notes",
-      "description": "Read and write your private notes",
-      "url": "./?view=notes",
       "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {

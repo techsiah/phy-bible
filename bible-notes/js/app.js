@@ -1,20 +1,19 @@
 /* Christmas 2026 — Jesus Youth · Pazhassi Raja College
-   Local-first reading, streaks, notes, and a shared leaderboard. */
+   Local-first reading, streaks, and a shared leaderboard. */
 import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, STAFF_ROLES, COUNTER_ACTIVITIES, yearLabel, readerKey, isStaff, staffId, roleLabel } from './config.js';
 import { PLAN, DAILY_VERSES, EDITION } from './plan.js';
 import { PLAN_ML } from './plan-ml.js';
 import { QUIZZES, QUIZ_REWARDS } from './quiz.js';
 import { QUIZZES_ML } from './quiz-ml.js';
 import {
-  BOOKS, chaptersFor, formatBookName, parseReference, assembleReference, formatReference,
-  parseTags, normalizeRoll, isValidRoll
+  BOOKS, chaptersFor, formatBookName, assembleReference,
+  normalizeRoll, isValidRoll
 } from './refs.js';
 import {
   dayKey, daysBetween, dateForDay, eventPhase, todayIndex, dayPoints, computeStats,
   buildDayStates, formatLongDate, daysUntil, canMarkDay
 } from './streak.js';
 import * as store from './store.js';
-import { normalizeNote, mergeNotes, noteMatches } from './notes.js';
 import { initBackend } from './backend.js';
 import { enhanceSelects } from './select.js';
 import { createTour } from './tour.js';
@@ -49,7 +48,6 @@ const dom = {
   passageText: $('passageText'),
   readingPrompt: $('readingPrompt'),
   markReadBtn: $('markReadBtn'),
-  writeNoteBtn: $('writeNoteBtn'),
   extraReadBtn: $('extraReadBtn'),
   readStatus: $('readStatus'),
   counterActivityBox: $('counterActivityBox'),
@@ -73,10 +71,6 @@ const dom = {
   exportBoard: $('exportBoard'),
   boardList: $('boardList'),
   boardFoot: $('boardFoot'),
-  noteSearch: $('noteSearch'),
-  newNoteBtn: $('newNoteBtn'),
-  notesList: $('notesList'),
-  notesEmpty: $('notesEmpty'),
   settingsDialog: $('settingsDialog'),
   closeSettings: $('closeSettings'),
   profileSummary: $('profileSummary'),
@@ -94,7 +88,7 @@ const dom = {
   headerUserName: $('headerUserName'),
   headerGreetingSub: $('headerGreetingSub'),
   openReadingBtn: $('openReadingBtn'),
-  quickReflectBtn: $('quickReflectBtn'),
+  quickExtraBtn: $('quickExtraBtn'),
   quickStreakBtn: $('quickStreakBtn'),
   quickBoardBtn: $('quickBoardBtn'),
   centerActionBtn: $('centerActionBtn'),
@@ -147,13 +141,6 @@ const dom = {
   deptList: $('deptList'),
   bookList: $('bookList'),
   chapterList: $('chapterList'),
-  noteDialog: $('noteDialog'),
-  noteForm: $('noteForm'),
-  noteDialogTitle: $('noteDialogTitle'),
-  noteRef: $('noteRef'),
-  noteText: $('noteText'),
-  noteTags: $('noteTags'),
-  noteCancel: $('noteCancel'),
   extraDialog: $('extraDialog'),
   extraForm: $('extraForm'),
   extraBook: $('extraBook'),
@@ -176,7 +163,6 @@ const dom = {
   dayCompleteStreak: $('dayCompleteStreak'),
   dayCompletePoints: $('dayCompletePoints'),
   dayCompleteDays: $('dayCompleteDays'),
-  dayCompleteNoteBtn: $('dayCompleteNoteBtn'),
   dayCompleteClose: $('dayCompleteClose'),
   quizDialog: $('quizDialog'),
   quizForm: $('quizForm'),
@@ -205,7 +191,6 @@ const state = {
   profile: null,
   reader: null,
   reads: {},
-  notes: [],
   milestones: [],
   stats: computeStats({}, dayKey(), EVENT),
   today: dayKey(),
@@ -216,8 +201,6 @@ const state = {
   earlyAccess: false,
   pastAccess: false,
   cache: null,
-  noteQuery: '',
-  editingNoteId: null,
   entered: false,
   loadingBoard: false,
   warning: null,
@@ -233,7 +216,7 @@ let onboardingRestore = false;
 let onboardingType = 'student'; // 'student' | 'staff'
 
 /* Tab order drives swipe direction, view transitions, and history. */
-const VIEW_ORDER = ['today', 'journey', 'together', 'notes'];
+const VIEW_ORDER = ['today', 'journey', 'together'];
 const viewScroll = new Map();
 
 /* ── Small helpers ─────────────────────────────────────────── */
@@ -339,7 +322,7 @@ const ONBOARD_STEPS = {
   restore: [
     { label: 'Finding your entry…', hint: 'Matching the details you registered with.' },
     { label: 'Checking your streak…', hint: 'Counting the days you have already read.' },
-    { label: 'Bringing back your notes…', hint: 'Your private notes stay private.' },
+    { label: 'Preparing your calendar…', hint: 'Twenty-five days of Advent, ready to open.' },
     { label: 'Almost there…', hint: 'Thanks for waiting.' }
   ]
 };
@@ -394,7 +377,7 @@ async function celebrateOnboarding(kind, reader) {
   let message = `Welcome, ${firstName}. Your 25-day journey starts now.`;
   if (kind === 'restore') {
     title = 'Welcome back';
-    message = `Good to see you again, ${firstName}. Your streak and notes are restored.`;
+    message = `Good to see you again, ${firstName}. Your streak and points are restored.`;
   } else if (kind === 'returning') {
     title = 'Welcome back';
     message = `You are already registered, ${firstName}. Your entry is synced to this device.`;
@@ -709,6 +692,7 @@ function init() {
   state.phase = eventPhase(state.today, EVENT.start, EVENT.end);
   state.selectedDay = state.phase === 'before' ? 1 : state.phase === 'after' ? PLAN.length : clamp(currentTodayIndex(), 1, PLAN.length);
   store.clearDemo(); // purge legacy demo accounts from local storage
+  store.purgeNotes(); // notes were removed; delete any copies left on this device
   applyTheme(store.getTheme());
   applyFont(store.getFont());
   populateStatic();
@@ -717,7 +701,6 @@ function init() {
 
   state.profile = store.loadProfile();
   state.reads = store.loadReads();
-  state.notes = store.loadNotes();
   state.milestones = store.loadMilestones();
   state.cache = store.loadCache();
   recompute();
@@ -730,7 +713,7 @@ function init() {
 
   // Home-screen shortcuts and manifest shortcuts queue a view on <html>.
   const startView = document.documentElement.dataset.startView;
-  if (startView && ['today', 'notes', 'together', 'journey'].includes(startView)) {
+  if (startView && ['today', 'together', 'journey'].includes(startView)) {
     openApp();
     switchView(startView);
   }
@@ -762,12 +745,11 @@ async function revokeDeletedAccount() {
   state.earlyAccess = false;
   state.pastAccess = false;
   state.reads = {};
-  state.notes = [];
   state.milestones = [];
   store.clearData();
   await safe(() => state.backend && state.backend.signOut());
   recompute();
-  [dom.settingsDialog, dom.noteDialog, dom.recoveryDialog, dom.dayCompleteDialog, dom.quizDialog, dom.onboarding].forEach((dlg) => {
+  [dom.settingsDialog, dom.recoveryDialog, dom.dayCompleteDialog, dom.quizDialog, dom.onboarding].forEach((dlg) => {
     if (dlg && dlg.open) closeDialog(dlg);
   });
   renderCover();
@@ -882,17 +864,14 @@ async function hydrate(options = {}) {
   }
 
   const key = readerKey(state.profile);
-  const localNotes = state.notes;
   let reader;
   let board;
   let remoteDays;
-  let remoteNotes;
   try {
-    [reader, board, remoteDays, remoteNotes] = await Promise.all([
+    [reader, board, remoteDays] = await Promise.all([
       state.backend.getReader(key),
       state.backend.getBoard(key),
-      state.backend.getDays(key),
-      state.backend.getNotes(key)
+      state.backend.getDays(key)
     ]);
   } catch (err) {
     // Never replace a synced entry with an empty local copy just because a
@@ -911,7 +890,6 @@ async function hydrate(options = {}) {
 
   const merged = mergeReads(state.reads, remoteDays || {});
   state.reads = merged.reads;
-  state.notes = mergeNotes(state.notes, remoteNotes || []);
   if (reader) state.profile = { ...state.profile, ...reader };
   state.reader = reader || null;
   state.milestones = uniqueNumbers([
@@ -920,7 +898,7 @@ async function hydrate(options = {}) {
   ]);
   recompute();
   persist();
-  await pushChanged(merged.changed, localNotes, remoteNotes || []);
+  await pushChanged(merged.changed);
   return true;
 }
 
@@ -973,7 +951,6 @@ function recompute() {
 function persist() {
   if (state.profile) store.saveProfile(state.profile);
   store.saveReads(state.reads);
-  store.saveNotes(state.notes);
   store.saveMilestones(state.milestones);
 }
 
@@ -992,18 +969,10 @@ async function pushDay(day) {
 
 /* Upload only what changed locally, so opening the app does not rewrite every
    document (Firestore counts each write against the free daily quota). */
-async function pushChanged(changedDays, localNotes, remoteNotes) {
+async function pushChanged(changedDays) {
   if (!state.backend || !state.profile) return;
-  const key = readerKey(state.profile);
   try {
     for (const day of changedDays) await pushDay(day);
-    const remoteById = new Map((remoteNotes || []).map((note) => [note.id, note]));
-    for (const note of state.notes) {
-      const remote = remoteById.get(note.id);
-      if (!remote || (Number(note.updatedAt) || 0) > (Number(remote.updatedAt) || 0)) {
-        await state.backend.saveNote(key, note);
-      }
-    }
     await syncReader();
   } catch (err) {
     console.warn('Sync deferred', err);
@@ -1012,10 +981,8 @@ async function pushChanged(changedDays, localNotes, remoteNotes) {
 
 async function pushLocal() {
   if (!state.backend || !state.profile) return;
-  const key = readerKey(state.profile);
   try {
     for (const day of Object.keys(state.reads)) await pushDay(day);
-    for (const note of state.notes) await state.backend.saveNote(key, note);
     await syncReader();
   } catch (err) {
     console.warn('Sync deferred', err);
@@ -1063,12 +1030,12 @@ function updateSyncNotes() {
   const connected = Boolean(state.backend);
   if (dom.syncNote) {
     dom.syncNote.textContent = connected
-      ? 'Your notes and reading history sync privately. Only your name, roll, gender, department, year, program, streak and points are public.'
+      ? 'Your reading history syncs privately. Only your name, roll, gender, department, year, program, streak and points are public.'
       : (state.warning || 'Cannot reach the reading server. Check your connection and try again.');
   }
   if (dom.syncNote2) {
     dom.syncNote2.textContent = connected
-      ? 'Notes and reading history sync privately to your roll number and registration details. Only you can open them.'
+      ? 'Your reading history syncs privately to your roll number and registration details.'
       : (state.warning || 'The reading server is unavailable right now.');
   }
 }
@@ -1345,7 +1312,7 @@ function renderAdvent() {
         dom.adventHint.textContent = `The calendar opens in ${days} day${days === 1 ? '' : 's'}.`;
       }
     } else if (state.phase === 'after') {
-      dom.adventHint.textContent = 'The calendar is complete. Every door stays open for reading and notes.';
+      dom.adventHint.textContent = 'The calendar is complete. Every door stays open for reading.';
     } else {
       dom.adventHint.textContent = `Today is Day ${currentTodayIndex()}. Only today’s reading counts toward your streak.`;
     }
@@ -1443,7 +1410,6 @@ function renderReading() {
     }
     if (dom.readingPrompt) dom.readingPrompt.textContent = 'Prepare your heart. The Word is on its way.';
     if (dom.markReadBtn) dom.markReadBtn.hidden = true;
-    if (dom.writeNoteBtn) dom.writeNoteBtn.hidden = true;
     if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
     if (dom.counterActivityBox) dom.counterActivityBox.hidden = true;
     if (dom.readStatus) dom.readStatus.textContent = `Begins in ${daysUntil(EVENT.start, state.today)} days.`;
@@ -1464,7 +1430,6 @@ function renderReading() {
     }
     if (dom.readingPrompt) dom.readingPrompt.textContent = '';
     if (dom.markReadBtn) dom.markReadBtn.hidden = true;
-    if (dom.writeNoteBtn) dom.writeNoteBtn.hidden = true;
     if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
     if (dom.counterActivityBox) dom.counterActivityBox.hidden = true;
     if (dom.readStatus) dom.readStatus.textContent = `Opens ${formatLongDate(selectedDate)}.`;
@@ -1487,7 +1452,6 @@ function renderReading() {
     }
     if (dom.readingPrompt) dom.readingPrompt.textContent = '';
     if (dom.markReadBtn) dom.markReadBtn.hidden = true;
-    if (dom.writeNoteBtn) dom.writeNoteBtn.hidden = true;
     if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
     if (dom.counterActivityBox) dom.counterActivityBox.hidden = true;
     if (dom.readStatus) dom.readStatus.textContent = 'This day is closed. Only an organizer can reopen past days.';
@@ -1537,16 +1501,12 @@ function renderReading() {
   if (isPast) {
     stopReadTimer();
     if (dom.markReadBtn) dom.markReadBtn.hidden = true;
-    if (dom.writeNoteBtn) {
-      dom.writeNoteBtn.hidden = false;
-      dom.writeNoteBtn.textContent = 'Add a note';
-    }
     if (dom.extraReadBtn) dom.extraReadBtn.hidden = true;
     if (dom.counterActivityBox) dom.counterActivityBox.hidden = true;
     if (dom.readStatus) {
       dom.readStatus.textContent = data.planRead
         ? `Read on ${formatLongDate(selectedDate)} · ${dayPoints(data, EVENT.points)} points`
-        : 'Organizer access · reading and notes only. This day cannot be completed or added to your streak.';
+        : 'Organizer access · reading only. This day cannot be completed or added to your streak.';
     }
     return;
   }
@@ -1558,10 +1518,6 @@ function renderReading() {
   if (dom.markReadBtn) {
     ensureReadTimer(selectedDate, data, today, gain);
     updateMarkReadButton(selectedDate, data, today, gain);
-  }
-  if (dom.writeNoteBtn) {
-    dom.writeNoteBtn.hidden = false;
-    dom.writeNoteBtn.textContent = data.planRead || selectedDate < state.today ? 'Add a note' : 'Write a note';
   }
   if (dom.extraReadBtn) {
     dom.extraReadBtn.hidden = !today;
@@ -1708,72 +1664,6 @@ function renderJourney() {
   }
 }
 
-function renderNotes() {
-  if (!dom.notesList) return;
-  const visible = state.notes
-    .filter((note) => noteMatches(note, state.noteQuery))
-    .sort((a, b) => (Number(b.pinned) - Number(a.pinned)) || (b.updatedAt - a.updatedAt));
-
-  const fragment = document.createDocumentFragment();
-  visible.forEach((note) => {
-    const item = el('li', `note${note.pinned ? ' is-pinned' : ''}`);
-    item.dataset.id = note.id;
-
-    const top = el('div', 'note-top');
-    const refButton = document.createElement('button');
-    refButton.type = 'button';
-    refButton.className = 'note-ref';
-    refButton.dataset.act = 'copy';
-    refButton.textContent = note.ref || 'Note';
-    refButton.title = 'Copy reference';
-    top.append(refButton, el('span', 'note-date', store.formatDate(note.updatedAt)));
-    item.append(top);
-
-    if (note.text) item.append(el('p', 'note-text', note.text));
-
-    if (note.tags.length) {
-      const tags = el('div', 'note-tags');
-      note.tags.forEach((tag) => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'tag';
-        chip.dataset.act = 'tag';
-        chip.dataset.tag = tag;
-        chip.textContent = `#${tag}`;
-        tags.append(chip);
-      });
-      item.append(tags);
-    }
-
-    const actions = el('div', 'note-actions');
-    const action = (act, label, extra) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `note-action${extra ? ` ${extra}` : ''}`;
-      button.dataset.act = act;
-      button.textContent = label;
-      return button;
-    };
-    actions.append(
-      action('pin', note.pinned ? 'Unpin' : 'Pin'),
-      action('edit', 'Edit'),
-      action('delete', 'Delete', 'danger')
-    );
-    item.append(actions);
-    fragment.append(item);
-  });
-  dom.notesList.replaceChildren(fragment);
-
-  if (dom.notesEmpty) {
-    dom.notesEmpty.hidden = visible.length > 0;
-    if (!visible.length) {
-      dom.notesEmpty.textContent = state.noteQuery
-        ? `No notes match “${state.noteQuery}”.`
-        : 'Your margins are waiting. Write your first note from Today.';
-    }
-  }
-}
-
 function renderBoard() {
   if (!dom.boardList) return;
   const cache = state.cache;
@@ -1852,7 +1742,7 @@ function renderBoard() {
   }
 
   if (dom.boardFoot) {
-    dom.boardFoot.textContent = `Updated ${new Date(cache.at).toLocaleTimeString()} · Phone numbers & notes stay private.`;
+    dom.boardFoot.textContent = `Updated ${new Date(cache.at).toLocaleTimeString()} · Phone numbers stay private.`;
   }
 }
 
@@ -1920,7 +1810,6 @@ function renderAll() {
   renderToday();
   renderStreak();
   renderJourney();
-  renderNotes();
   renderProfile();
   renderBoard();
   updateSyncNotes();
@@ -1965,6 +1854,7 @@ function renderAll() {
 
 function switchView(view, options = {}) {
   if (!view) return;
+  if (!VIEW_ORDER.includes(view)) view = 'today';
   const previous = state.view;
   const changed = previous !== view;
 
@@ -1979,7 +1869,6 @@ function switchView(view, options = {}) {
     button.setAttribute('aria-current', String(button.dataset.view === view));
   });
   if (view === 'together') loadBoard(false);
-  if (view === 'notes') renderNotes();
   if (view === 'journey') renderJourney();
 
   const restore = changed ? (viewScroll.get(view) || 0) : 0;
@@ -2183,7 +2072,7 @@ function updateOnboardingText() {
 
 /* Restore mode asks for the roll number and the details used at
    registration (phone, department, year, program), so a returning student
-   can pull their streak and notes onto a new device. Staff restore needs
+   can pull their streak and points onto a new device. Staff restore needs
    only the phone number. */
 function setRestoreMode(on) {
   onboardingRestore = on;
@@ -2290,7 +2179,7 @@ async function submitOnboarding(event) {
       await celebrateOnboarding('restore', reader || state.profile);
       closeDialog(dom.onboarding);
       enterApp();
-      showToast('Welcome back. Your streak and notes are restored.');
+      showToast('Welcome back. Your streak and points are restored.');
     } catch (err) {
       if (err.code === 'PHONE_MISMATCH') {
         dom.obError.textContent = staffMode
@@ -2353,7 +2242,7 @@ async function submitOnboarding(event) {
       store.saveProfile(profile);
 
       // Load the synced entry for this roll. On a returning student this
-      // restores the existing streak, notes, and profile details.
+      // restores the existing streak and profile details.
       const restored = await hydrate({ claim: false });
       if (!restored) throw new Error('Could not load your saved entry. Try again.');
       await loadAccessFlags();
@@ -2847,89 +2736,6 @@ async function submitExtra(event) {
   if (ok) closeDialog(dom.extraDialog);
 }
 
-/* ── Notes ─────────────────────────────────────────────────── */
-
-function openNote(note) {
-  if (!note && !requireProfile()) return;  // new note needs registration; editing existing is fine
-  if (!dom.noteDialog) return;
-  state.editingNoteId = note ? note.id : null;
-  dom.noteDialogTitle.textContent = note ? 'Edit note' : 'New note';
-  dom.noteRef.value = note ? note.ref : currentPlan().ref;
-  dom.noteText.value = note ? note.text : '';
-  dom.noteTags.value = note ? note.tags.join(', ') : '';
-  openDialog(dom.noteDialog);
-  window.setTimeout(() => dom.noteText?.focus(), 100);
-}
-
-async function submitNote(event) {
-  event.preventDefault();
-  const ref = formatReference(dom.noteRef.value);
-  const text = dom.noteText.value.trim();
-  const tags = parseTags(dom.noteTags.value);
-  if (!ref && !text) {
-    showToast('Write a reference or a note first.');
-    dom.noteRef.focus();
-    return;
-  }
-
-  const now = Date.now();
-  let note;
-  if (state.editingNoteId) {
-    note = state.notes.find((entry) => entry.id === state.editingNoteId);
-    if (!note) {
-      state.editingNoteId = null;
-      return submitNote(event);
-    }
-    Object.assign(note, { ref, text, tags, updatedAt: now });
-  } else {
-    note = normalizeNote({ ref, text, tags, createdAt: now, updatedAt: now });
-    state.notes.unshift(note);
-  }
-
-  persist();
-  renderNotes();
-  closeDialog(dom.noteDialog);
-  state.editingNoteId = null;
-  try {
-    if (state.backend && state.profile) await state.backend.saveNote(readerKey(state.profile), note);
-    showToast('Note saved.');
-  } catch (err) {
-    showToast('Saved on this device. It will sync when you reconnect.');
-  }
-}
-
-async function deleteNote(id) {
-  const index = state.notes.findIndex((note) => note.id === id);
-  if (index < 0) return;
-  const removed = state.notes.splice(index, 1)[0];
-  persist();
-  renderNotes();
-  if (state.backend && state.profile) {
-    await safe(() => state.backend.deleteNote(readerKey(state.profile), id));
-  }
-  showToast('Note deleted.', {
-    label: 'Undo',
-    onClick: async () => {
-      state.notes.push(removed);
-      persist();
-      renderNotes();
-      if (state.backend && state.profile) await safe(() => state.backend.saveNote(readerKey(state.profile), removed));
-      showToast('Note restored.');
-    }
-  });
-}
-
-async function togglePin(id) {
-  const note = state.notes.find((entry) => entry.id === id);
-  if (!note) return;
-  note.pinned = !note.pinned;
-  note.updatedAt = Date.now();
-  persist();
-  renderNotes();
-  if (state.backend && state.profile) await safe(() => state.backend.saveNote(readerKey(state.profile), note));
-  showToast(note.pinned ? 'Pinned to the top.' : 'Unpinned.');
-}
-
 /* ── Leaderboard ───────────────────────────────────────────── */
 
 async function loadBoard(force) {
@@ -2991,26 +2797,25 @@ function openSettings() {
 }
 
 function exportBackup() {
-  if (!state.profile && !state.notes.length) {
+  if (!state.profile) {
     showToast('There is nothing to back up yet.');
     return;
   }
   const text = store.exportBackup(state);
-  store.download(`christmas-2026-notes-${dayKey()}.json`, text);
+  store.download(`christmas-2026-backup-${dayKey()}.json`, text);
   showToast('Backup downloaded.');
 }
 
 async function importBackup(file) {
   try {
     const data = await store.importBackup(file);
-    state.notes = mergeNotes(state.notes, data.notes);
     state.reads = mergeReads(state.reads, data.reads);
     state.milestones = uniqueNumbers([...state.milestones, ...data.milestones]);
     recompute();
     persist();
     await pushLocal();
     renderAll();
-    showToast(`Imported ${data.notes.length} note${data.notes.length === 1 ? '' : 's'}.`);
+    showToast('Backup imported.');
   } catch (err) {
     showToast('That file is not a Christmas 2026 backup.');
   }
@@ -3027,7 +2832,7 @@ function showRecovery() {
       ? (isStaff(state.profile)
         ? 'This staff entry is registered with a different phone number. Start over and enter the same phone number you used the first time.'
         : `“${state.profile.roll}” is registered with different details. Start over and enter the same phone number, department, and year you used the first time.`)
-      : 'Your notes are safe on this device. Check your connection and try again.';
+      : 'Your readings are safe on this device. Check your connection and try again.';
   }
   dom.recoveryRoll.textContent = isStaff(state.profile)
     ? (roleLabel(state.profile.role) || 'Staff')
@@ -3041,14 +2846,14 @@ async function retryRecovery() {
   const ok = await hydrate();
   if (ok) {
     enterApp();
-    showToast('Welcome back. Your streak and notes are restored.');
+    showToast('Welcome back. Your streak and points are restored.');
   } else {
     showRecovery();
   }
 }
 
 function resetThisDevice() {
-  if (!window.confirm('Remove this device’s profile, notes, streak, and cache? Export a backup first if you need it.')) return;
+  if (!window.confirm('Remove this device’s profile, streak, and cache? Export a backup first if you need it.')) return;
   store.clearData();
   store.clearDemo();
   if (state.backend) state.backend.signOut();
@@ -3056,7 +2861,7 @@ function resetThisDevice() {
 }
 
 async function leaveDevice() {
-  if (!window.confirm('Remove this student from this device? Notes and streak are kept in Firebase if you are online, but local copies will be deleted. Export a backup first if you need it.')) return;
+  if (!window.confirm('Remove this student from this device? Streak and points are kept in Firebase if you are online, but local copies will be deleted. Export a backup first if you need it.')) return;
   await safe(() => state.backend && state.backend.signOut());
   store.clearData();
   window.location.reload();
@@ -3121,12 +2926,6 @@ function setBibleLang(lang) {
   renderReading();
 }
 
-function isTyping(target) {
-  if (!target) return false;
-  const tag = target.tagName;
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
-}
-
 function bindEvents() {
   if (dom.openBtn) dom.openBtn.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -3185,8 +2984,8 @@ function bindEvents() {
       scrollToReadingStart({ smooth: true });
     });
   }
-  if (dom.quickReflectBtn) {
-    dom.quickReflectBtn.addEventListener('click', () => openNote());
+  if (dom.quickExtraBtn) {
+    dom.quickExtraBtn.addEventListener('click', () => openExtraDialog());
   }
   if (dom.quickStreakBtn) {
     dom.quickStreakBtn.addEventListener('click', () => switchView('journey'));
@@ -3195,7 +2994,7 @@ function bindEvents() {
     dom.quickBoardBtn.addEventListener('click', () => switchView('together'));
   }
   if (dom.centerActionBtn) {
-    dom.centerActionBtn.addEventListener('click', () => openNote());
+    dom.centerActionBtn.addEventListener('click', () => openExtraDialog());
   }
 
   if (dom.settingsBtn) dom.settingsBtn.addEventListener('click', openSettings);
@@ -3297,7 +3096,6 @@ function bindEvents() {
     quizState = null;
   });
   if (dom.counterActivityBtn) dom.counterActivityBtn.addEventListener('click', toggleCounterActivity);
-  if (dom.writeNoteBtn) dom.writeNoteBtn.addEventListener('click', () => openNote(null));
   if (dom.extraReadBtn) dom.extraReadBtn.addEventListener('click', openExtraDialog);
 
   if (dom.adventStrip) dom.adventStrip.addEventListener('click', (event) => {
@@ -3327,32 +3125,6 @@ function bindEvents() {
   if (dom.refreshBoard) dom.refreshBoard.addEventListener('click', () => loadBoard(true));
   if (dom.exportBoard) dom.exportBoard.addEventListener('click', exportBoardCsv);
 
-  if (dom.noteSearch) dom.noteSearch.addEventListener('input', () => {
-    state.noteQuery = dom.noteSearch.value.trim();
-    renderNotes();
-  });
-  if (dom.newNoteBtn) dom.newNoteBtn.addEventListener('click', () => openNote(null));
-  if (dom.notesList) dom.notesList.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-act]');
-    if (!button) return;
-    const item = button.closest('.note');
-    const note = item && state.notes.find((entry) => entry.id === item.dataset.id);
-    if (!note) return;
-    const act = button.dataset.act;
-    if (act === 'copy') store.copyText(note.ref).then((ok) => showToast(ok ? 'Reference copied.' : 'Could not copy.'));
-    if (act === 'tag') {
-      dom.noteSearch.value = button.dataset.tag || '';
-      state.noteQuery = dom.noteSearch.value.trim();
-      renderNotes();
-    }
-    if (act === 'pin') togglePin(note.id);
-    if (act === 'edit') openNote(note);
-    if (act === 'delete') deleteNote(note.id);
-  });
-
-  if (dom.noteForm) dom.noteForm.addEventListener('submit', submitNote);
-  if (dom.noteCancel) dom.noteCancel.addEventListener('click', () => closeDialog(dom.noteDialog));
-
   if (dom.extraForm) dom.extraForm.addEventListener('submit', submitExtra);
   if (dom.extraCancel) dom.extraCancel.addEventListener('click', () => closeDialog(dom.extraDialog));
   if (dom.extraBook) dom.extraBook.addEventListener('input', updateExtraPreview);
@@ -3363,13 +3135,6 @@ function bindEvents() {
   if (dom.recoveryReset) dom.recoveryReset.addEventListener('click', resetThisDevice);
   if (dom.recoveryClose) dom.recoveryClose.addEventListener('click', () => closeDialog(dom.recoveryDialog));
   if (dom.dayCompleteClose) dom.dayCompleteClose.addEventListener('click', () => closeDialog(dom.dayCompleteDialog));
-  if (dom.dayCompleteNoteBtn) {
-    dom.dayCompleteNoteBtn.addEventListener('click', () => {
-      closeDialog(dom.dayCompleteDialog);
-      const entry = currentEntry(state.selectedDay) || PLAN[state.selectedDay - 1];
-      openNote(null, entry && entry.ref ? entry.ref : '');
-    });
-  }
 
   window.addEventListener('online', () => {
     updateSyncNotes();
@@ -3384,20 +3149,6 @@ function bindEvents() {
   });
 
   bindAppShell();
-
-  document.addEventListener('keydown', (event) => {
-    const mod = event.ctrlKey || event.metaKey;
-    if (mod && event.key.toLowerCase() === 's' && dom.noteDialog && dom.noteDialog.open) {
-      event.preventDefault();
-      submitNote(new Event('submit', { cancelable: true }));
-      return;
-    }
-    if (event.key === '/' && !isTyping(event.target)) {
-      event.preventDefault();
-      switchView('notes');
-      dom.noteSearch?.focus();
-    }
-  });
 }
 
 /* ── Start ─────────────────────────────────────────────────── */

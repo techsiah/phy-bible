@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Jesus Youth · Pazhassi Raja College — Christmas 2026 Advent reading, streaks, private notes, and leaderboards.",
+  "description": "Jesus Youth · Pazhassi Raja College — Christmas 2026 Advent reading, streaks, and leaderboards.",
   "scripts": {
     "test": "node --test",
     "plan": "node tools/fetch-cpdv.mjs",

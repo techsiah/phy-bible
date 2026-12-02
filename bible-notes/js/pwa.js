@@ -9,7 +9,7 @@ const installSettingsBtn = document.getElementById('installSettingsBtn');
 const installNote = document.getElementById('installNote');
 
 const DISPLAY_MODES = ['standalone', 'minimal-ui', 'fullscreen', 'window-controls-overlay'];
-const VIEWS = ['today', 'notes', 'together', 'journey'];
+const VIEWS = ['today', 'together', 'journey'];
 
 const ua = navigator.userAgent || '';
 const isIos = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -57,7 +57,7 @@ function refresh() {
     setControls({ header: true, settings: true, label: 'Install app' });
     setNote(isAndroid
       ? 'Install to open full screen, keep your streak offline, and launch straight from your home screen.'
-      : 'Install for a full-screen window and offline access. Your notes stay on this device.');
+      : 'Install for a full-screen window and offline access. Your readings stay on this device.');
     return;
   }
 
@@ -120,7 +120,7 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refresh();
 });
 
-/* App shortcuts open ./?view=notes. Let the main controller decide when to
+/* App shortcuts open ./?view=today. Let the main controller decide when to
    enter, but strip the parameter so a later refresh starts at the cover. */
 function consumeShortcut() {
   const params = new URLSearchParams(location.search);

@@ -2,8 +2,7 @@
 
 A private Advent reading companion for **Jesus Youth · Pazhassi Raja College**.
 One door opens each day from **December 1 to December 25, 2026** (IST). Read the
-day's passage, keep a streak, write notes that only you can open, and compare
-streaks and points with the college.
+day's passage, keep a streak, and compare streaks and points with the college.
 
 - Scripture: **Catholic Public Domain Version (CPDV)**, bundled offline.
 - The 25 readings follow the **life of Jesus** through all four Gospels, from
@@ -45,8 +44,8 @@ HTTPS (or `localhost`) and the deployed site — not a `file://` page.
 | Windows / macOS (Chrome, Edge) | Click the install icon in the address bar, or **Settings → Install the app**. |
 | Firefox | Use the browser menu's **Add to Home Screen** / **Install** entry. |
 
-Once installed, long-press or right-click the icon for shortcuts to **Today**,
-**Notes**, and **Together**. The browser can also install straight from the web
+Once installed, long-press or right-click the icon for shortcuts to **Today**
+and **Together**. The browser can also install straight from the web
 manifest, so no app store or build step is involved.
 
 ---
@@ -98,22 +97,21 @@ unavailable until a real Firebase project is configured.
 | Data | Where | Who can read it |
 | --- | --- | --- |
 | Roll, name, gender, department, year, program, streak, points | `board/{roll}` | Everyone signed in |
-| Roll, phone, reading history, notes | `readers/{roll}` and its subcollections | Owner only |
+| Roll, phone, reading history | `readers/{roll}` and its `days` subcollection | Owner only |
 | Last-seen presence stamp | `presence/{roll}` | Organizers only |
 
-Notes and reading history are **never** included in the leaderboard. The public
-board is a separate projection, so the phone number and private entries stay out
-of it.
+Reading history is **never** included in the leaderboard. The public board is a
+separate projection, so the phone number and private entries stay out of it.
 
 Pages also load Google Analytics (`G-4NRB5PFSQ4`) for aggregate usage statistics
 such as visits and page views. It does not receive reader names, roll numbers,
-phone numbers, notes, or reading history.
+phone numbers, or reading history.
 
 The app signs each browser in anonymously only so it can reach Firestore. That
 session is not the student's identity and is never shown. A student's entry is
 opened by their **roll number** plus the **phone number, department, and year**
 they registered with. Entering the same details on another device transfers the
-private entry to that device, so streaks and notes follow the student.
+private entry to that device, so streaks follow the student.
 
 Staff register from the same **New registration** tab by choosing **Staff**. They
 do not have a roll number. A staff entry needs only a full name and phone number;
@@ -126,7 +124,7 @@ staff member can restore it on another device with the phone number alone.
 ## First visit
 
 A first-time visitor gets a short spotlight tour on the landing page: today's
-preview, the 25-day calendar, the reading card, streaks, private notes, the
+preview, the 25-day calendar, the reading card, streaks, extra reading, the
 leaderboard, and registration. **Next** and **Back** move through it, **Skip**
 closes it, and **Esc** exits at any time.
 
@@ -141,7 +139,7 @@ stored locally, so it does not return after logout or clearing app data.
 Every student entry is keyed by the roll number and protected by the registration
 details. On a new phone (or after clearing site data), open the app, tap
 **Already registered? Restore my entry**, choose the roll number, and enter the
-same phone number, department, and year. The streak, notes, and profile come
+same phone number, department, and year. The streak and profile come
 back. Staff choose **Staff** first and enter only their registered phone number.
 
 The server checks all four values (roll, phone, department, year) before it
@@ -202,10 +200,10 @@ The streak is **strict**: a missed IST day resets the current streak to zero at
 midnight. The longest streak and its milestone points are kept.
 
 A door can only be completed on its own IST day. Past doors stay open for
-reading and notes, but they can no longer be marked, so a latecomer cannot
+reading, but they can no longer be marked, so a latecomer cannot
 backfill missed days and claim their streak. Past doors are closed to readers by
 default; an organizer can reopen them for one reader with the **Past** toggle in
-the participants directory, and that access is still reading-and-notes only.
+the participants directory, and that access is still reading only.
 
 Two separate boards:
 
@@ -265,7 +263,6 @@ js/quiz.js                  Daily multiple-choice quiz questions
 js/refs.js                  Bible book list, reference parsing, roll normalization
 js/streak.js                Pure date, streak, and points functions
 js/store.js                 localStorage, migration, backup, theme
-js/notes.js                 Note normalization and merging
 js/backend.js               Firestore production backend
 js/tour.js                  First-visit spotlight tour engine
 js/app.js                   UI controller
@@ -278,10 +275,9 @@ tests/pwa.test.mjs          Manifest, icon, and offline-shell checks
 
 ### Migrating the old notes app
 
-The original app stored notes under `bible-notes.notes.v1`. On first load the new
-app reads that key, normalizes the notes, and copies them to
-`xmas2026.notes.v1`. The old theme preference is migrated too. Nothing is deleted
-from the old keys.
+The original app stored notes under `bible-notes.notes.v1`. Those notes are no
+longer part of this app, and any copies left in local storage are deleted on the
+next load. Only the old theme preference is migrated.
 
 ---
 
