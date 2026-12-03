@@ -85,6 +85,18 @@ export function clearDemo() {
   } catch (err) { /* ignore */ }
 }
 
+function validStamp(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function validInt(value, min, max) {
+  if (value == null || value === '') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
 export function normalizeReads(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
@@ -94,15 +106,23 @@ export function normalizeReads(raw) {
     const refs = Array.isArray(value.refs)
       ? value.refs.filter((ref) => typeof ref === 'string').map((ref) => ref.slice(0, 120)).slice(0, 4)
       : [];
+    const extraReadsAt = Array.isArray(value.extraReadsAt)
+      ? value.extraReadsAt.slice(0, 4).map((ts) => validStamp(ts))
+      : [];
     out[key] = {
       planRead: Boolean(value.planRead),
+      planReadAt: validStamp(value.planReadAt),
       extraReads,
       refs,
+      extraReadsAt,
       counterDone: Boolean(value.counterDone),
+      counterAt: validStamp(value.counterAt),
       quizDone: Boolean(value.quizDone),
-      quizPoints: value.quizPoints == null || !Number.isFinite(Number(value.quizPoints))
-        ? null
-        : Math.max(0, Math.min(10, Math.round(Number(value.quizPoints))))
+      quizPoints: validInt(value.quizPoints, 0, 10),
+      quizCorrect: validInt(value.quizCorrect, 0, 10),
+      quizTotal: validInt(value.quizTotal, 1, 10),
+      quizAt: validStamp(value.quizAt),
+      updatedAt: validStamp(value.updatedAt)
     };
   }
   return out;

@@ -90,3 +90,32 @@ test('quiz completion survives normalization and older records default to incomp
   assert.equal(reads['2026-12-02'].quizDone, false);
   assert.equal(reads['2026-12-02'].quizPoints, null);
 });
+
+test('normalizeReads preserves activity timings and quiz accuracy counts', () => {
+  const reads = normalizeReads({
+    '2026-12-03': {
+      planRead: true,
+      planReadAt: 1796264000000,
+      extraReads: 2,
+      refs: ['Psalm 23', 'Romans 8'],
+      extraReadsAt: [1796264200000, 1796264500000],
+      counterDone: true,
+      counterAt: 1796264100000,
+      quizDone: true,
+      quizPoints: 5,
+      quizCorrect: 2,
+      quizTotal: 3,
+      quizAt: 1796264050000,
+      updatedAt: 1796264500000
+    }
+  });
+
+  const day = reads['2026-12-03'];
+  assert.equal(day.planReadAt, 1796264000000);
+  assert.equal(day.quizAt, 1796264050000);
+  assert.equal(day.quizCorrect, 2);
+  assert.equal(day.quizTotal, 3);
+  assert.equal(day.counterAt, 1796264100000);
+  assert.deepEqual(day.extraReadsAt, [1796264200000, 1796264500000]);
+  assert.equal(day.updatedAt, 1796264500000);
+});

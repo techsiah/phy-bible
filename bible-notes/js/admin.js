@@ -3,8 +3,11 @@
    Admin & Organizer Portal Controller
    ============================================================ */
 
-import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, roleLabel } from './config.js';
+import { EVENT, DEPARTMENTS, YEARS, PROGRAMS, GENDERS, COUNTER_ACTIVITIES, roleLabel } from './config.js';
 import { initBackend } from './backend.js';
+import { PLAN } from './plan.js';
+import { QUIZ_REWARDS } from './quiz.js';
+import { dayKey, dateForDay, daysBetween, dayPoints, computeStats, formatLongDate } from './streak.js';
 
 // Firebase Google Auth is used here — no passcodes in source code.
 // Primary organizer UID is allowed directly; additional organizers can be
@@ -852,9 +855,274 @@ function initParticipantsFilters() {
 
 /* ── Participant Details Modal ─────────────────────────────── */
 
+let readerModalState = {
+  requestId: 0,
+  reader: null,
+  reads: {},
+  filter: 'up-to-today'
+};
+
+function formatIstDateTime(ts) {
+  const n = Number(ts);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata'
+  }).format(new Date(n));
+}
+
+function summarizeScoring(reads, today) {
+  const stats = computeStats(reads || {}, today, EVENT);
+  let planDays = 0;
+  let planPts = 0;
+  let extraCount = 0;
+  let extraPts = 0;
+  let quizCount = 0;
+  let quizPts = 0;
+
+  for (const key of stats.readDays) {
+    const entry = reads[key];
+    if (!entry) continue;
+    const totalDay = dayPoints(entry, EVENT.points);
+    const qPts = entry.planRead ? Math.max(0, Math.min(10, Number(entry.quizPoints) || 0)) : 0;
+    const readingOnly = Math.max(0, totalDay - qPts);
+    const pPts = entry.planRead ? EVENT.points.plan : 0;
+    if (entry.planRead) {
+      planDays += 1;
+      planPts += pPts;
+    }
+    const extras = Math.max(0, Math.min(EVENT.points.maxExtras, Number(entry.extraReads) || 0));
+    extraCount += extras;
+    extraPts += Math.max(0, readingOnly - pPts);
+    if (entry.planRead && (entry.quizDone || entry.quizPoints != null)) {
+      quizCount += 1;
+      quizPts += qPts;
+    }
+  }
+
+  return {
+    stats,
+    planDays,
+    planPts,
+    extraCount,
+    extraPts,
+    quizCount,
+    quizPts,
+    milestonePts: stats.milestonePoints,
+    milestones: stats.milestones
+  };
+}
+
+function formatQuizScoreLabel(entry) {
+  if (!entry) return 'Not taken';
+  const pts = entry.quizPoints != null ? Number(entry.quizPoints) : null;
+  if (entry.quizCorrect != null && entry.quizTotal != null) {
+    const ptText = pts != null ? ` (+${pts} ${pts === 1 ? 'pt' : 'pts'})` : '';
+    return `${entry.quizCorrect}/${entry.quizTotal} correct${ptText}`;
+  }
+  if (pts != null) {
+    const matchedIdx = QUIZ_REWARDS.indexOf(pts);
+    if (matchedIdx !== -1) {
+      return `${matchedIdx}/3 correct (+${pts} ${pts === 1 ? 'pt' : 'pts'})`;
+    }
+    return `+${pts} ${pts === 1 ? 'pt' : 'pts'}`;
+  }
+  if (entry.quizDone) return 'Completed (+0 pts)';
+  return 'Not taken';
+}
+
+function renderScoreBreakdown(reader, reads) {
+  const host = $('modalScoreBreakdown');
+  const noteEl = $('modalScoreTotalNote');
+  if (!host) return;
+
+  const today = dayKey();
+  const summary = summarizeScoring(reads, today);
+  const milestoneDetail = summary.milestones.length
+    ? summary.milestones.map((m) => `${m.label} (${m.days}d: +${m.points})`).join(' · ')
+    : 'No milestones yet';
+
+  if (noteEl) {
+    const boardPts = Number(reader && reader.points) || 0;
+    noteEl.textContent = boardPts === summary.stats.points
+      ? `Total: ${summary.stats.points} pts`
+      : `History total: ${summary.stats.points} pts · Synced board: ${boardPts} pts`;
+  }
+
+  host.innerHTML = `
+    <div class="score-tile">
+      <span class="score-tile-label">Daily Reading</span>
+      <strong class="score-tile-pts">+${summary.planPts} pts</strong>
+      <span class="score-tile-detail">${summary.planDays} ${summary.planDays === 1 ? 'day' : 'days'} × ${EVENT.points.plan} pts</span>
+    </div>
+    <div class="score-tile">
+      <span class="score-tile-label">Extra Readings</span>
+      <strong class="score-tile-pts">+${summary.extraPts} pts</strong>
+      <span class="score-tile-detail">${summary.extraCount} ${summary.extraCount === 1 ? 'passage' : 'passages'} logged</span>
+    </div>
+    <div class="score-tile">
+      <span class="score-tile-label">Quiz Bonus</span>
+      <strong class="score-tile-pts">+${summary.quizPts} pts</strong>
+      <span class="score-tile-detail">${summary.quizCount} ${summary.quizCount === 1 ? 'quiz' : 'quizzes'} scored</span>
+    </div>
+    <div class="score-tile">
+      <span class="score-tile-label">Milestones</span>
+      <strong class="score-tile-pts">+${summary.milestonePts} pts</strong>
+      <span class="score-tile-detail">${esc(milestoneDetail)}</span>
+    </div>
+  `;
+}
+
+function renderDayHistory() {
+  const host = $('modalDayHistory');
+  if (!host) return;
+
+  const reads = readerModalState.reads || {};
+  const filter = readerModalState.filter || 'up-to-today';
+  const today = dayKey();
+  const totalDays = daysBetween(EVENT.start, EVENT.end) + 1;
+  const items = [];
+
+  for (let dayNum = 1; dayNum <= totalDays; dayNum += 1) {
+    const date = dateForDay(EVENT.start, dayNum);
+    const entry = reads[date] || null;
+    const planEntry = PLAN.find((p) => p.day === dayNum);
+    const counterEntry = COUNTER_ACTIVITIES[dayNum - 1];
+    const extraCount = entry ? Math.max(0, Math.min(EVENT.points.maxExtras, Number(entry.extraReads) || 0)) : 0;
+    const hasActivity = Boolean(
+      entry && (entry.planRead || extraCount > 0 || entry.counterDone || entry.quizDone || entry.quizPoints != null)
+    );
+
+    let statusKey = 'future';
+    let statusLabel = 'Upcoming';
+    if (entry && entry.planRead && entry.counterDone && (entry.quizDone || entry.quizPoints != null)) {
+      statusKey = 'done';
+      statusLabel = 'Completed';
+    } else if (hasActivity) {
+      statusKey = 'partial';
+      statusLabel = 'Partial';
+    } else if (date === today) {
+      statusKey = 'today';
+      statusLabel = 'Today · Pending';
+    } else if (date < today) {
+      statusKey = 'missed';
+      statusLabel = 'Missed';
+    }
+
+    if (filter === 'up-to-today' && date > today && !hasActivity) continue;
+    if (filter === 'active' && !hasActivity) continue;
+    if (filter === 'missed' && statusKey !== 'missed') continue;
+
+    const totalPts = entry ? dayPoints(entry, EVENT.points) : 0;
+    const quizPts = entry && entry.planRead ? Math.max(0, Math.min(10, Number(entry.quizPoints) || 0)) : 0;
+    const readingPts = Math.max(0, totalPts - quizPts);
+    const planPts = entry && entry.planRead ? EVENT.points.plan : 0;
+    const extraPts = Math.max(0, readingPts - planPts);
+    const fallbackUpdated = entry && entry.updatedAt ? `Synced ${formatIstDateTime(entry.updatedAt)}` : '—';
+
+    const readTime = entry && entry.planRead
+      ? (entry.planReadAt ? formatIstDateTime(entry.planReadAt) : fallbackUpdated)
+      : '—';
+    const quizTaken = Boolean(entry && (entry.quizDone || entry.quizPoints != null));
+    const quizTime = quizTaken
+      ? (entry.quizAt ? formatIstDateTime(entry.quizAt) : fallbackUpdated)
+      : '—';
+    const counterTime = entry && entry.counterDone
+      ? (entry.counterAt ? formatIstDateTime(entry.counterAt) : fallbackUpdated)
+      : '—';
+
+    const refs = Array.isArray(entry && entry.refs) ? entry.refs : [];
+    const extraTimes = Array.isArray(entry && entry.extraReadsAt) ? entry.extraReadsAt : [];
+    const extraItemsHtml = extraCount > 0
+      ? `<ul class="day-extra-list">${Array.from({ length: Math.max(extraCount, refs.length) }, (_, idx) => {
+          const refLabel = refs[idx] || `Extra passage ${idx + 1}`;
+          const ts = extraTimes[idx] ? formatIstDateTime(extraTimes[idx]) : fallbackUpdated;
+          return `<li class="day-extra-item"><span>${esc(refLabel)}</span><span class="day-activity-time">${esc(ts)}</span></li>`;
+        }).join('')}</ul>`
+      : '';
+
+    const activityRowsHtml = hasActivity
+      ? `
+        <div class="day-activity-rows">
+          <div class="day-activity-row">
+            <div class="day-activity-main">
+              <span class="day-activity-label">Reading</span>
+              <span class="day-activity-state${entry.planRead ? '' : ' is-muted'}">${entry.planRead ? `Done (+${planPts} pts)` : 'Not completed'}</span>
+            </div>
+            <span class="day-activity-time">${esc(readTime)}</span>
+          </div>
+          <div class="day-activity-row">
+            <div class="day-activity-main">
+              <span class="day-activity-label">Quiz</span>
+              <span class="day-activity-state${quizTaken ? '' : ' is-muted'}">${esc(formatQuizScoreLabel(entry))}</span>
+            </div>
+            <span class="day-activity-time">${esc(quizTime)}</span>
+          </div>
+          <div class="day-activity-row">
+            <div class="day-activity-main">
+              <span class="day-activity-label">Daily Task</span>
+              <span class="day-activity-state${entry.counterDone ? '' : ' is-muted'}">${entry.counterDone ? `Done${counterEntry ? ` · ${esc(counterEntry.title)}` : ''}` : 'Pending'}</span>
+            </div>
+            <span class="day-activity-time">${esc(counterTime)}</span>
+          </div>
+          ${extraCount > 0 ? `
+          <div class="day-activity-row">
+            <div class="day-activity-main">
+              <span class="day-activity-label">Extra Read</span>
+              <span class="day-activity-state">${extraCount} logged (+${extraPts} pts)</span>
+            </div>
+          </div>
+          ${extraItemsHtml}` : ''}
+        </div>
+      `
+      : '';
+
+    items.push(`
+      <article class="day-history-card is-${statusKey}">
+        <div class="day-card-head">
+          <div class="day-card-title-wrap">
+            <span class="day-card-title">Day ${dayNum} · ${esc(formatLongDate(date))}</span>
+            <span class="day-card-ref">${esc(planEntry ? `${planEntry.ref} — ${planEntry.title}` : date)}</span>
+          </div>
+          <div class="day-card-badges">
+            <span class="day-status-pill is-${statusKey}">${esc(statusLabel)}</span>
+            <span class="day-pts-pill">${totalPts > 0 ? `+${totalPts} pts` : '0 pts'}</span>
+          </div>
+        </div>
+        ${activityRowsHtml}
+      </article>
+    `);
+  }
+
+  host.innerHTML = items.length
+    ? items.join('')
+    : '<div class="day-history-empty">No days match this filter.</div>';
+}
+
+function setModalDayFilter(filter) {
+  readerModalState.filter = filter;
+  document.querySelectorAll('#modalDayFilters [data-day-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.dayFilter === filter);
+  });
+  renderDayHistory();
+}
+
 async function openReaderModal(id) {
   const reader = adminState.readers.find((r) => (r.id || r.roll) === id);
   if (!reader) return;
+
+  const requestId = ++readerModalState.requestId;
+  readerModalState.reader = reader;
+  readerModalState.reads = {};
+  readerModalState.filter = 'up-to-today';
+  document.querySelectorAll('#modalDayFilters [data-day-filter]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.dayFilter === 'up-to-today');
+  });
 
   adminState.selectedReader = reader;
   $('modalName').textContent = reader.name || '—';
@@ -862,20 +1130,78 @@ async function openReaderModal(id) {
   if ($('modalPhone')) $('modalPhone').textContent = '…';
   $('modalGender').textContent = genderLabel(reader.gender) || '—';
   $('modalDept').textContent = reader.dept || '—';
-  $('modalYear').textContent = reader.year ? `${reader.year} Year (${reader.program || 'UG'})` : '—';
-  $('modalStreak').textContent = `${reader.currentStreak || 0} days (Record: ${reader.longestStreak || 0} days)`;
-  $('modalTotalDays').textContent = `${reader.totalDays || 0} days active`;
-  $('modalPoints').textContent = `${reader.points || 0} points`;
-  $('modalLastUpdated').textContent = reader.updatedAt ? new Date(reader.updatedAt).toLocaleString() : '—';
+  const staffMember = reader.type === 'staff';
+  $('modalYear').textContent = staffMember
+    ? `Staff (${roleLabel(reader.role) || 'Staff'})`
+    : (reader.year ? `${reader.year} Year (${reader.program || 'UG'})` : '—');
+  $('modalStreak').textContent = `${reader.currentStreak || 0} days (Best: ${reader.longestStreak || 0}d)`;
+  $('modalTotalDays').textContent = `${reader.totalDays || 0} days`;
+  $('modalPoints').textContent = `${reader.points || 0} pts`;
+  if ($('modalCreatedAt')) {
+    $('modalCreatedAt').textContent = reader.createdAt ? formatIstDateTime(reader.createdAt) : '…';
+  }
+  $('modalLastUpdated').textContent = reader.updatedAt ? formatIstDateTime(reader.updatedAt) : '—';
+
+  const presenceEl = $('modalPresence');
+  if (presenceEl) {
+    const seen = Number((adminState.presence && adminState.presence[id]) || reader.lastSeen);
+    presenceEl.textContent = isReaderLive(reader)
+      ? 'Live in app now'
+      : (Number.isFinite(seen) && seen > 0 ? `Last seen ${formatIstDateTime(seen)}` : 'Offline');
+  }
+
+  const breakdownEl = $('modalScoreBreakdown');
+  if (breakdownEl) {
+    breakdownEl.innerHTML = '<div class="score-breakdown-loading">Loading score breakdown…</div>';
+  }
+  if ($('modalScoreTotalNote')) $('modalScoreTotalNote').textContent = 'Loading…';
+  const historyEl = $('modalDayHistory');
+  if (historyEl) {
+    historyEl.innerHTML = '<div class="day-history-empty">Loading daily history…</div>';
+  }
 
   $('readerModalBackdrop').hidden = false;
 
+  if (!adminState.backend) {
+    if ($('modalPhone')) $('modalPhone').textContent = '—';
+    if ($('modalCreatedAt')) $('modalCreatedAt').textContent = '—';
+    if (breakdownEl) breakdownEl.innerHTML = '<div class="score-breakdown-loading">Connect to Firebase to view history.</div>';
+    if (historyEl) historyEl.innerHTML = '<div class="day-history-empty">Connect to Firebase to view daily history.</div>';
+    return;
+  }
+
+  const [recordResult, daysResult] = await Promise.allSettled([
+    adminState.backend.getReader(id),
+    adminState.backend.getDays(id)
+  ]);
+
+  if (requestId !== readerModalState.requestId) return;
+
+  const record = recordResult.status === 'fulfilled' ? recordResult.value : null;
   if ($('modalPhone')) {
-    try {
-      const record = adminState.backend ? await adminState.backend.getReader(id) : null;
-      $('modalPhone').textContent = record && record.phone ? maskPhone(record.phone) : '—';
-    } catch (err) {
-      $('modalPhone').textContent = '—';
+    $('modalPhone').textContent = record && record.phone ? maskPhone(record.phone) : '—';
+  }
+  if ($('modalCreatedAt')) {
+    const createdTs = (record && record.createdAt) || reader.createdAt;
+    $('modalCreatedAt').textContent = createdTs ? formatIstDateTime(createdTs) : '—';
+  }
+  if (record && record.updatedAt && $('modalLastUpdated')) {
+    const bestUpdated = Math.max(Number(record.updatedAt) || 0, Number(reader.updatedAt) || 0);
+    $('modalLastUpdated').textContent = bestUpdated ? formatIstDateTime(bestUpdated) : '—';
+  }
+
+  if (daysResult.status === 'fulfilled') {
+    readerModalState.reads = daysResult.value || {};
+    renderScoreBreakdown(reader, readerModalState.reads);
+    renderDayHistory();
+  } else {
+    console.warn('Could not load reader days', daysResult.reason);
+    if ($('modalScoreTotalNote')) $('modalScoreTotalNote').textContent = 'Unavailable';
+    if (breakdownEl) {
+      breakdownEl.innerHTML = '<div class="score-breakdown-loading">Could not load score breakdown.</div>';
+    }
+    if (historyEl) {
+      historyEl.innerHTML = '<div class="day-history-empty">Could not load daily history. Check organizer permissions or connection.</div>';
     }
   }
 }
@@ -889,6 +1215,12 @@ function initModals() {
     if (e.target === $('readerModalBackdrop')) {
       $('readerModalBackdrop').hidden = true;
     }
+  });
+
+  $('modalDayFilters')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-day-filter]');
+    if (!btn) return;
+    setModalDayFilter(btn.dataset.dayFilter);
   });
 
   // Edit Participant Modal

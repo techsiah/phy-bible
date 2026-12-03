@@ -663,55 +663,87 @@
 
   <!-- ── Reader Detail Modal ──────────────────────────────────── -->
   <div class="admin-modal-backdrop" id="readerModalBackdrop" hidden>
-    <div class="admin-modal">
+    <div class="admin-modal admin-modal-wide">
       <div class="admin-modal-head">
-        <h2>Student Profile Details</h2>
+        <div>
+          <h2>Student Profile Details</h2>
+          <span id="modalPresence" class="modal-presence-sub">—</span>
+        </div>
         <button class="action-btn" id="closeReaderModal" type="button">✕</button>
       </div>
 
-      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.9rem;">
+      <div class="modal-profile-grid">
+        <div class="modal-field">
+          <span class="modal-field-label">Full Name</span>
+          <strong id="modalName" class="modal-field-val modal-field-lg">—</strong>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Roll Number</span>
+          <strong id="modalRoll" class="modal-field-val modal-field-mono modal-field-lg">—</strong>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Registered Phone</span>
+          <span id="modalPhone" class="modal-field-val modal-field-mono">—</span>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Gender</span>
+          <span id="modalGender" class="modal-field-val">—</span>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Department</span>
+          <span id="modalDept" class="modal-field-val">—</span>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Year &amp; Program</span>
+          <span id="modalYear" class="modal-field-val">—</span>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Joined / Registered</span>
+          <span id="modalCreatedAt" class="modal-field-val modal-field-muted">—</span>
+        </div>
+        <div class="modal-field">
+          <span class="modal-field-label">Last Active / Synced</span>
+          <span id="modalLastUpdated" class="modal-field-val modal-field-muted">—</span>
+        </div>
+      </div>
+
+      <div class="modal-summary-band">
         <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Full Name</span>
-          <strong id="modalName" style="font-size: 1.05rem;">—</strong>
+          <span class="modal-field-label">Current Streak</span>
+          <strong id="modalStreak" style="color: #D35400;">—</strong>
         </div>
         <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Roll Number</span>
-          <strong id="modalRoll" style="font-size: 1.2rem; font-family: var(--font-mono);">—</strong>
+          <span class="modal-field-label">Total Points</span>
+          <strong id="modalPoints" style="color: var(--gold-deep);">—</strong>
         </div>
         <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Registered Phone</span>
-          <span id="modalPhone" style="font-weight: 600; font-family: var(--font-mono);">—</span>
+          <span class="modal-field-label">Active Days</span>
+          <strong id="modalTotalDays">—</strong>
         </div>
-        <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Gender</span>
-          <span id="modalGender" style="font-weight: 600;">—</span>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-head">
+          <h3>How They Scored</h3>
+          <span id="modalScoreTotalNote" class="modal-section-sub">—</span>
         </div>
-        <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Department</span>
-          <span id="modalDept" style="font-weight: 600;">—</span>
+        <div id="modalScoreBreakdown" class="score-breakdown-grid">
+          <div class="score-breakdown-loading">Loading score breakdown…</div>
         </div>
-        <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Year & Program</span>
-          <span id="modalYear">—</span>
-        </div>
-        <div
-          style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background: var(--panel-2); border-radius: var(--radius-sm);">
-          <div>
-            <span style="color: var(--ink-faint); display: block; font-size: 0.75rem;">Current Streak</span>
-            <strong id="modalStreak" style="color: #D35400;">—</strong>
+      </div>
+
+      <div class="modal-section">
+        <div class="modal-section-head">
+          <h3>Daily Status &amp; Timings</h3>
+          <div class="modal-day-filters" id="modalDayFilters" role="tablist" aria-label="Filter daily history">
+            <button type="button" class="day-filter-btn active" data-day-filter="up-to-today">To Date</button>
+            <button type="button" class="day-filter-btn" data-day-filter="active">Done</button>
+            <button type="button" class="day-filter-btn" data-day-filter="missed">Missed</button>
+            <button type="button" class="day-filter-btn" data-day-filter="all">All 25</button>
           </div>
-          <div>
-            <span style="color: var(--ink-faint); display: block; font-size: 0.75rem;">Total Points</span>
-            <strong id="modalPoints" style="color: var(--gold-deep);">—</strong>
-          </div>
         </div>
-        <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Active Days Count</span>
-          <span id="modalTotalDays">—</span>
-        </div>
-        <div>
-          <span style="color: var(--ink-faint); display: block; font-size: 0.78rem;">Last Active / Synced</span>
-          <span id="modalLastUpdated" style="font-size: 0.8rem; color: var(--ink-soft);">—</span>
+        <div id="modalDayHistory" class="day-history-list">
+          <div class="day-history-empty">Loading daily history…</div>
         </div>
       </div>
     </div>

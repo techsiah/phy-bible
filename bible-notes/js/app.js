@@ -740,7 +740,19 @@ async function loadAccessFlags() {
 
 function readState(day) {
   return state.reads[day] || {
-    planRead: false, extraReads: 0, refs: [], counterDone: false, quizDone: false, quizPoints: null
+    planRead: false,
+    planReadAt: null,
+    extraReads: 0,
+    refs: [],
+    extraReadsAt: [],
+    counterDone: false,
+    counterAt: null,
+    quizDone: false,
+    quizPoints: null,
+    quizCorrect: null,
+    quizTotal: null,
+    quizAt: null,
+    updatedAt: null
   };
 }
 
@@ -1142,12 +1154,27 @@ function uniqueNumbers(list) {
 
 function sameDay(a, b) {
   return Boolean(a && a.planRead) === Boolean(b && b.planRead) &&
+    (Number(a && a.planReadAt) || null) === (Number(b && b.planReadAt) || null) &&
     (Number(a && a.extraReads) || 0) === (Number(b && b.extraReads) || 0) &&
     Boolean(a && a.counterDone) === Boolean(b && b.counterDone) &&
+    (Number(a && a.counterAt) || null) === (Number(b && b.counterAt) || null) &&
     Boolean(a && a.quizDone) === Boolean(b && b.quizDone) &&
     (a && a.quizPoints != null ? Number(a.quizPoints) : null) ===
       (b && b.quizPoints != null ? Number(b.quizPoints) : null) &&
-    JSON.stringify((a && a.refs) || []) === JSON.stringify((b && b.refs) || []);
+    (a && a.quizCorrect != null ? Number(a.quizCorrect) : null) ===
+      (b && b.quizCorrect != null ? Number(b.quizCorrect) : null) &&
+    (a && a.quizTotal != null ? Number(a.quizTotal) : null) ===
+      (b && b.quizTotal != null ? Number(b.quizTotal) : null) &&
+    (Number(a && a.quizAt) || null) === (Number(b && b.quizAt) || null) &&
+    JSON.stringify((a && a.refs) || []) === JSON.stringify((b && b.refs) || []) &&
+    JSON.stringify((a && a.extraReadsAt) || []) === JSON.stringify((b && b.extraReadsAt) || []);
+}
+
+function firstValidStamp(...values) {
+  const valid = values
+    .map((v) => Number(v))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  return valid.length ? Math.min(...valid) : null;
 }
 
 function mergeReads(local, remote) {
@@ -1157,18 +1184,43 @@ function mergeReads(local, remote) {
   for (const day of days) {
     const a = (local || {})[day];
     const b = (remote || {})[day];
-    const quizScores = [a && a.quizPoints, b && b.quizPoints]
-      .filter((score) => score != null && Number.isFinite(Number(score)))
-      .map(Number);
+    const aQuiz = a && a.quizPoints != null && Number.isFinite(Number(a.quizPoints)) ? Number(a.quizPoints) : null;
+    const bQuiz = b && b.quizPoints != null && Number.isFinite(Number(b.quizPoints)) ? Number(b.quizPoints) : null;
+    const quizPoints = aQuiz != null && bQuiz != null ? Math.max(aQuiz, bQuiz) : (aQuiz ?? bQuiz);
+    const quizWinner = quizPoints == null ? null : (aQuiz === quizPoints ? a : b);
+    const mergedRefs = [];
+    const mergedExtraAt = [];
+    const seenRefs = new Set();
+    const addExtraEntries = (entry) => {
+      const refs = Array.isArray(entry && entry.refs) ? entry.refs : [];
+      const times = Array.isArray(entry && entry.extraReadsAt) ? entry.extraReadsAt : [];
+      refs.forEach((ref, idx) => {
+        if (!ref || seenRefs.has(ref) || mergedRefs.length >= 4) return;
+        seenRefs.add(ref);
+        mergedRefs.push(ref);
+        mergedExtraAt.push(times[idx] || null);
+      });
+    };
+    addExtraEntries(a);
+    addExtraEntries(b);
     const merged = {
       planRead: Boolean(a && a.planRead) || Boolean(b && b.planRead),
+      planReadAt: firstValidStamp(a && a.planReadAt, b && b.planReadAt),
       extraReads: Math.max(Number(a && a.extraReads) || 0, Number(b && b.extraReads) || 0),
-      refs: [...new Set([...(a && a.refs ? a.refs : []), ...(b && b.refs ? b.refs : [])])].slice(0, 4),
+      refs: mergedRefs,
+      extraReadsAt: mergedExtraAt,
       // The counter can be toggled back off, so a device copy wins when it
       // exists. Quiz completion and its score are one-way, so they survive either side.
       counterDone: a ? Boolean(a.counterDone) : Boolean(b && b.counterDone),
+      counterAt: a
+        ? (a.counterDone ? (Number(a.counterAt) || null) : null)
+        : (b && b.counterDone ? (Number(b.counterAt) || null) : null),
       quizDone: Boolean(a && a.quizDone) || Boolean(b && b.quizDone),
-      quizPoints: quizScores.length ? Math.max(...quizScores) : null
+      quizPoints,
+      quizCorrect: quizWinner && quizWinner.quizCorrect != null ? Number(quizWinner.quizCorrect) : null,
+      quizTotal: quizWinner && quizWinner.quizTotal != null ? Number(quizWinner.quizTotal) : null,
+      quizAt: firstValidStamp(a && a.quizAt, b && b.quizAt),
+      updatedAt: Math.max(Number(a && a.updatedAt) || 0, Number(b && b.updatedAt) || 0) || null
     };
     out[day] = merged;
     if (!b || !sameDay(b, merged)) changed.push(day);
@@ -1190,14 +1242,12 @@ function persist() {
 
 async function pushDay(day) {
   if (!state.backend || !state.profile) return;
-  const data = state.reads[day] || {
-    planRead: false, extraReads: 0, refs: [], counterDone: false, quizDone: false, quizPoints: null
-  };
+  const data = readState(day);
   await state.backend.saveDay(readerKey(state.profile), day, {
     ...data,
     day,
     points: dayPoints(data, EVENT.points),
-    updatedAt: Date.now()
+    updatedAt: data.updatedAt || Date.now()
   });
 }
 
@@ -3094,12 +3144,15 @@ function finishQuiz() {
     dom.quizSubmit.textContent = `Continue · +${quizState.quizPoints} ${quizState.quizPoints === 1 ? 'point' : 'points'}`;
     dom.quizSubmit.disabled = false;
   }
-  void completeQuizStep(quizState.day, quizState.quizPoints);
+  void completeQuizStep(quizState.day, quizState.quizPoints, {
+    correctCount: quizState.correctCount,
+    totalCount: quizState.questions.length
+  });
 }
 
 /* Score the quiz once. Previously read days receive the award without another
    reading credit; new days receive both in the same local update. */
-async function completeQuizStep(dayNumber, quizPoints) {
+async function completeQuizStep(dayNumber, quizPoints, quizMeta = null) {
   const selectedDate = dateForDay(EVENT.start, dayNumber);
   if (!canMarkDay(selectedDate, state.today, state.phase, {
     preview: earlyOpen(),
@@ -3111,17 +3164,25 @@ async function completeQuizStep(dayNumber, quizPoints) {
   const data = readState(selectedDate);
   if (data.quizPoints != null) return;
   if (!data.planRead) {
-    await markRead(quizPoints, dayNumber);
+    await markRead(quizPoints, dayNumber, quizMeta);
     return;
   }
+  const now = Date.now();
   const beforePoints = dayPoints(data, EVENT.points);
   state.reads[selectedDate] = {
+    ...data,
     planRead: true,
+    planReadAt: data.planReadAt || now,
     extraReads: Number(data.extraReads) || 0,
     refs: data.refs || [],
+    extraReadsAt: data.extraReadsAt || [],
     counterDone: Boolean(data.counterDone),
     quizDone: true,
-    quizPoints
+    quizPoints,
+    quizCorrect: quizMeta ? quizMeta.correctCount : data.quizCorrect ?? null,
+    quizTotal: quizMeta ? quizMeta.totalCount : data.quizTotal ?? null,
+    quizAt: data.quizAt || now,
+    updatedAt: now
   };
   recompute();
   persist();
@@ -3155,7 +3216,7 @@ function submitQuiz(event) {
   }
 }
 
-async function markRead(quizPoints = null, dayNumber = state.selectedDay) {
+async function markRead(quizPoints = null, dayNumber = state.selectedDay, quizMeta = null) {
   if (!requireProfile()) return;
   const preview = earlyOpen();
   const day = dateForDay(EVENT.start, dayNumber);
@@ -3177,15 +3238,23 @@ async function markRead(quizPoints = null, dayNumber = state.selectedDay) {
     showToast('Please finish reading the passage first.');
     return;
   }
+  const now = Date.now();
   const beforeStreak = state.stats.currentStreak;
   const beforePoints = dayPoints(data, EVENT.points);
   state.reads[day] = {
+    ...data,
     planRead: true,
+    planReadAt: data.planReadAt || now,
     extraReads: Number(data.extraReads) || 0,
     refs: data.refs || [],
+    extraReadsAt: data.extraReadsAt || [],
     counterDone: Boolean(data.counterDone),
     quizDone: true,
-    quizPoints
+    quizPoints,
+    quizCorrect: quizMeta ? quizMeta.correctCount : data.quizCorrect ?? null,
+    quizTotal: quizMeta ? quizMeta.totalCount : data.quizTotal ?? null,
+    quizAt: quizPoints != null ? (data.quizAt || now) : (data.quizAt || null),
+    updatedAt: now
   };
   recompute();
   persist();
@@ -3231,14 +3300,19 @@ async function toggleCounterActivity() {
     showToast('Complete today’s quiz to unlock the counter activity.');
     return;
   }
+  const now = Date.now();
   const nextDone = !data.counterDone;
   state.reads[selectedDate] = {
+    ...data,
     planRead: Boolean(data.planRead),
     extraReads: Number(data.extraReads) || 0,
     refs: data.refs || [],
+    extraReadsAt: data.extraReadsAt || [],
     counterDone: nextDone,
+    counterAt: nextDone ? now : null,
     quizDone: Boolean(data.quizDone) || nextDone,
-    quizPoints: data.quizPoints
+    quizPoints: data.quizPoints,
+    updatedAt: now
   };
   persist();
   if (!preview && selectedDate >= EVENT.start && selectedDate <= EVENT.end) {
@@ -3266,13 +3340,22 @@ async function logExtra(ref) {
     showToast(`You have already logged ${EVENT.points.maxExtras} extra readings today.`);
     return false;
   }
+  const now = Date.now();
+  const nextRefs = [...(data.refs || []), ref].slice(0, 4);
+  const prevTimes = Array.isArray(data.extraReadsAt) ? data.extraReadsAt : [];
+  const nextTimes = [...prevTimes];
+  while (nextTimes.length < (data.refs || []).length) nextTimes.push(null);
+  nextTimes.push(now);
   state.reads[day] = {
+    ...data,
     planRead: Boolean(data.planRead),
     extraReads: (Number(data.extraReads) || 0) + 1,
-    refs: [...(data.refs || []), ref].slice(0, 4),
+    refs: nextRefs,
+    extraReadsAt: nextTimes.slice(0, 4),
     counterDone: Boolean(data.counterDone),
     quizDone: Boolean(data.quizDone),
-    quizPoints: data.quizPoints
+    quizPoints: data.quizPoints,
+    updatedAt: now
   };
   recompute();
   persist();

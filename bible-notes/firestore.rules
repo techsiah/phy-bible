@@ -131,7 +131,7 @@ service cloud.firestore {
           && request.resource.data.refs.size() <= 4
           && request.resource.data.points is int
           && request.resource.data.points >= 0
-          && request.resource.data.points <= 25
+          && request.resource.data.points <= 35
           && request.resource.data.updatedAt is number;
         allow delete: if isAdmin();
       }
