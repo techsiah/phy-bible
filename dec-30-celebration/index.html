@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#0e1116" />
+<title>Dec 30 Celebration 2026 · Event Control Centre</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#141920; --panel-2:#181e27; --line:#28303c; --line-soft:#1f2631;
+    --cream:#ece9e2; --muted:#98a2b3; --gold:#c9a96a; --gold-soft:#e2cd9f; --green:#7fb08a;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;min-height:100vh;color:var(--cream);
+    font-family:Georgia,"Times New Roman",serif;
+    background:radial-gradient(900px 500px at 50% -20%,#1b2330 0%,transparent 60%),var(--bg);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:52px 24px 80px}
+  header{display:flex;align-items:center;gap:16px;padding-bottom:24px;border-bottom:1px solid var(--line-soft)}
+  .crest{width:48px;height:48px;border-radius:50%;border:1px solid var(--gold);color:var(--gold-soft);
+    display:grid;place-items:center;font-size:.95rem;letter-spacing:.06em}
+  h1{margin:0;font-size:.85rem;font-weight:400;letter-spacing:.24em;text-transform:uppercase}
+  .sub{margin:6px 0 0;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.68rem;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+
+  .hero{padding:56px 0 40px;max-width:720px}
+  .hero .kicker{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.68rem;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:16px}
+  .hero h2{margin:0 0 18px;font-size:clamp(2rem,5vw,3.2rem);font-weight:400;line-height:1.15;letter-spacing:-.01em}
+  .hero p{margin:0;color:var(--muted);font-family:ui-sans-serif,system-ui,sans-serif;
+    font-size:.95rem;line-height:1.75;max-width:60ch}
+
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;
+    background:var(--line-soft);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:34px 0 46px}
+  .meta div{background:var(--panel);padding:18px 20px}
+  .meta dt{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.62rem;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+  .meta dd{margin:0;font-size:1.05rem;color:var(--cream)}
+
+  .section-label{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.66rem;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--muted);margin:0 0 16px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  a.card{
+    position:relative;display:block;text-decoration:none;color:inherit;
+    background:linear-gradient(180deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:12px;padding:22px;
+    transition:border-color .18s,transform .18s;
+  }
+  a.card:hover{border-color:var(--gold);transform:translateY(-2px)}
+  a.card.primary{border-color:rgba(201,169,106,.55);background:linear-gradient(180deg,#1d2430,#161c25)}
+  a.card.primary::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold)}
+  .card h3{margin:0 0 8px;font-size:1.12rem;font-weight:400}
+  .card p{margin:0;color:var(--muted);font-family:ui-sans-serif,system-ui,sans-serif;font-size:.8rem;line-height:1.6}
+  .card .tag{display:inline-block;margin-top:14px;font-family:ui-sans-serif,system-ui,sans-serif;
+    font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+  .card.primary .tag{color:var(--gold-soft)}
+
+  .schedule{margin-top:46px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .schedule .row{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:14px 20px;
+    border-bottom:1px solid var(--line-soft);font-family:ui-sans-serif,system-ui,sans-serif;font-size:.82rem}
+  .schedule .row:last-child{border-bottom:0}
+  .schedule .time{color:var(--gold);font-variant-numeric:tabular-nums}
+  .schedule .what{color:var(--cream)}
+
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line-soft);display:flex;
+    justify-content:space-between;gap:12px;flex-wrap:wrap;font-family:ui-sans-serif,system-ui,sans-serif;
+    font-size:.62rem;letter-spacing:.14em;text-transform:uppercase;color:#5f6b7d}
+  @media (max-width:520px){.wrap{padding:30px 16px 60px}.schedule .row{grid-template-columns:100px 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="crest">30</div>
+    <div>
+      <h1>Dec 30 Celebration</h1>
+      <p class="sub">Event Control Centre · 2026</p>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="kicker">The Midnight Treasure</div>
+    <h2>A hosted treasure hunt, a dinner, and a film.</h2>
+    <p>Everything needed to run the evening is in this folder. Start with the Host Console when guests arrive, and keep the plan and checklist open on a second screen.</p>
+  </section>
+
+  <dl class="meta">
+    <div><dt>Date</dt><dd>Wed, 30 Dec 2026</dd></div>
+    <div><dt>Doors</dt><dd>6:00 PM</dd></div>
+    <div><dt>Venue</dt><dd>[VENUE]</dd></div>
+    <div><dt>Guests</dt><dd>[HEADCOUNT]</dd></div>
+  </dl>
+
+  <p class="section-label">Run the event</p>
+  <div class="grid">
+    <a class="card primary" href="treasure-hunt/index.html">
+      <h3>Host Console</h3>
+      <p>Present clues, reveal answers and digits, and run the hunt timer.</p>
+      <span class="tag">Open console →</span>
+    </a>
+    <a class="card" href="treasure-hunt/index.html?mode=team">
+      <h3>Team Access</h3>
+      <p>Teams enter the six-digit code to open the final lock.</p>
+      <span class="tag">Open access screen →</span>
+    </a>
+    <a class="card" href="CHECKLIST.md">
+      <h3>Operations Checklist</h3>
+      <p>The printable T-7 to close-out checklist for the day.</p>
+      <span class="tag">Open checklist →</span>
+    </a>
+  </div>
+
+  <p class="section-label" style="margin-top:38px">Reference documents</p>
+  <div class="grid">
+    <a class="card" href="PLAN.md">
+      <h3>Event Plan</h3>
+      <p>Run of show, roles, budget and risk register.</p>
+      <span class="tag">Read plan →</span>
+    </a>
+    <a class="card" href="treasure-hunt/clues.md">
+      <h3>Clues &amp; Answer Key</h3>
+      <p>Clue cards, hiding locations, score sheet and rules.</p>
+      <span class="tag">Open clues →</span>
+    </a>
+    <a class="card" href="movie-screening/PLAN.md">
+      <h3>Film Screening</h3>
+      <p>Technical setup, run of show and film shortlist.</p>
+      <span class="tag">Open guide →</span>
+    </a>
+    <a class="card" href="GRILL-ME.md">
+      <h3>Readiness Review</h3>
+      <p>25 questions to test the plan before the event.</p>
+      <span class="tag">Start review →</span>
+    </a>
+    <a class="card" href="budget.csv">
+      <h3>Budget Tracker</h3>
+      <p>Category and item tracker for the event budget.</p>
+      <span class="tag">Open tracker →</span>
+    </a>
+    <a class="card" href="README.md">
+      <h3>Kit Overview</h3>
+      <p>What is in the kit and how each part is used.</p>
+      <span class="tag">Read overview →</span>
+    </a>
+  </div>
+
+  <p class="section-label" style="margin-top:42px">Schedule</p>
+  <div class="schedule">
+    <div class="row"><span class="time">4:30 PM</span><span class="what">Setup, decoration and technical checks</span></div>
+    <div class="row"><span class="time">6:00 PM</span><span class="what">Doors open, welcome drinks, team formation</span></div>
+    <div class="row"><span class="time">6:15 PM</span><span class="what">Treasure hunt</span></div>
+    <div class="row"><span class="time">7:15 PM</span><span class="what">Dinner and snack service</span></div>
+    <div class="row"><span class="time">8:00 PM</span><span class="what">Film screening</span></div>
+    <div class="row"><span class="time">10:15 PM</span><span class="what">Prizes, group photograph and close-out</span></div>
+  </div>
+
+  <footer>
+    <span>Private event · Internal use</span>
+    <span>Dec 30 Celebration 2026</span>
+  </footer>
+</div>
+</body>
+</html>
