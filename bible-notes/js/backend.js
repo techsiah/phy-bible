@@ -456,6 +456,15 @@ function createFirestoreBackend(db, initialUid) {
         pastAccessMode: next === 'full' ? 'full' : 'read'
       }, { merge: true });
     },
+    /* Wild card join: the reader's own browser stamps an expiry on the board.
+       The rules allow this once per entry and only for a short window ahead,
+       so access cannot be extended indefinitely. */
+    async grantWildcard(roll, until) {
+      await boardRef(roll).set({
+        wildcardUntil: Number(until) || 0,
+        updatedAt: Date.now()
+      }, { merge: true });
+    },
     subscribeSelf(key, { onBoard, onReader, onDeleted } = {}) {
       let deleted = false;
       const notifyDeleted = () => {

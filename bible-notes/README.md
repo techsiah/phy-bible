@@ -150,6 +150,22 @@ verifying the student in person. No device ID is needed anywhere.
 
 ---
 
+## Wild card join
+
+Organizers can share a single **wild card** link or QR code (for example
+`index.html?wild=1`) from the admin portal's **Wild Card** tab. Anyone who
+registers through it — or opens it while registered — is given **full access to
+every already-passed day** for **5 days** from the moment they join. After that
+window the past days lock back to normal and no points can be backfilled.
+
+The grant is written to the reader's own `board/{roll}` row as a `wildcardUntil`
+timestamp. The security rules allow it **once per entry** and only a few days
+ahead, so the link cannot be used to extend past access indefinitely. The admin
+portal shows how many readers are currently on a wild card and marks them with a
+**Wild** badge in the participants directory.
+
+---
+
 ## Organizer & Admin Portal (`admin.html`)
 
 An organizer portal is included at `admin.html` (with a PIN lock, default: `JYPRC2026`).

@@ -133,6 +133,7 @@ const dom = {
   guestInlineRegisterBtn: $('guestInlineRegisterBtn'),
   onboardForm: $('onboardForm'),
   onboardDesc: $('onboardDesc'),
+  obWildcardNote: $('obWildcardNote'),
   onboardSubmit: $('onboardSubmit'),
   onboardTabs: document.querySelectorAll('#onboarding .onboard-tabs'),
   obProgress: $('obProgress'),
@@ -241,6 +242,8 @@ const state = {
   earlyAccess: false,
   pastAccess: false,
   pastAccessMode: 'read',
+  wildcardUntil: 0,
+  wildcardJoin: false,
   notify: loadNotifyPrefs(),
   announcements: [],
   cache: null,
@@ -700,15 +703,43 @@ function earlyOpen() {
   return state.phase === 'before' && state.earlyAccess && Boolean(state.profile);
 }
 
+/* Wild card join: a shared QR/link (index.html?wild=1) that gives whoever
+   joins through it full access to every already-passed day for a limited
+   window, then locks back to the normal rules. */
+const WILDCARD_DAYS = Number(EVENT.wildcard && EVENT.wildcard.days) || 5;
+const WILDCARD_MS = WILDCARD_DAYS * 24 * 60 * 60 * 1000;
+
+function wildcardActive() {
+  return Boolean(state.profile) && Number(state.wildcardUntil) > Date.now();
+}
+
+/* True when the page was opened from a wild-card join link. Any value except
+   an explicit falsey one counts, so ?wild, ?wild=1 and ?wild=yes all work. */
+function detectWildcardJoin() {
+  const param = (EVENT.wildcard && EVENT.wildcard.param) || 'wild';
+  let value = null;
+  try {
+    value = new URLSearchParams(window.location.search).get(param);
+    if (value === null && window.location.hash) {
+      value = new URLSearchParams(window.location.hash.replace(/^#/, '')).get(param);
+    }
+  } catch (err) {
+    value = null;
+  }
+  if (value === null) return false;
+  return !['0', 'false', 'no', 'off'].includes(String(value).toLowerCase());
+}
+
 /* Admin-granted access to revisit passed doors. "read" keeps a past day
    readable only; "full" lets it behave like a normal day, including the quiz,
-   points, and streaks. Older grants without a mode default to read-only. */
+   points, and streaks. Older grants without a mode default to read-only.
+   A live wild card always grants full access. */
 function pastOpen() {
-  return Boolean(state.profile) && Boolean(state.pastAccess);
+  return Boolean(state.profile) && (Boolean(state.pastAccess) || wildcardActive());
 }
 
 function pastFullOpen() {
-  return pastOpen() && state.pastAccessMode === 'full';
+  return pastOpen() && (state.pastAccessMode === 'full' || wildcardActive());
 }
 
 /* Full past-day access only applies to days before today. Future doors stay
@@ -722,6 +753,7 @@ async function loadAccessFlags() {
     state.earlyAccess = false;
     state.pastAccess = false;
     state.pastAccessMode = 'read';
+    state.wildcardUntil = 0;
     return;
   }
   try {
@@ -731,10 +763,29 @@ async function loadAccessFlags() {
     // Older grants predate the mode field. Treat them as full access, matching
     // the organizer's intent that a past-day grant means a normal day.
     state.pastAccessMode = board && board.pastAccessMode === 'read' ? 'read' : 'full';
+    state.wildcardUntil = Number(board && board.wildcardUntil) || 0;
   } catch (err) {
     state.earlyAccess = false;
     state.pastAccess = false;
     state.pastAccessMode = 'read';
+    state.wildcardUntil = 0;
+  }
+}
+
+/* If this page was opened from a wild-card link, stamp the reader's board row
+   with a short-lived expiry so all passed days open. The rules allow this only
+   once per entry, so a returning reader who already used it stays locked. */
+async function applyWildcardGrant() {
+  if (!state.wildcardJoin || !state.profile || !state.backend) return false;
+  if (wildcardActive()) return false;
+  try {
+    const until = Date.now() + WILDCARD_MS;
+    await state.backend.grantWildcard(readerKey(state.profile), until);
+    state.wildcardUntil = until;
+    return true;
+  } catch (err) {
+    console.warn('Wild card grant deferred', err);
+    return false;
   }
 }
 
@@ -761,6 +812,7 @@ function readState(day) {
 function init() {
   state.today = dayKey();
   state.phase = eventPhase(state.today, EVENT.start, EVENT.end);
+  state.wildcardJoin = detectWildcardJoin();
   state.selectedDay = state.phase === 'before' ? 1 : state.phase === 'after' ? PLAN.length : clamp(currentTodayIndex(), 1, PLAN.length);
   store.clearDemo(); // purge legacy demo accounts from local storage
   store.purgeNotes(); // notes were removed; delete any copies left on this device
@@ -984,6 +1036,8 @@ async function revokeDeletedAccount() {
   state.earlyAccess = false;
   state.pastAccess = false;
   state.pastAccessMode = 'read';
+  state.wildcardUntil = 0;
+  state.wildcardJoin = false;
   state.reads = {};
   state.milestones = [];
   store.clearData();
@@ -1007,12 +1061,15 @@ function startSelfRealtime() {
       const nextEarly = Boolean(board.earlyAccess);
       const nextPast = Boolean(board.pastAccess);
       const nextPastMode = board.pastAccessMode === 'read' ? 'read' : 'full';
+      const nextWildcard = Number(board.wildcardUntil) || 0;
       let changed = nextEarly !== state.earlyAccess
         || nextPast !== state.pastAccess
-        || nextPastMode !== state.pastAccessMode;
+        || nextPastMode !== state.pastAccessMode
+        || nextWildcard !== state.wildcardUntil;
       state.earlyAccess = nextEarly;
       state.pastAccess = nextPast;
       state.pastAccessMode = nextPastMode;
+      state.wildcardUntil = nextWildcard;
 
       ['name', 'gender', 'dept', 'year', 'program'].forEach((field) => {
         if (board[field] && board[field] !== state.profile[field]) {
@@ -1084,6 +1141,9 @@ async function bootBackend() {
     if (!ok && state.backend?.mode === 'firebase' && state.profile) showRecovery();
     if (state.profile) {
       await loadAccessFlags();
+      if (await applyWildcardGrant()) {
+        showToast(`Wild card unlocked — every passed day is open for ${WILDCARD_DAYS} days.`);
+      }
       startSelfRealtime();
       beatPresence();
       await hydrateNotifyPreferences();
@@ -2480,6 +2540,17 @@ function updateOnboardingText() {
   }
 }
 
+/* Show the wild-card banner only when the page was opened from a join link and
+   the reader has not registered yet. Restoring skips it: the grant is one-time. */
+function updateWildcardNote() {
+  if (!dom.obWildcardNote) return;
+  const show = state.wildcardJoin && !onboardingRestore && !state.profile;
+  dom.obWildcardNote.hidden = !show;
+  if (show) {
+    dom.obWildcardNote.textContent = `Wild card entry — you'll get full access to every passed day for ${WILDCARD_DAYS} days.`;
+  }
+}
+
 /* Restore mode asks for the roll number and the details used at
    registration (phone, department, year, program), so a returning student
    can pull their streak and points onto a new device. Staff restore needs
@@ -2504,6 +2575,7 @@ function setRestoreMode(on) {
   }
   syncOnboardingFields();
   updateOnboardingText();
+  updateWildcardNote();
   if (dom.obError) dom.obError.textContent = '';
 }
 
@@ -2573,6 +2645,7 @@ async function submitOnboarding(event) {
       return;
     }
     startOnboardingProgress(submit, 'restore');
+    let wildcardGranted = false;
     try {
       const reader = await withTimeout((async () => {
         const found = await state.backend.restoreReader(roll, phone, dept, year, program);
@@ -2581,6 +2654,7 @@ async function submitOnboarding(event) {
         const restored = await hydrate({ claim: false });
         if (!restored) throw new Error('Could not load your saved entry. Try again.');
         await loadAccessFlags();
+        wildcardGranted = await applyWildcardGrant();
         startSelfRealtime();
         beatPresence();
         return found;
@@ -2590,6 +2664,7 @@ async function submitOnboarding(event) {
       closeDialog(dom.onboarding);
       enterApp();
       showToast('Welcome back. Your streak and points are restored.');
+      if (wildcardGranted) showToast(`Wild card unlocked — every passed day is open for ${WILDCARD_DAYS} days.`);
     } catch (err) {
       if (err.code === 'PHONE_MISMATCH') {
         dom.obError.textContent = staffMode
@@ -2656,10 +2731,11 @@ async function submitOnboarding(event) {
       const restored = await hydrate({ claim: false });
       if (!restored) throw new Error('Could not load your saved entry. Try again.');
       await loadAccessFlags();
+      const wildcardGranted = await applyWildcardGrant();
       startSelfRealtime();
       beatPresence();
       await syncNotificationSubscription();
-      return { claimed, profile };
+      return { claimed, profile, wildcardGranted };
     })(), 25000, 'This is taking longer than expected. Check your connection and tap the button again.');
 
     const createdAt = Number(result.claimed?.createdAt) || 0;
@@ -2668,6 +2744,7 @@ async function submitOnboarding(event) {
     closeDialog(dom.onboarding);
     enterApp();
     showToast(staffMode ? 'Welcome. Your staff entry is registered.' : 'Welcome to the 25-day journey.');
+    if (result.wildcardGranted) showToast(`Wild card unlocked — every passed day is open for ${WILDCARD_DAYS} days.`);
   } catch (err) {
     if (err.code === 'PHONE_MISMATCH') {
       dom.obError.textContent = staffMode

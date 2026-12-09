@@ -3921,6 +3921,18 @@ html[data-theme="candle"] .link-btn {
   line-height: 1.45;
 }
 
+.onboard-wildcard-note {
+  margin: -4px 0 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(201, 138, 26, 0.35);
+  color: var(--gold-deep);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .onboard-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;

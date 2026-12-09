@@ -344,6 +344,7 @@ function renderAll() {
   renderOverview();
   renderParticipants();
   renderAnnouncementsPane();
+  renderWildcard();
   renderConfigInfo();
   renderFirebaseUsage();
 }
@@ -390,6 +391,82 @@ function renderAnnouncementsPane() {
       </article>
     `;
   }).join('');
+}
+
+/* ── Wild card join ────────────────────────────────────────── */
+
+function wildcardJoinUrl() {
+  const param = (EVENT.wildcard && EVENT.wildcard.param) || 'wild';
+  const url = new URL('index.html', window.location.href);
+  url.search = `?${param}=1`;
+  return url.href;
+}
+
+function renderWildcard() {
+  const linkInput = $('wildcardLink');
+  if (!linkInput) return;
+  const url = wildcardJoinUrl();
+  if (linkInput.value !== url) linkInput.value = url;
+
+  const qr = $('wildcardQr');
+  if (qr && qr.dataset.url !== url) {
+    qr.dataset.url = url;
+    qr.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=10&data=${encodeURIComponent(url)}`;
+  }
+  const openLink = $('openWildcardLink');
+  if (openLink) openLink.href = url;
+
+  const days = Number(EVENT.wildcard && EVENT.wildcard.days) || 5;
+  if ($('wildcardWindow')) $('wildcardWindow').textContent = `${days}-day access`;
+
+  const now = Date.now();
+  const readers = adminState.readers || [];
+  const active = readers.filter((r) => Number(r.wildcardUntil) > now).length;
+  const total = readers.filter((r) => Number(r.wildcardUntil) > 0).length;
+  if ($('wildcardActiveCount')) $('wildcardActiveCount').textContent = active;
+  if ($('wildcardTotalCount')) $('wildcardTotalCount').textContent = total;
+  if ($('tabCountWildcard')) $('tabCountWildcard').textContent = active;
+}
+
+function initWildcardHandlers() {
+  $('copyWildcardLinkBtn')?.addEventListener('click', async () => {
+    const url = wildcardJoinUrl();
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Wild card link copied.');
+    } catch (err) {
+      const input = $('wildcardLink');
+      if (input) { input.focus(); input.select(); }
+      showToast('Press Ctrl/Cmd + C to copy the highlighted link.');
+    }
+  });
+
+  $('wildcardQr')?.addEventListener('error', () => {
+    const note = $('wildcardQrNote');
+    if (note) {
+      note.hidden = false;
+      note.textContent = 'The QR image needs an internet connection. Share the link instead.';
+    }
+  });
+
+  $('downloadWildcardQrBtn')?.addEventListener('click', async () => {
+    const src = `https://api.qrserver.com/v1/create-qr-code/?size=640x640&margin=12&data=${encodeURIComponent(wildcardJoinUrl())}`;
+    try {
+      const res = await fetch(src);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = 'wildcard-join-qr.png';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+      showToast('QR image downloaded.');
+    } catch (err) {
+      showToast('Could not download the QR. Check your connection.');
+    }
+  });
 }
 
 function initAnnouncementsHandlers() {
@@ -650,6 +727,10 @@ function renderParticipants() {
     const staffMember = r.type === 'staff';
     const pastMode = r.pastAccess ? (r.pastAccessMode === 'read' ? 'read' : 'full') : 'none';
     const pastLabel = pastMode === 'full' ? 'Full' : 'Read';
+    const wildcardUntil = Number(r.wildcardUntil) || 0;
+    const wildcardDaysLeft = wildcardUntil > Date.now()
+      ? Math.max(1, Math.ceil((wildcardUntil - Date.now()) / 86400000))
+      : 0;
 
     const subLine = staffMember
       ? [roleLabel(r.role) || 'Staff', deptShort || ''].filter(Boolean).join(' · ')
@@ -663,6 +744,7 @@ function renderParticipants() {
           <span style="font-size: 0.74rem; color: var(--ink-faint);">${esc(subLine)}</span>
           ${r.earlyAccess ? '<span class="early-pill" title="Early access to the calendar">Early</span>' : ''}
           ${r.pastAccess ? `<span class="past-pill${pastMode === 'full' ? ' full' : ''}" title="${pastMode === 'full' ? 'Full access to past days' : 'Read-only access to past days'}">Past · ${pastLabel}</span>` : ''}
+          ${wildcardDaysLeft ? `<span class="wildcard-pill" title="Joined through the wild card link">Wild · ${wildcardDaysLeft}d</span>` : ''}
           ${isReaderLive(r) ? '<span class="live-pill" title="Active in the app right now"><span class="live-dot"></span>Live</span>' : ''}
         </td>
         <td>
@@ -1640,6 +1722,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initModals();
   initExportHandlers();
   initAnnouncementsHandlers();
+  initWildcardHandlers();
 
   // Refresh button
   $('refreshBtn')?.addEventListener('click', async () => {

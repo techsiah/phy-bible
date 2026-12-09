@@ -22,6 +22,11 @@ rules_version = '2';
    deletions) come from organizer browsers signed in with Firebase
    Email/Password auth whose UID appears in admins/{uid}. Anonymous browsers
    cannot do any of those.
+
+   Wild card join: a reader who opens the shared wild-card link may set a
+   single short-lived wildcardUntil stamp on their own board row. It is
+   allowed once per entry and only a few days ahead, so past-day access
+   joined this way expires instead of lasting forever.
 */
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -180,7 +185,7 @@ service cloud.firestore {
           // Full owner update (streak/points sync)
           (isOwner(roll)
             && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['earlyAccess', 'pastAccess', 'pastAccessMode'])
+              .hasAny(['earlyAccess', 'pastAccess', 'pastAccessMode', 'wildcardUntil'])
             && request.resource.data.roll is string
             && request.resource.data.roll.size() >= 1
             && request.resource.data.roll.size() <= 24
@@ -216,6 +221,15 @@ service cloud.firestore {
             && request.resource.data.roll is string
             && request.resource.data.roll.size() >= 1
             && request.resource.data.roll.size() <= 24)
+          // Owner joins through the wild-card link: a single short-lived grant
+          || (isOwner(roll)
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['wildcardUntil', 'updatedAt'])
+            && request.resource.data.wildcardUntil is number
+            && request.resource.data.wildcardUntil > request.time.toMillis()
+            && request.resource.data.wildcardUntil
+              <= request.time.toMillis() + 6 * 24 * 60 * 60 * 1000
+            && !resource.data.keys().hasAny(['wildcardUntil']))
           // Admin toggles access flags
           || (isAdmin()
             && request.resource.data.diff(resource.data).affectedKeys()

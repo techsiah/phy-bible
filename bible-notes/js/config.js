@@ -22,6 +22,13 @@ export const EVENT = {
   ],
   leaderboardLimit: 1000,
   boardCacheMs: 5 * 60 * 1000,
+  // Wild card join: a shared link/QR (index.html?wild=1) that gives whoever
+  // joins through it full access to every already-passed day for a limited
+  // window, then locks back to normal. `param` is the URL query key.
+  wildcard: {
+    param: 'wild',
+    days: 5
+  },
   // Presence: browsers refresh a private lastSeen stamp while the app is open,
   // and the organizer portal treats anyone seen within liveWindowMs as live.
   presence: {
