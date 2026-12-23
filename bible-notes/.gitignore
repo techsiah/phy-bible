@@ -10,7 +10,8 @@ firebase-debug.*.log*
 # Firebase cache
 .firebase/
 
-# FLIKK build output (merged into the jyprcini site at /FLIKK)
+# FLIKK build output (merged into the jyprcini site at /flikk)
+flikk/
 FLIKK/
 
 # Firebase config

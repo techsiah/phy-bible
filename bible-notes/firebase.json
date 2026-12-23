@@ -55,8 +55,10 @@
       }
     ],
     "rewrites": [
-      { "source": "/FLIKK", "destination": "/FLIKK/index.html" },
-      { "source": "/FLIKK/**", "destination": "/FLIKK/index.html" }
+      { "source": "/flikk", "destination": "/flikk/index.html" },
+      { "source": "/flikk/**", "destination": "/flikk/index.html" },
+      { "source": "/FLIKK", "destination": "/flikk/index.html" },
+      { "source": "/FLIKK/**", "destination": "/flikk/index.html" }
     ]
   },
   "firestore": {

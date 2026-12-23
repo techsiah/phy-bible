@@ -117,9 +117,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Leave the /FLIKK sub-app (served from this same origin) to the network;
+  // Leave the /flikk sub-app (served from this same origin) to the network;
   // this worker only manages the bible-notes app shell at the root.
-  if (url.pathname === '/FLIKK' || url.pathname.startsWith('/FLIKK/')) return;
+  // Match case-insensitively so legacy /FLIKK links keep working too.
+  const pathname = url.pathname.toLowerCase();
+  if (pathname === '/flikk' || pathname.startsWith('/flikk/')) return;
 
   if (url.pathname.includes('/vendor/')) {
     event.respondWith(cacheFirst(request));
