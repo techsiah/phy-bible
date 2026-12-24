@@ -200,9 +200,9 @@ One reading per day keeps the streak. Any reading counts: the day's Advent
 passage, or any passage the student chooses.
 
 - Plan or first reading of the day: **+10**
-- Each extra reading: **+5**, up to **3 extras** a day
-- Reading and extra points are capped at **25 per day**
-- Quiz bonus, added after the reading cap: **+10** for 3 correct, **+5** for 2,
+- Each extra reading: **+5**, with no daily limit on the number of extras
+- Reading and extra points have no daily cap
+- Quiz bonus, added after reading points: **+10** for 3 correct, **+5** for 2,
   **+3** for 1, or **+1** for participation
 - Milestones, based on the **longest** streak:
   - 3 days → **+10**
@@ -210,7 +210,7 @@ passage, or any passage the student chooses.
   - 14 days → **+50**
   - 25 days → **+100**
 
-Maximum possible score: **25 × (25 + 10) + 185 = 1,060**.
+Base score from the 25-day plan plus quizzes and milestones: **25 × (25 + 10) + 185 = 1,060**, with unlimited extra-reading points added on top.
 
 The streak is **strict**: a missed IST day resets the current streak to zero at
 midnight. The longest streak and its milestone points are kept.
@@ -307,8 +307,8 @@ npm test
 ```
 
 Covers the IST midnight boundary, month/year rollover, the 25-day window, strict
-streak resets, milestone bonuses, reading caps, the 1,060-point ceiling, and
-door states. It also checks quiz coverage, reward tiers, saved quiz scores, and
+streak resets, milestone bonuses, unlimited extra reading and points, and door
+states. It also checks quiz coverage, reward tiers, saved quiz scores, and
 offline availability of the quiz module.
 
 ---

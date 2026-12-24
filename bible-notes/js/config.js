@@ -10,9 +10,7 @@ export const EVENT = {
   timezone: 'Asia/Kolkata',
   points: {
     plan: 10,
-    extra: 5,
-    maxExtras: 3,
-    dailyCap: 25
+    extra: 5
   },
   milestones: [
     { days: 3, points: 10, label: 'First Light', desc: 'Three days in the Word' },

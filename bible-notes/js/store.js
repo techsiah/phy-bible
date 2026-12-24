@@ -102,12 +102,12 @@ export function normalizeReads(raw) {
   if (!raw || typeof raw !== 'object') return out;
   for (const [key, value] of Object.entries(raw)) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !value || typeof value !== 'object') continue;
-    const extraReads = Math.max(0, Math.min(EVENT.points.maxExtras, Number(value.extraReads) || 0));
+    const extraReads = Math.max(0, Number(value.extraReads) || 0);
     const refs = Array.isArray(value.refs)
-      ? value.refs.filter((ref) => typeof ref === 'string').map((ref) => ref.slice(0, 120)).slice(0, 4)
+      ? value.refs.filter((ref) => typeof ref === 'string').map((ref) => ref.slice(0, 120))
       : [];
     const extraReadsAt = Array.isArray(value.extraReadsAt)
-      ? value.extraReadsAt.slice(0, 4).map((ts) => validStamp(ts))
+      ? value.extraReadsAt.map((ts) => validStamp(ts))
       : [];
     out[key] = {
       planRead: Boolean(value.planRead),

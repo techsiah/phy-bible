@@ -42,19 +42,20 @@ test('event phase and day index', () => {
   assert.equal(todayIndex('2027-01-10', EVENT.start, EVENT.end), 25);
 });
 
-test('day points: plan, extras, cap', () => {
+test('day points: plan, extras, unlimited', () => {
   assert.equal(dayPoints(undefined, EVENT.points), 0);
   assert.equal(dayPoints({ planRead: false, extraReads: 0 }, EVENT.points), 0);
   assert.equal(dayPoints({ planRead: true }, EVENT.points), 10);
   assert.equal(dayPoints({ planRead: true, extraReads: 1 }, EVENT.points), 15);
   assert.equal(dayPoints({ planRead: true, extraReads: 3 }, EVENT.points), 25);
-  assert.equal(dayPoints({ planRead: true, extraReads: 99 }, EVENT.points), 25);
+  assert.equal(dayPoints({ planRead: true, extraReads: 99 }, EVENT.points), 505);
   assert.equal(dayPoints({ planRead: false, extraReads: 1 }, EVENT.points), 10);
   assert.equal(dayPoints({ planRead: false, extraReads: 2 }, EVENT.points), 15);
   assert.equal(dayPoints({ planRead: false, extraReads: 3 }, EVENT.points), 20);
+  assert.equal(dayPoints({ planRead: false, extraReads: 10 }, EVENT.points), 55);
 });
 
-test('quiz rewards add on top of the daily reading cap', () => {
+test('quiz rewards add on top of reading points', () => {
   assert.equal(dayPoints({ planRead: true, quizPoints: 1 }, EVENT.points), 11);
   assert.equal(dayPoints({ planRead: true, quizPoints: 3 }, EVENT.points), 13);
   assert.equal(dayPoints({ planRead: true, quizPoints: 5 }, EVENT.points), 15);
@@ -134,7 +135,7 @@ test('longest streak survives a reset', () => {
   assert.equal(stats.milestonePoints, 10);
 });
 
-test('all milestones and the 1,060-point ceiling', () => {
+test('all milestones and the base 25-day score', () => {
   const reads = {};
   for (let i = 0; i < 25; i += 1) {
     reads[addDays(EVENT.start, i)] = { ...plan(3), quizPoints: 10 };

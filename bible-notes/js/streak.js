@@ -51,12 +51,12 @@ export function canMarkDay(date, today, phase, options = {}) {
 export function dayPoints(day, pointsConfig) {
   if (!day) return 0;
   const plan = Boolean(day.planRead);
-  const extras = Math.max(0, Math.min(pointsConfig.maxExtras, Number(day.extraReads) || 0));
+  const extras = Math.max(0, Number(day.extraReads) || 0);
   const quizBonus = plan ? Math.max(0, Math.min(10, Number(day.quizPoints) || 0)) : 0;
   if (!plan && extras === 0) return 0;
   const base = pointsConfig.plan;
   const paidExtras = plan ? extras : Math.max(0, extras - 1);
-  const readingPoints = Math.min(pointsConfig.dailyCap, base + paidExtras * pointsConfig.extra);
+  const readingPoints = base + paidExtras * pointsConfig.extra;
   return readingPoints + quizBonus;
 }
 

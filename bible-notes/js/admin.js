@@ -978,7 +978,7 @@ function summarizeScoring(reads, today) {
       planDays += 1;
       planPts += pPts;
     }
-    const extras = Math.max(0, Math.min(EVENT.points.maxExtras, Number(entry.extraReads) || 0));
+    const extras = Math.max(0, Number(entry.extraReads) || 0);
     extraCount += extras;
     extraPts += Math.max(0, readingOnly - pPts);
     if (entry.planRead && (entry.quizDone || entry.quizPoints != null)) {
@@ -1075,7 +1075,7 @@ function renderDayHistory() {
     const entry = reads[date] || null;
     const planEntry = PLAN.find((p) => p.day === dayNum);
     const counterEntry = COUNTER_ACTIVITIES[dayNum - 1];
-    const extraCount = entry ? Math.max(0, Math.min(EVENT.points.maxExtras, Number(entry.extraReads) || 0)) : 0;
+    const extraCount = entry ? Math.max(0, Number(entry.extraReads) || 0) : 0;
     const hasActivity = Boolean(
       entry && (entry.planRead || extraCount > 0 || entry.counterDone || entry.quizDone || entry.quizPoints != null)
     );
@@ -1548,7 +1548,7 @@ function exportFullJSON() {
 function renderConfigInfo() {
   $('cfgOrg').textContent = `${EVENT.org} · ${EVENT.college}`;
   $('cfgDates').textContent = `${EVENT.start} to ${EVENT.end} (${EVENT.timezone})`;
-  $('cfgPointsRules').textContent = `Plan: +${EVENT.points.plan} pts, Extras: +${EVENT.points.extra} pts (max ${EVENT.points.maxExtras}/day), Daily Cap: ${EVENT.points.dailyCap} pts`;
+  $('cfgPointsRules').textContent = `Plan: +${EVENT.points.plan} pts, Extras: +${EVENT.points.extra} pts (unlimited/day), No daily cap`;
 }
 
 /* ── Firebase Usage & Quota ─────────────────────────────────── */

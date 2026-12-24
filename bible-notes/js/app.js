@@ -1255,7 +1255,7 @@ function mergeReads(local, remote) {
       const refs = Array.isArray(entry && entry.refs) ? entry.refs : [];
       const times = Array.isArray(entry && entry.extraReadsAt) ? entry.extraReadsAt : [];
       refs.forEach((ref, idx) => {
-        if (!ref || seenRefs.has(ref) || mergedRefs.length >= 4) return;
+        if (!ref || seenRefs.has(ref)) return;
         seenRefs.add(ref);
         mergedRefs.push(ref);
         mergedExtraAt.push(times[idx] || null);
@@ -1867,12 +1867,9 @@ function renderReading() {
   if (dom.extraReadBtn) {
     dom.extraReadBtn.hidden = !today;
     const extras = Number(data.extraReads) || 0;
-    const capped = extras >= EVENT.points.maxExtras;
-    const nextGain = capped
-      ? 0
-      : Math.max(0, dayPoints({ ...data, extraReads: extras + 1 }, EVENT.points) - dayPoints(data, EVENT.points));
-    dom.extraReadBtn.textContent = capped ? 'Extra readings logged' : `Read something else (+${nextGain})`;
-    dom.extraReadBtn.disabled = capped;
+    const nextGain = Math.max(0, dayPoints({ ...data, extraReads: extras + 1 }, EVENT.points) - dayPoints(data, EVENT.points));
+    dom.extraReadBtn.textContent = `Read something else (+${nextGain})`;
+    dom.extraReadBtn.disabled = false;
   }
 
   if (dom.readStatus) {
@@ -3413,12 +3410,8 @@ async function logExtra(ref) {
   }
   const day = state.today;
   const data = readState(day);
-  if ((Number(data.extraReads) || 0) >= EVENT.points.maxExtras) {
-    showToast(`You have already logged ${EVENT.points.maxExtras} extra readings today.`);
-    return false;
-  }
   const now = Date.now();
-  const nextRefs = [...(data.refs || []), ref].slice(0, 4);
+  const nextRefs = [...(data.refs || []), ref];
   const prevTimes = Array.isArray(data.extraReadsAt) ? data.extraReadsAt : [];
   const nextTimes = [...prevTimes];
   while (nextTimes.length < (data.refs || []).length) nextTimes.push(null);
@@ -3428,7 +3421,7 @@ async function logExtra(ref) {
     planRead: Boolean(data.planRead),
     extraReads: (Number(data.extraReads) || 0) + 1,
     refs: nextRefs,
-    extraReadsAt: nextTimes.slice(0, 4),
+    extraReadsAt: nextTimes,
     counterDone: Boolean(data.counterDone),
     quizDone: Boolean(data.quizDone),
     quizPoints: data.quizPoints,
