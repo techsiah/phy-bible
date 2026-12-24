@@ -7,6 +7,7 @@ const KEYS = {
   profile: `${P}.profile.v1`,
   reads: `${P}.reads.v1`,
   milestones: `${P}.milestones.v1`,
+  reviews: `${P}.reviews.v1`,
   cache: `${P}.cache.v1`,
   theme: `${P}.theme.v1`,
   font: `${P}.font.v1`,
@@ -147,6 +148,57 @@ export function saveMilestones(milestones) {
   return writeJSON(KEYS.milestones, milestones);
 }
 
+const REVIEW_LIMIT = 5000;
+
+export function normalizeReviews(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [key, value] of Object.entries(raw)) {
+    if (!key || !value || typeof value !== 'object') continue;
+    out[key] = {
+      experience: typeof value.experience === 'string' ? value.experience.slice(0, REVIEW_LIMIT) : '',
+      seen: Boolean(value.seen),
+      updatedAt: validStamp(value.updatedAt)
+    };
+  }
+  return out;
+}
+
+export function loadReviews() {
+  return normalizeReviews(readJSON(KEYS.reviews, {}));
+}
+
+export function loadReview(key) {
+  const all = loadReviews();
+  return all[key] || { experience: '', seen: false, updatedAt: null };
+}
+
+export function saveReview(key, patch = {}) {
+  const all = loadReviews();
+  const prev = all[key] || { experience: '', seen: false, updatedAt: null };
+  const next = {
+    experience: patch.experience !== undefined
+      ? String(patch.experience || '').slice(0, REVIEW_LIMIT)
+      : prev.experience,
+    seen: patch.seen !== undefined ? Boolean(patch.seen) : prev.seen,
+    updatedAt: Date.now()
+  };
+  all[key] = next;
+  writeJSON(KEYS.reviews, all);
+  return next;
+}
+
+export function mergeReviews(raw) {
+  const incoming = normalizeReviews(raw);
+  const all = loadReviews();
+  for (const [key, value] of Object.entries(incoming)) {
+    const prev = all[key];
+    if (!prev || (value.updatedAt || 0) >= (prev.updatedAt || 0)) all[key] = value;
+  }
+  writeJSON(KEYS.reviews, all);
+  return all;
+}
+
 export function loadCache() {
   const cache = readJSON(KEYS.cache, null);
   if (!cache || !Array.isArray(cache.readers)) return null;
@@ -245,7 +297,8 @@ export function exportBackup(state) {
     event: EVENT.id,
     profile: state.profile,
     reads: state.reads,
-    milestones: state.milestones
+    milestones: state.milestones,
+    reviews: loadReviews()
   }, null, 2);
 }
 
@@ -265,6 +318,7 @@ export async function importBackup(file) {
     reads: normalizeReads(data.reads || {}),
     milestones: Array.isArray(data.milestones)
       ? [...new Set(data.milestones.filter((n) => Number.isFinite(n)).map(Number))]
-      : []
+      : [],
+    reviews: normalizeReviews(data.reviews || {})
   };
 }

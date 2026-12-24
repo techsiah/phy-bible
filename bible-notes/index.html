@@ -349,6 +349,18 @@
           </div>
         </div>
 
+        <button class="memory-entry" id="openMemoryBtn" type="button" hidden>
+          <span class="memory-entry-mark" aria-hidden="true">✦</span>
+          <span class="memory-entry-copy">
+            <strong>How were your 25 days?</strong>
+            <span>Look back at your Advent memories &amp; write your experience.</span>
+          </span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
+
         <!-- Section: Today's Check-in -->
         <div class="section-title-row">
           <h2 class="section-heading">Today's Check-in</h2>
@@ -551,6 +563,17 @@
           <h2>Your journey</h2>
           <p class="muted">Twenty-five doors. One day at a time.</p>
         </div>
+        <button class="memory-entry is-compact" id="journeyMemoryBtn" type="button" hidden>
+          <span class="memory-entry-mark" aria-hidden="true">✦</span>
+          <span class="memory-entry-copy">
+            <strong>Open your 25-day memory book</strong>
+            <span>Look back, remember and share how these days felt.</span>
+          </span>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
         <div class="hero-stats" id="journeyHero"></div>
         <div class="journey-grid" id="journeyGrid" aria-label="All 25 days"></div>
 
@@ -1101,6 +1124,61 @@
         <button class="btn btn-primary" id="quizSubmit" type="submit">Check answers</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- ── 25-Day Memory Book ───────────────────────────────────── -->
+  <dialog class="sheet memory-sheet" id="memoryDialog" aria-labelledby="memoryTitle">
+    <div class="sheet-inner memory-inner">
+      <button class="icon-btn memory-close" id="memoryCloseX" type="button" aria-label="Close memory book">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7"
+            stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <header class="memory-head">
+        <p class="kicker">Advent 26 · Memory Book</p>
+        <h2 id="memoryTitle" tabindex="-1">How were your 25 days?</h2>
+        <p class="muted" id="memorySubtitle">A quiet look back at the season, the doors you opened, and the light you carried.</p>
+      </header>
+
+      <section class="memory-hero" id="memoryHero" aria-live="polite"></section>
+      <div class="memory-stats" id="memoryStats"></div>
+
+      <section class="memory-section">
+        <div class="memory-section-head">
+          <h3>Your 25 doors</h3>
+          <span class="muted" id="memoryDoorsNote"></span>
+        </div>
+        <div class="memory-mosaic" id="memoryMosaic" aria-label="Your 25 doors"></div>
+      </section>
+
+      <section class="memory-section">
+        <div class="memory-section-head">
+          <h3>Days to remember</h3>
+          <span class="muted">Tap a day to read it again</span>
+        </div>
+        <div class="memory-timeline" id="memoryTimeline"></div>
+      </section>
+
+      <section class="memory-reflection">
+        <label for="memoryExperience">Write your experience</label>
+        <p class="muted">How did these 25 days feel? What did God speak to you? Your note stays on this device and can appear on your memory card.</p>
+        <textarea id="memoryExperience" rows="5" maxlength="5000"
+          placeholder="These 25 days were…"></textarea>
+        <div class="memory-reflection-foot">
+          <span class="memory-saved-note" id="memorySavedNote">Saved on this device</span>
+          <span class="memory-char-count" id="memoryCharCount">0 / 5000</span>
+        </div>
+      </section>
+
+      <div class="memory-actions">
+        <button class="btn btn-ghost" id="memoryClose" type="button">Close</button>
+        <button class="btn btn-ghost" id="memoryDownloadBtn" type="button">Download card</button>
+        <button class="btn btn-primary" id="memoryShareBtn" type="button">Share memory</button>
+      </div>
+      <p class="memory-share-note" id="memoryShareNote" role="status" aria-live="polite"></p>
+    </div>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden>

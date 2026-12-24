@@ -597,6 +597,8 @@
     <section class="tab-pane" id="pane-config" hidden>
       <div class="admin-card" style="margin-bottom: 24px;">
         <h2 class="admin-card-title" style="margin-bottom: 14px;">Event Configuration (from js/config.js)</h2>
+      
+
         <div
           style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; font-size: 0.88rem;">
           <div>
@@ -612,6 +614,17 @@
             <strong id="cfgPointsRules">—</strong>
           </div>
         </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-card-head">
+          <h2 class="admin-card-title">Student App · Memory Book Test</h2>
+        </div>
+        <p style="color: var(--ink-soft); font-size: 0.85rem; line-height: 1.5; margin: 0 0 12px;">
+          Preview the 25-day memory book today using the student account saved on this device. Nothing is published or
+          changed for participants.
+        </p>
+        <button class="btn btn-gold small" id="testMemoryBtn" type="button">Open memory book test</button>
       </div>
     </section>
 
@@ -712,7 +725,10 @@
           <h2>Student Profile Details</h2>
           <span id="modalPresence" class="modal-presence-sub">—</span>
         </div>
-        <button class="action-btn" id="closeReaderModal" type="button">✕</button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button class="btn btn-gold small" id="testReaderMemoryBtn" type="button" title="Preview this participant's memory book today">Test memory today</button>
+          <button class="action-btn" id="closeReaderModal" type="button">✕</button>
+        </div>
       </div>
 
       <div class="modal-profile-grid">

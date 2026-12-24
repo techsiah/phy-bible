@@ -12,7 +12,7 @@ import {
 } from './refs.js';
 import {
   dayKey, daysBetween, dateForDay, eventPhase, todayIndex, dayPoints, computeStats,
-  buildDayStates, formatLongDate, daysUntil, canMarkDay
+  buildDayStates, formatLongDate, daysUntil, canMarkDay, isReadDay
 } from './streak.js';
 import * as store from './store.js';
 import { initBackend } from './backend.js';
@@ -109,6 +109,24 @@ const dom = {
   quickBoardBtn: $('quickBoardBtn'),
   centerActionBtn: $('centerActionBtn'),
   navProfileBtn: $('navProfileBtn'),
+  openMemoryBtn: $('openMemoryBtn'),
+  journeyMemoryBtn: $('journeyMemoryBtn'),
+  memoryDialog: $('memoryDialog'),
+  memoryCloseX: $('memoryCloseX'),
+  memoryTitle: $('memoryTitle'),
+  memorySubtitle: $('memorySubtitle'),
+  memoryHero: $('memoryHero'),
+  memoryStats: $('memoryStats'),
+  memoryDoorsNote: $('memoryDoorsNote'),
+  memoryMosaic: $('memoryMosaic'),
+  memoryTimeline: $('memoryTimeline'),
+  memoryExperience: $('memoryExperience'),
+  memorySavedNote: $('memorySavedNote'),
+  memoryCharCount: $('memoryCharCount'),
+  memoryClose: $('memoryClose'),
+  memoryDownloadBtn: $('memoryDownloadBtn'),
+  memoryShareBtn: $('memoryShareBtn'),
+  memoryShareNote: $('memoryShareNote'),
   onboarding: $('onboarding'),
   registerBtn: $('registerBtn'),
   accountBtn: $('accountBtn'),
@@ -789,8 +807,8 @@ async function applyWildcardGrant() {
   }
 }
 
-function readState(day) {
-  return state.reads[day] || {
+function readState(day, reads = state.reads) {
+  return reads[day] || {
     planRead: false,
     planReadAt: null,
     extraReads: 0,
@@ -1532,7 +1550,7 @@ function renderCover() {
     const span = dom.openBtn.querySelector('span');
     let label;
     if (state.phase === 'before') label = 'Preview the 25 days';
-    else if (state.phase === 'after') label = 'Revisit the 25 days';
+    else if (state.phase === 'after') label = 'See your 25-day memory';
     else label = profile ? 'Continue today’s reading' : 'Start today’s reading';
     if (span) span.textContent = label;
     else dom.openBtn.textContent = label;
@@ -1596,7 +1614,7 @@ function renderAdvent() {
   const states = buildDayStates(state.reads, state.today, EVENT, { openAll: earlyOpen() });
   const fragment = document.createDocumentFragment();
   states.forEach((entry) => {
-    const lockedPast = entry.date < state.today && !pastAllowed;
+    const lockedPast = state.phase !== 'after' && entry.date < state.today && !pastAllowed;
     const button = document.createElement('button');
     button.type = 'button';
     button.className = `door door-${entry.state}`;
@@ -1781,8 +1799,9 @@ function renderReading() {
     return;
   }
 
-  /* Passed doors are closed unless an organizer granted back access. */
-  if (isPast && !pastOpen()) {
+  /* Passed doors are closed unless an organizer granted back access, except
+     after the event ends, when every door stays open for quiet re-reading. */
+  if (isPast && !pastOpen() && state.phase !== 'after') {
     stopReadTimer();
     if (dom.bibleLangSwitch) dom.bibleLangSwitch.hidden = true;
     if (dom.readingDay) dom.readingDay.textContent = `Day ${state.selectedDay}`;
@@ -1963,7 +1982,7 @@ function renderJourney() {
     const states = buildDayStates(state.reads, state.today, EVENT, { openAll: earlyOpen() });
     const fragment = document.createDocumentFragment();
     states.forEach((entry) => {
-      const lockedPast = entry.date < state.today && !pastAllowed;
+      const lockedPast = state.phase !== 'after' && entry.date < state.today && !pastAllowed;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `journey-day journey-${entry.state}`;
@@ -2272,6 +2291,8 @@ function renderNotificationsUI() {
 
 function renderAll() {
   renderToday();
+  if (dom.openMemoryBtn) dom.openMemoryBtn.hidden = state.phase !== 'after';
+  if (dom.journeyMemoryBtn) dom.journeyMemoryBtn.hidden = state.phase !== 'after';
   renderStreak();
   renderJourney();
   renderProfile();
@@ -2364,6 +2385,7 @@ function enterApp() {
   if (dom.app) dom.app.hidden = false;
   renderAll();
   switchView('today', { history: false });
+  maybeAutoOpenMemory();
   window.setTimeout(() => dom.openBtn?.blur(), 50);
 }
 
@@ -3478,6 +3500,502 @@ async function submitExtra(event) {
   if (ok) closeDialog(dom.extraDialog);
 }
 
+/* ── 25-day memory book ────────────────────────────────────── */
+
+let memorySavedTimer = null;
+const MEMORY_TEST_STORAGE_KEY = 'xmas2026.memoryTest.v1';
+
+function memoryTestQuery() {
+  try {
+    return new URLSearchParams(window.location.search).get('memory');
+  } catch (err) {
+    return null;
+  }
+}
+
+function memoryTestMode() {
+  const mode = memoryTestQuery();
+  return mode === 'test' || mode === 'preview';
+}
+
+function memoryTestPayload() {
+  try {
+    if (memoryTestQuery() !== 'preview') return null;
+    const raw = localStorage.getItem(MEMORY_TEST_STORAGE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || !data.reads || typeof data.reads !== 'object') return null;
+    return {
+      profile: data.profile && typeof data.profile === 'object' ? data.profile : null,
+      reads: store.normalizeReads(data.reads)
+    };
+  } catch (err) {
+    return null;
+  }
+}
+
+function memoryProfileKey() {
+  const payload = memoryTestPayload();
+  if (payload) {
+    const id = payload.profile && (payload.profile.roll || payload.profile.id);
+    return `preview:${id || 'guest'}`;
+  }
+  if (memoryTestMode()) {
+    const id = state.profile && (state.profile.roll || state.profile.id);
+    return `test:${id || 'guest'}`;
+  }
+  return state.profile ? readerKey(state.profile) : 'guest';
+}
+
+function memoryReaderName(profile = state.profile) {
+  const name = String(profile?.name || '').trim();
+  if (name) return name;
+  if (!profile) return 'Friend';
+  return isStaff(profile) ? 'Friend' : `Roll ${profile.roll}`;
+}
+
+function memoryFeelingLine(daysRead) {
+  if (daysRead >= PLAN.length) return 'You walked every single day of the journey. What a season of faithfulness.';
+  if (daysRead >= 18) return 'You showed up again and again. These are the days that shaped your Advent.';
+  if (daysRead >= 8) return 'Every door you opened became a small light. Here is your Advent in memories.';
+  if (daysRead > 0) return 'A few quiet days, held close. Every reading was a gift.';
+  return 'The doors are still open. Take a moment to remember the 25 themes of this Advent.';
+}
+
+function buildMemoryData() {
+  const payload = memoryTestPayload();
+  const reads = payload ? payload.reads : state.reads;
+  const profile = payload ? payload.profile : state.profile;
+  const stats = computeStats(reads, state.today, EVENT);
+  const days = PLAN.map((plan) => {
+    const date = dateForDay(EVENT.start, plan.day);
+    const entry = readState(date, reads);
+    return {
+      ...plan,
+      date,
+      read: isReadDay(entry),
+      planRead: Boolean(entry.planRead),
+      extraReads: Math.max(0, Number(entry.extraReads) || 0),
+      quizPoints: entry.planRead ? Math.max(0, Math.min(10, Number(entry.quizPoints) || 0)) : 0,
+      counterDone: Boolean(entry.counterDone)
+    };
+  });
+  const daysRead = days.filter((day) => day.read).length;
+  const extraTotal = days.reduce((sum, day) => sum + day.extraReads, 0);
+  const quizTotal = days.reduce((sum, day) => sum + day.quizPoints, 0);
+  const milestones = EVENT.milestones.filter((milestone) => stats.longestStreak >= milestone.days);
+  const review = store.loadReview(memoryProfileKey());
+  return {
+    stats,
+    days,
+    daysRead,
+    extraTotal,
+    quizTotal,
+    milestones,
+    experience: review.experience || '',
+    name: memoryReaderName(profile)
+  };
+}
+
+function updateMemorySavedNote(text) {
+  if (dom.memorySavedNote) dom.memorySavedNote.textContent = text;
+}
+
+function updateMemoryCharCount() {
+  if (!dom.memoryCharCount || !dom.memoryExperience) return;
+  const length = dom.memoryExperience.value.length;
+  dom.memoryCharCount.textContent = `${length} / 5000`;
+}
+
+function renderMemoryRecap() {
+  const data = buildMemoryData();
+  if (!dom.memoryHero) return;
+  if (dom.memorySubtitle) {
+    const preview = memoryTestQuery() === 'preview';
+    dom.memorySubtitle.textContent = memoryTestMode()
+      ? (preview
+        ? 'Admin test preview for this participant · shown today before the event ends.'
+        : 'Admin test preview · this is how your 25-day memory book will look when the event ends.')
+      : 'A quiet look back at the season, the doors you opened, and the light you carried.';
+  }
+
+  const hero = document.createDocumentFragment();
+  const heroCard = el('div', 'memory-hero-card');
+  heroCard.append(
+    el('span', 'memory-hero-kicker', 'December 1 – 25 · Advent 26'),
+    el('h3', 'memory-hero-name', `A season to remember, ${data.name}.`),
+    el('strong', 'memory-hero-count', `${data.daysRead} of ${PLAN.length} days`),
+    el('p', 'memory-hero-line', memoryFeelingLine(data.daysRead))
+  );
+  hero.append(heroCard);
+  if (data.milestones.length) {
+    const badgeRow = el('div', 'memory-badge-row');
+    data.milestones.forEach((milestone) => {
+      badgeRow.append(el('span', 'memory-badge', `★ ${milestone.label}`));
+    });
+    hero.append(badgeRow);
+  }
+  dom.memoryHero.replaceChildren(hero);
+
+  if (dom.memoryStats) {
+    const tiles = [
+      ['Days opened', `${data.daysRead} / ${PLAN.length}`],
+      ['Longest streak', `${data.stats.longestStreak} days`],
+      ['Final streak', `${data.stats.currentStreak} days`],
+      ['Points', String(data.stats.points)]
+    ];
+    const fragment = document.createDocumentFragment();
+    tiles.forEach(([label, value]) => {
+      const tile = el('div', 'memory-stat');
+      tile.append(el('strong', '', value), el('span', '', label));
+      fragment.append(tile);
+    });
+    dom.memoryStats.replaceChildren(fragment);
+  }
+
+  if (dom.memoryDoorsNote) {
+    dom.memoryDoorsNote.textContent = `${data.daysRead} of ${PLAN.length} doors opened`;
+  }
+
+  if (dom.memoryMosaic) {
+    const fragment = document.createDocumentFragment();
+    data.days.forEach((day) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `memory-door${day.read ? ' is-read' : ''}`;
+      button.dataset.memoryDay = String(day.day);
+      button.setAttribute(
+        'aria-label',
+        `Day ${day.day}, ${day.theme}${day.read ? ', opened' : ', not opened'}. Read again.`
+      );
+      button.append(
+        el('span', 'memory-door-num', String(day.day)),
+        el('span', 'memory-door-mark', day.read ? '★' : '·')
+      );
+      fragment.append(button);
+    });
+    dom.memoryMosaic.replaceChildren(fragment);
+  }
+
+  if (dom.memoryTimeline) {
+    const fragment = document.createDocumentFragment();
+    data.days.forEach((day) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = `memory-day-row${day.read ? ' is-read' : ''}`;
+      button.dataset.memoryDay = String(day.day);
+      const num = el('span', 'memory-day-num', String(day.day));
+      const copy = el('span', 'memory-day-copy');
+      copy.append(
+        el('strong', 'memory-day-title', `${day.theme} · ${day.title}`),
+        el('span', 'memory-day-meta', day.ref)
+      );
+      if (day.read) {
+        const bits = [];
+        if (day.extraReads) bits.push(`${day.extraReads} extra`);
+        if (day.quizPoints) bits.push(`quiz +${day.quizPoints}`);
+        if (day.counterDone) bits.push('counter done');
+        if (bits.length) copy.append(el('span', 'memory-day-tags', bits.join(' · ')));
+      }
+      const mark = el('span', 'memory-day-mark', day.read ? '★' : '');
+      button.append(num, copy, mark);
+      fragment.append(button);
+    });
+    dom.memoryTimeline.replaceChildren(fragment);
+  }
+
+  if (dom.memoryExperience) dom.memoryExperience.value = data.experience;
+  updateMemoryCharCount();
+  updateMemorySavedNote(data.experience.trim() ? 'Saved on this device ✓' : 'Saved on this device');
+}
+
+function openMemoryRecap() {
+  if ((state.phase !== 'after' && !memoryTestMode()) || !dom.memoryDialog) return;
+  if (dom.memoryDialog.open) return;
+  if (!memoryTestMode()) store.saveReview(memoryProfileKey(), { seen: true });
+  renderMemoryRecap();
+  if (dom.memoryShareNote) dom.memoryShareNote.textContent = '';
+  openDialog(dom.memoryDialog);
+  window.setTimeout(() => dom.memoryTitle?.focus(), 80);
+}
+
+function maybeAutoOpenMemory() {
+  if (state.phase !== 'after' || !state.profile || !dom.memoryDialog) return;
+  const review = store.loadReview(memoryProfileKey());
+  if (review.seen) return;
+  window.setTimeout(() => {
+    if (state.phase === 'after' && state.entered && !dom.memoryDialog.open) openMemoryRecap();
+  }, 460);
+}
+
+function openMemoryDay(day) {
+  const dayNumber = Number(day);
+  if (!Number.isFinite(dayNumber)) return;
+  if (memoryTestMode()) {
+    showToast('Memory test preview · open the normal student app to revisit readings.');
+    return;
+  }
+  closeDialog(dom.memoryDialog);
+  state.selectedDay = clamp(dayNumber, 1, PLAN.length);
+  switchView('today');
+  renderToday();
+  window.setTimeout(() => scrollToReadingStart({ smooth: true }), 220);
+}
+
+function memoryShareText(data) {
+  const lines = [
+    `My Advent 26 — ${data.daysRead} of ${PLAN.length} days`,
+    `${data.stats.longestStreak}-day longest streak · ${data.stats.points} points · ${data.extraTotal} extra reading${data.extraTotal === 1 ? '' : 's'}`,
+    data.milestones.length ? `Milestones: ${data.milestones.map((m) => m.label).join(' · ')}` : '',
+    data.experience.trim() ? `“${data.experience.trim().slice(0, 500)}”` : '',
+    'Jesus Youth · Pazhassi Raja College'
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+function roundCanvasRect(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + width, y, x + width, y + height, r);
+  ctx.arcTo(x + width, y + height, x, y + height, r);
+  ctx.arcTo(x, y + height, x, y, r);
+  ctx.arcTo(x, y, x + width, y, r);
+  ctx.closePath();
+}
+
+function fillCanvasPanel(ctx, x, y, width, height, radius, fill, stroke) {
+  roundCanvasRect(ctx, x, y, width, height, radius);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+}
+
+function drawWrappedCanvasText(ctx, text, x, startY, maxWidth, lineHeight, maxLines, align = 'center') {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return startY;
+  const words = clean.split(' ');
+  const lines = [];
+  let current = '';
+  let truncated = false;
+  for (let i = 0; i < words.length; i += 1) {
+    const word = words[i];
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth || !current) {
+      current = candidate;
+      continue;
+    }
+    if (lines.length === maxLines - 1) {
+      truncated = true;
+      break;
+    }
+    lines.push(current);
+    current = word;
+  }
+  if (!truncated && current) lines.push(current);
+  if (truncated && current) {
+    let last = `${current}`;
+    while (last.length && ctx.measureText(`${last}…`).width > maxWidth) last = last.slice(0, -1);
+    lines.push(`${last}…`);
+  }
+  ctx.textAlign = align;
+  let y = startY;
+  lines.slice(0, maxLines).forEach((line) => {
+    ctx.fillText(line, x, y);
+    y += lineHeight;
+  });
+  return y;
+}
+
+function makeMemoryCardCanvas(data) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return canvas;
+
+  const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+  bg.addColorStop(0, '#0B2E1D');
+  bg.addColorStop(0.55, '#12472B');
+  bg.addColorStop(1, '#071B11');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.fillStyle = 'rgba(244, 193, 82, 0.08)';
+  ctx.beginPath();
+  ctx.arc(930, 120, 220, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(90, 1210, 250, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(244, 193, 82, 0.55)';
+  ctx.lineWidth = 4;
+  roundCanvasRect(ctx, 34, 34, canvas.width - 68, canvas.height - 68, 38);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F4C152';
+  ctx.font = '700 26px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('ADVENT 26 · MEMORY BOOK', 540, 112);
+
+  ctx.fillStyle = '#FFF8E8';
+  ctx.font = '700 80px Georgia, serif';
+  ctx.fillText('My 25 Days', 540, 208);
+
+  ctx.fillStyle = '#E8D5A4';
+  ctx.font = '600 34px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText(data.name, 540, 262);
+
+  fillCanvasPanel(ctx, 84, 318, 912, 214, 34, 'rgba(255,255,255,0.075)', 'rgba(244,193,82,0.42)');
+  ctx.fillStyle = '#F4C152';
+  ctx.font = '700 82px Georgia, serif';
+  ctx.fillText(`${data.daysRead} of ${PLAN.length} days`, 540, 422);
+  ctx.fillStyle = '#DDEBE2';
+  ctx.font = '400 27px system-ui, -apple-system, Segoe UI, sans-serif';
+  drawWrappedCanvasText(ctx, memoryFeelingLine(data.daysRead), 540, 472, 780, 34, 2);
+
+  const statItems = [
+    ['Longest streak', `${data.stats.longestStreak} days`],
+    ['Total points', String(data.stats.points)],
+    ['Extra readings', String(data.extraTotal)]
+  ];
+  statItems.forEach(([label, value], index) => {
+    const x = 84 + index * 312;
+    fillCanvasPanel(ctx, x, 570, 288, 138, 26, 'rgba(255,255,255,0.06)', 'rgba(244,193,82,0.24)');
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#F4C152';
+    ctx.font = '700 40px Georgia, serif';
+    ctx.fillText(value, x + 144, 640);
+    ctx.fillStyle = '#C9DCCF';
+    ctx.font = '600 20px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(label, x + 144, 680);
+  });
+
+  fillCanvasPanel(ctx, 84, 744, 912, 78, 24, 'rgba(255,255,255,0.05)', 'rgba(244,193,82,0.18)');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#E8D5A4';
+  ctx.font = '600 24px system-ui, -apple-system, Segoe UI, sans-serif';
+  const milestoneLabel = data.milestones.length
+    ? `★ ${data.milestones.map((milestone) => milestone.label).join(' · ')}`
+    : 'Every opened door was a small light.';
+  drawWrappedCanvasText(ctx, milestoneLabel, 540, 792, 820, 30, 1);
+
+  fillCanvasPanel(ctx, 84, 858, 912, 296, 30, 'rgba(255,255,255,0.065)', 'rgba(244,193,82,0.3)');
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F4C152';
+  ctx.font = '700 21px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('A MEMORY I WILL KEEP', 540, 904);
+  const experience = data.experience.trim();
+  ctx.fillStyle = experience ? '#FFF7E6' : '#C9DCCF';
+  ctx.font = 'italic 400 33px Georgia, serif';
+  const quote = experience || 'These 25 days were a season to remember.';
+  drawWrappedCanvasText(ctx, `“${quote}”`, 540, 964, 790, 43, 4);
+  if (experience) {
+    ctx.fillStyle = '#E8D5A4';
+    ctx.font = '600 23px system-ui, -apple-system, Segoe UI, sans-serif';
+    ctx.fillText(`— ${data.name}`, 540, 1118);
+  }
+
+  ctx.strokeStyle = 'rgba(244,193,82,0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(180, 1212);
+  ctx.lineTo(900, 1212);
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F4C152';
+  ctx.font = '700 22px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('JESUS YOUTH · PAZHASSI RAJA COLLEGE', 540, 1255);
+  ctx.fillStyle = '#AFC7B8';
+  ctx.font = '400 20px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillText('Advent 26 · December 1 – 25', 540, 1291);
+
+  return canvas;
+}
+
+function memoryCardBlob(data) {
+  return new Promise((resolve, reject) => {
+    const canvas = makeMemoryCardCanvas(data);
+    try {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error('Could not draw memory card'));
+      }, 'image/png');
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function downloadMemoryCard() {
+  try {
+    const data = buildMemoryData();
+    const blob = await memoryCardBlob(data);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `advent-26-memory-${dayKey()}.png`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+    if (dom.memoryShareNote) dom.memoryShareNote.textContent = 'Memory card downloaded as a PNG.';
+    showToast('Memory card downloaded.');
+  } catch (err) {
+    console.warn(err);
+    showToast('Could not create the memory card.');
+  }
+}
+
+async function shareMemory() {
+  const data = buildMemoryData();
+  const text = memoryShareText(data);
+  const button = dom.memoryShareBtn;
+  if (button) setBusy(button, true, 'Preparing…');
+  try {
+    let shared = false;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        const blob = await memoryCardBlob(data);
+        const file = new File([blob], `advent-26-memory-${dayKey()}.png`, { type: 'image/png' });
+        if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'My Advent 26 memory',
+            text,
+            files: [file]
+          });
+        } else {
+          await navigator.share({ title: 'My Advent 26 memory', text });
+        }
+        shared = true;
+        if (dom.memoryShareNote) dom.memoryShareNote.textContent = 'Memory shared.';
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.warn('Native share unavailable', err);
+      }
+    }
+    if (!shared) {
+      const copied = await store.copyText(text);
+      if (dom.memoryShareNote) {
+        dom.memoryShareNote.textContent = copied
+          ? 'Memory caption copied — paste it anywhere, or download the card to share the image.'
+          : 'Could not copy automatically. Try “Download card” to save the image.';
+      }
+      showToast(copied ? 'Memory caption copied.' : 'Could not copy the caption.');
+    }
+  } finally {
+    if (button) setBusy(button, false);
+  }
+}
+
 /* ── Leaderboard ───────────────────────────────────────────── */
 
 async function loadBoard(force) {
@@ -3553,6 +4071,7 @@ async function importBackup(file) {
     const data = await store.importBackup(file);
     state.reads = mergeReads(state.reads, data.reads);
     state.milestones = uniqueNumbers([...state.milestones, ...data.milestones]);
+    if (data.reviews) store.mergeReviews(data.reviews);
     recompute();
     persist();
     await pushLocal();
@@ -3676,6 +4195,7 @@ function bindEvents() {
   if (dom.openBtn) dom.openBtn.addEventListener('click', (event) => {
     event.stopPropagation();
     openApp();
+    if (state.phase === 'after') window.setTimeout(() => openMemoryRecap(), 420);
   });
   if (dom.coverPreviewBtn) dom.coverPreviewBtn.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -3813,6 +4333,37 @@ function bindEvents() {
   if (dom.settingsDialog) dom.settingsDialog.addEventListener('click', (event) => {
     if (event.target === dom.settingsDialog) closeDialog(dom.settingsDialog);
   });
+
+  if (dom.openMemoryBtn) dom.openMemoryBtn.addEventListener('click', () => openMemoryRecap());
+  if (dom.journeyMemoryBtn) dom.journeyMemoryBtn.addEventListener('click', () => openMemoryRecap());
+  if (dom.memoryCloseX) dom.memoryCloseX.addEventListener('click', () => closeDialog(dom.memoryDialog));
+  if (dom.memoryClose) dom.memoryClose.addEventListener('click', () => closeDialog(dom.memoryDialog));
+  if (dom.memoryDialog) dom.memoryDialog.addEventListener('click', (event) => {
+    if (event.target === dom.memoryDialog) closeDialog(dom.memoryDialog);
+  });
+  if (dom.memoryExperience) {
+    dom.memoryExperience.addEventListener('input', () => {
+      store.saveReview(memoryProfileKey(), { experience: dom.memoryExperience.value });
+      updateMemoryCharCount();
+      updateMemorySavedNote('Saved on this device ✓');
+      window.clearTimeout(memorySavedTimer);
+      memorySavedTimer = window.setTimeout(() => updateMemorySavedNote('Saved on this device ✓'), 500);
+    });
+  }
+  if (dom.memoryMosaic) {
+    dom.memoryMosaic.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-memory-day]');
+      if (button) openMemoryDay(button.dataset.memoryDay);
+    });
+  }
+  if (dom.memoryTimeline) {
+    dom.memoryTimeline.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-memory-day]');
+      if (button) openMemoryDay(button.dataset.memoryDay);
+    });
+  }
+  if (dom.memoryDownloadBtn) dom.memoryDownloadBtn.addEventListener('click', downloadMemoryCard);
+  if (dom.memoryShareBtn) dom.memoryShareBtn.addEventListener('click', shareMemory);
 
   document.querySelectorAll('[data-theme-choice]').forEach((button) => {
     button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));
@@ -4032,3 +4583,10 @@ function bindEvents() {
 /* ── Start ─────────────────────────────────────────────────── */
 
 init();
+
+if (memoryTestMode()) {
+  window.setTimeout(() => {
+    openApp();
+    window.setTimeout(() => openMemoryRecap(), 520);
+  }, 1250);
+}

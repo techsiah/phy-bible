@@ -1292,6 +1292,8 @@ function initModals() {
   $('closeReaderModal')?.addEventListener('click', () => {
     $('readerModalBackdrop').hidden = true;
   });
+  $('testMemoryBtn')?.addEventListener('click', openLocalMemoryTest);
+  $('testReaderMemoryBtn')?.addEventListener('click', openReaderMemoryTest);
 
   $('readerModalBackdrop')?.addEventListener('click', (e) => {
     if (e.target === $('readerModalBackdrop')) {
@@ -1541,6 +1543,72 @@ function exportFullJSON() {
   const json = JSON.stringify(backup, null, 2);
   downloadFile(json, `advent-2026-full-backup-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
   showToast('JSON backup exported!');
+}
+
+/* ── Memory Book Test Preview ──────────────────────────────── */
+
+const MEMORY_TEST_STORAGE_KEY = 'xmas2026.memoryTest.v1';
+
+function openLocalMemoryTest() {
+  let profile = null;
+  try {
+    profile = JSON.parse(localStorage.getItem('xmas2026.profile.v1') || 'null');
+  } catch (err) {
+    profile = null;
+  }
+  if (!profile || !profile.roll) {
+    showToast('No student account is saved on this device. Open the Student App and register or restore first.');
+    return;
+  }
+  window.open(new URL('index.html?memory=test', window.location.href).href, '_blank');
+}
+
+async function openReaderMemoryTest() {
+  const reader = adminState.selectedReader || readerModalState.reader;
+  if (!reader) {
+    showToast('Open a participant profile first.');
+    return;
+  }
+  // Open the tab synchronously so popup blockers treat it as part of the click.
+  const previewWindow = window.open('about:blank', '_blank');
+  const id = reader.id || reader.roll;
+  let reads = readerModalState.reads || {};
+  if (adminState.backend) {
+    try {
+      reads = (await adminState.backend.getDays(id)) || reads;
+    } catch (err) {
+      console.warn('Could not refresh reader days for memory test', err);
+    }
+  }
+  const payload = {
+    profile: {
+      id,
+      roll: reader.roll || id,
+      name: reader.name || '',
+      dept: reader.dept || '',
+      year: reader.year || '',
+      program: reader.program || '',
+      type: reader.type || '',
+      role: reader.role || ''
+    },
+    reads,
+    savedAt: Date.now()
+  };
+  try {
+    localStorage.setItem(MEMORY_TEST_STORAGE_KEY, JSON.stringify(payload));
+  } catch (err) {
+    if (previewWindow) previewWindow.close();
+    showToast('Could not store the memory test preview data.');
+    return;
+  }
+  const url = new URL('index.html?memory=preview', window.location.href).href;
+  if (previewWindow) {
+    previewWindow.location.href = url;
+  } else {
+    showToast('Allow pop-ups to open the memory book test.');
+    return;
+  }
+  showToast(`Opening memory book test for ${reader.name || reader.roll}.`);
 }
 
 /* ── Event Configuration ────────────────────────────────────── */

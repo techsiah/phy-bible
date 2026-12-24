@@ -194,6 +194,18 @@ a quiz can only earn points once, based on the number of correct answers.
 
 ---
 
+## 25-day memory book
+
+After December 25 the app opens a **memory book** once on the next visit (`phase === 'after'`). It can be reopened any time from the cover, Today, or Journey.
+
+The memory book looks back at the past 25 days with the reader's days opened, streaks, points, milestone badges, a 25-door mosaic, and a day-by-day timeline that links back to each reading. Readers can also type their own reflection in **Write your experience**; the note is saved per profile on the device (and included in backup exports). From there they can download a PNG memory card or share it with the native share sheet (with a copied caption fallback on desktop).
+
+Past doors also stay readable after the event for quiet re-reading, without adding points or changing streaks.
+
+Organizers can test the memory book before the event ends from **Admin → Event Configuration → Open memory book test** (uses the student account saved on that browser), or from a participant’s profile with **Test memory today**. The student app opens with `?memory=test` or `?memory=preview` and shows the memory book immediately without marking it as seen or changing real progress.
+
+---
+
 ## Streaks and points
 
 One reading per day keeps the streak. Any reading counts: the day's Advent
