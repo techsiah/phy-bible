@@ -198,7 +198,9 @@ a quiz can only earn points once, based on the number of correct answers.
 
 After December 25 the app opens a **memory book** once on the next visit (`phase === 'after'`). It can be reopened any time from the cover, Today, or Journey.
 
-The memory book looks back at the past 25 days with the reader's days opened, streaks, points, milestone badges, a 25-door mosaic, and a day-by-day timeline that links back to each reading. Readers can also type their own reflection in **Write your experience**; the note is saved per profile on the device (and included in backup exports). From there they can download a PNG memory card or share it with the native share sheet (with a copied caption fallback on desktop).
+The memory book plays as five cinematic scenes — opening, season in numbers, the 25-door mosaic, the day-by-day recap (five days per chapter), and a finale for the reader's reflection. Use **Next / Back**, the progress dots, keyboard arrows, or swipe left/right; on phones it fills the screen scene by scene instead of making the reader scroll a long sheet.
+
+Readers can type their own reflection in **Write your experience**; the note is saved per profile on the device (and included in backup exports). From the finale they can download a PNG memory card or share it with the native share sheet (with a copied caption fallback on desktop).
 
 Past doors also stay readable after the event for quiet re-reading, without adding points or changing streaks.
 

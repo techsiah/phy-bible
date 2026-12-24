@@ -127,6 +127,16 @@ const dom = {
   memoryDownloadBtn: $('memoryDownloadBtn'),
   memoryShareBtn: $('memoryShareBtn'),
   memoryShareNote: $('memoryShareNote'),
+  memoryCinema: $('memoryCinema'),
+  memoryStage: $('memoryStage'),
+  memorySceneCount: $('memorySceneCount'),
+  memoryProgress: $('memoryProgress'),
+  memoryBackBtn: $('memoryBackBtn'),
+  memoryNextBtn: $('memoryNextBtn'),
+  memoryDots: $('memoryDots'),
+  memoryChapterPrev: $('memoryChapterPrev'),
+  memoryChapterNext: $('memoryChapterNext'),
+  memoryChapterLabel: $('memoryChapterLabel'),
   onboarding: $('onboarding'),
   registerBtn: $('registerBtn'),
   accountBtn: $('accountBtn'),
@@ -3504,6 +3514,17 @@ async function submitExtra(event) {
 
 let memorySavedTimer = null;
 const MEMORY_TEST_STORAGE_KEY = 'xmas2026.memoryTest.v1';
+const MEMORY_SCENE_TITLES = [
+  'Opening',
+  'The season in numbers',
+  'Your 25 doors',
+  'The 25 days',
+  'Write your chapter'
+];
+const MEMORY_CHAPTER_SIZE = 5;
+let memoryScene = 0;
+let memoryChapter = 0;
+let memoryTouch = null;
 
 function memoryTestQuery() {
   try {
@@ -3607,6 +3628,120 @@ function updateMemoryCharCount() {
   dom.memoryCharCount.textContent = `${length} / 5000`;
 }
 
+function renderMemoryCinemaChrome() {
+  const total = MEMORY_SCENE_TITLES.length;
+  if (dom.memoryProgress) {
+    const fragment = document.createDocumentFragment();
+    MEMORY_SCENE_TITLES.forEach((_, index) => {
+      const segment = document.createElement('span');
+      segment.dataset.memorySegment = String(index);
+      fragment.append(segment);
+    });
+    dom.memoryProgress.replaceChildren(fragment);
+  }
+  if (dom.memoryDots) {
+    const fragment = document.createDocumentFragment();
+    MEMORY_SCENE_TITLES.forEach((title, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'memory-dot';
+      dot.dataset.memoryGoto = String(index);
+      dot.setAttribute('aria-label', `Scene ${index + 1} of ${total}: ${title}`);
+      dot.setAttribute('aria-current', 'false');
+      fragment.append(dot);
+    });
+    dom.memoryDots.replaceChildren(fragment);
+  }
+}
+
+function applyMemoryChapter(animate = false) {
+  const rows = dom.memoryTimeline ? Array.from(dom.memoryTimeline.children) : [];
+  const total = rows.length;
+  if (!total) return;
+  const chapters = Math.max(1, Math.ceil(total / MEMORY_CHAPTER_SIZE));
+  memoryChapter = clamp(memoryChapter, 0, chapters - 1);
+  const start = memoryChapter * MEMORY_CHAPTER_SIZE;
+  const end = Math.min(total, start + MEMORY_CHAPTER_SIZE);
+  rows.forEach((row, index) => {
+    const visible = index >= start && index < end;
+    row.hidden = !visible;
+    if (visible) row.style.setProperty('--i', String(index - start));
+  });
+  if (dom.memoryChapterLabel) {
+    dom.memoryChapterLabel.textContent = `Days ${start + 1}–${end} of ${total}`;
+  }
+  if (dom.memoryChapterPrev) dom.memoryChapterPrev.disabled = memoryChapter <= 0;
+  if (dom.memoryChapterNext) dom.memoryChapterNext.disabled = memoryChapter >= chapters - 1;
+  if (animate && dom.memoryTimeline) {
+    dom.memoryTimeline.classList.remove('is-turning');
+    void dom.memoryTimeline.offsetWidth;
+    dom.memoryTimeline.classList.add('is-turning');
+    window.setTimeout(() => dom.memoryTimeline?.classList.remove('is-turning'), 560);
+  }
+}
+
+function changeMemoryChapter(delta) {
+  const total = dom.memoryTimeline ? dom.memoryTimeline.children.length : 0;
+  if (!total) return;
+  const chapters = Math.max(1, Math.ceil(total / MEMORY_CHAPTER_SIZE));
+  const next = clamp(memoryChapter + delta, 0, chapters - 1);
+  if (next === memoryChapter) return;
+  memoryChapter = next;
+  applyMemoryChapter(true);
+}
+
+function setMemoryScene(index, { focus = true } = {}) {
+  if (!dom.memoryDialog) return;
+  const scenes = Array.from(dom.memoryDialog.querySelectorAll('[data-memory-scene]'));
+  if (!scenes.length) return;
+  const next = clamp(Number(index) || 0, 0, scenes.length - 1);
+  memoryScene = next;
+  scenes.forEach((scene, sceneIndex) => {
+    const active = sceneIndex === next;
+    scene.classList.toggle('is-active', active);
+    scene.setAttribute('aria-hidden', String(!active));
+    if ('inert' in scene) scene.inert = !active;
+  });
+  if (next === 3) applyMemoryChapter(false);
+  const total = scenes.length;
+  if (dom.memorySceneCount) dom.memorySceneCount.textContent = `${next + 1} / ${total}`;
+  if (dom.memoryProgress) {
+    Array.from(dom.memoryProgress.children).forEach((segment, segmentIndex) => {
+      segment.classList.toggle('is-active', segmentIndex === next);
+      segment.classList.toggle('is-done', segmentIndex < next);
+    });
+  }
+  if (dom.memoryDots) {
+    Array.from(dom.memoryDots.children).forEach((dot, dotIndex) => {
+      const active = dotIndex === next;
+      dot.classList.toggle('is-active', active);
+      dot.classList.toggle('is-done', dotIndex < next);
+      dot.setAttribute('aria-current', active ? 'step' : 'false');
+      dot.tabIndex = active ? 0 : -1;
+    });
+  }
+  if (dom.memoryBackBtn) dom.memoryBackBtn.disabled = next === 0;
+  if (dom.memoryNextBtn) dom.memoryNextBtn.textContent = next === total - 1 ? 'Close' : 'Next';
+  if (focus) {
+    const heading = scenes[next].querySelector('h2, h3');
+    if (heading) {
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      window.setTimeout(() => heading.focus({ preventScroll: true }), 60);
+    }
+  }
+}
+
+function stepMemoryScene(delta) {
+  if (!dom.memoryDialog || !dom.memoryDialog.open) return;
+  const total = dom.memoryDialog.querySelectorAll('[data-memory-scene]').length;
+  if (!total) return;
+  if (delta > 0 && memoryScene >= total - 1) {
+    closeDialog(dom.memoryDialog);
+    return;
+  }
+  setMemoryScene(memoryScene + delta);
+}
+
 function renderMemoryRecap() {
   const data = buildMemoryData();
   if (!dom.memoryHero) return;
@@ -3642,11 +3777,14 @@ function renderMemoryRecap() {
       ['Days opened', `${data.daysRead} / ${PLAN.length}`],
       ['Longest streak', `${data.stats.longestStreak} days`],
       ['Final streak', `${data.stats.currentStreak} days`],
-      ['Points', String(data.stats.points)]
+      ['Total points', String(data.stats.points)],
+      ['Extra readings', String(data.extraTotal)],
+      ['Quiz points', String(data.quizTotal)]
     ];
     const fragment = document.createDocumentFragment();
-    tiles.forEach(([label, value]) => {
+    tiles.forEach(([label, value], index) => {
       const tile = el('div', 'memory-stat');
+      tile.style.setProperty('--i', String(index));
       tile.append(el('strong', '', value), el('span', '', label));
       fragment.append(tile);
     });
@@ -3664,6 +3802,7 @@ function renderMemoryRecap() {
       button.type = 'button';
       button.className = `memory-door${day.read ? ' is-read' : ''}`;
       button.dataset.memoryDay = String(day.day);
+      button.style.setProperty('--i', String(day.day - 1));
       button.setAttribute(
         'aria-label',
         `Day ${day.day}, ${day.theme}${day.read ? ', opened' : ', not opened'}. Read again.`
@@ -3684,6 +3823,7 @@ function renderMemoryRecap() {
       button.type = 'button';
       button.className = `memory-day-row${day.read ? ' is-read' : ''}`;
       button.dataset.memoryDay = String(day.day);
+      button.style.setProperty('--i', String((day.day - 1) % MEMORY_CHAPTER_SIZE));
       const num = el('span', 'memory-day-num', String(day.day));
       const copy = el('span', 'memory-day-copy');
       copy.append(
@@ -3707,15 +3847,20 @@ function renderMemoryRecap() {
   if (dom.memoryExperience) dom.memoryExperience.value = data.experience;
   updateMemoryCharCount();
   updateMemorySavedNote(data.experience.trim() ? 'Saved on this device ✓' : 'Saved on this device');
+  renderMemoryCinemaChrome();
+  applyMemoryChapter(false);
 }
 
 function openMemoryRecap() {
   if ((state.phase !== 'after' && !memoryTestMode()) || !dom.memoryDialog) return;
   if (dom.memoryDialog.open) return;
   if (!memoryTestMode()) store.saveReview(memoryProfileKey(), { seen: true });
+  memoryScene = 0;
+  memoryChapter = 0;
   renderMemoryRecap();
   if (dom.memoryShareNote) dom.memoryShareNote.textContent = '';
   openDialog(dom.memoryDialog);
+  setMemoryScene(0, { focus: false });
   window.setTimeout(() => dom.memoryTitle?.focus(), 80);
 }
 
@@ -4364,6 +4509,57 @@ function bindEvents() {
   }
   if (dom.memoryDownloadBtn) dom.memoryDownloadBtn.addEventListener('click', downloadMemoryCard);
   if (dom.memoryShareBtn) dom.memoryShareBtn.addEventListener('click', shareMemory);
+  if (dom.memoryBackBtn) dom.memoryBackBtn.addEventListener('click', () => stepMemoryScene(-1));
+  if (dom.memoryNextBtn) dom.memoryNextBtn.addEventListener('click', () => stepMemoryScene(1));
+  if (dom.memoryChapterPrev) dom.memoryChapterPrev.addEventListener('click', () => changeMemoryChapter(-1));
+  if (dom.memoryChapterNext) dom.memoryChapterNext.addEventListener('click', () => changeMemoryChapter(1));
+  if (dom.memoryDots) {
+    dom.memoryDots.addEventListener('click', (event) => {
+      const dot = event.target.closest('button[data-memory-goto]');
+      if (dot) setMemoryScene(Number(dot.dataset.memoryGoto));
+    });
+  }
+  if (dom.memoryDialog) {
+    dom.memoryDialog.addEventListener('keydown', (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('textarea, input, select')) return;
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        if (memoryScene < MEMORY_SCENE_TITLES.length - 1) setMemoryScene(memoryScene + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        if (memoryScene > 0) setMemoryScene(memoryScene - 1);
+      }
+    });
+  }
+  if (dom.memoryStage) {
+    dom.memoryStage.addEventListener('touchstart', (event) => {
+      if (event.touches.length !== 1) {
+        memoryTouch = null;
+        return;
+      }
+      if (event.target instanceof Element && event.target.closest('textarea, input, select, button, a')) {
+        memoryTouch = null;
+        return;
+      }
+      const touch = event.touches[0];
+      memoryTouch = { x: touch.clientX, y: touch.clientY };
+    }, { passive: true });
+    dom.memoryStage.addEventListener('touchend', (event) => {
+      if (!memoryTouch || !event.changedTouches.length) {
+        memoryTouch = null;
+        return;
+      }
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - memoryTouch.x;
+      const dy = touch.clientY - memoryTouch.y;
+      memoryTouch = null;
+      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+      if (dx < 0 && memoryScene < MEMORY_SCENE_TITLES.length - 1) setMemoryScene(memoryScene + 1);
+      else if (dx > 0 && memoryScene > 0) setMemoryScene(memoryScene - 1);
+    }, { passive: true });
+  }
 
   document.querySelectorAll('[data-theme-choice]').forEach((button) => {
     button.addEventListener('click', () => applyTheme(button.dataset.themeChoice));

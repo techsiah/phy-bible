@@ -30,17 +30,26 @@ test('the 25-day memory book markup and hooks exist', async () => {
 
   for (const id of [
     'memoryDialog', 'memoryExperience', 'memoryShareBtn', 'memoryDownloadBtn',
-    'openMemoryBtn', 'journeyMemoryBtn'
+    'openMemoryBtn', 'journeyMemoryBtn', 'memoryStage', 'memoryBackBtn',
+    'memoryNextBtn', 'memoryDots', 'memoryChapterPrev', 'memoryChapterNext'
   ]) {
     assert.match(html, new RegExp(`id="${id}"`));
+  }
+  for (let scene = 0; scene < 5; scene += 1) {
+    assert.match(html, new RegExp(`data-memory-scene="${scene}"`));
   }
   assert.match(html, /<textarea id="memoryExperience"/);
   assert.match(app, /function openMemoryRecap\(/);
   assert.match(app, /function maybeAutoOpenMemory\(/);
   assert.match(app, /function memoryTestMode\(/);
+  assert.match(app, /function setMemoryScene\(/);
+  assert.match(app, /function applyMemoryChapter\(/);
+  assert.match(app, /function changeMemoryChapter\(/);
   assert.match(app, /store\.saveReview\(memoryProfileKey\(\), \{ experience:/);
   assert.match(app, /canvas\.toBlob/);
   assert.match(css, /\.memory-sheet:not\(\[open\]\)\s*\{\s*display:\s*none;/);
+  assert.match(css, /\.memory-sheet\[open\] \.memory-scene\.is-active/);
+  assert.match(css, /height:\s*100dvh;/);
 });
 
 test('admin has buttons to test the memory book today', async () => {

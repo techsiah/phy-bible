@@ -1129,55 +1129,111 @@
   <!-- ── 25-Day Memory Book ───────────────────────────────────── -->
   <dialog class="sheet memory-sheet" id="memoryDialog" aria-labelledby="memoryTitle">
     <div class="sheet-inner memory-inner">
-      <button class="icon-btn memory-close" id="memoryCloseX" type="button" aria-label="Close memory book">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7"
-            stroke-linecap="round" />
-        </svg>
-      </button>
-
-      <header class="memory-head">
-        <p class="kicker">Advent 26 · Memory Book</p>
-        <h2 id="memoryTitle" tabindex="-1">How were your 25 days?</h2>
-        <p class="muted" id="memorySubtitle">A quiet look back at the season, the doors you opened, and the light you carried.</p>
-      </header>
-
-      <section class="memory-hero" id="memoryHero" aria-live="polite"></section>
-      <div class="memory-stats" id="memoryStats"></div>
-
-      <section class="memory-section">
-        <div class="memory-section-head">
-          <h3>Your 25 doors</h3>
-          <span class="muted" id="memoryDoorsNote"></span>
+      <div class="memory-cinema" id="memoryCinema">
+        <div class="memory-atmosphere" aria-hidden="true">
+          <span class="memory-glow memory-glow-a"></span>
+          <span class="memory-glow memory-glow-b"></span>
+          <span class="memory-beam"></span>
         </div>
-        <div class="memory-mosaic" id="memoryMosaic" aria-label="Your 25 doors"></div>
-      </section>
 
-      <section class="memory-section">
-        <div class="memory-section-head">
-          <h3>Days to remember</h3>
-          <span class="muted">Tap a day to read it again</span>
+        <header class="memory-topbar">
+          <p class="memory-topbar-title">Advent 26 · Memory Book</p>
+          <span class="memory-scene-count" id="memorySceneCount">1 / 5</span>
+        </header>
+
+        <button class="icon-btn memory-close" id="memoryCloseX" type="button" aria-label="Close memory book">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7"
+              stroke-linecap="round" />
+          </svg>
+        </button>
+
+        <div class="memory-progress" id="memoryProgress" aria-hidden="true"></div>
+
+        <div class="memory-stage" id="memoryStage">
+          <section class="memory-scene is-active" data-memory-scene="0" aria-label="Opening">
+            <div class="memory-scene-body memory-scene-intro">
+              <p class="memory-eyebrow">A season to remember</p>
+              <h2 id="memoryTitle" tabindex="-1">How were your 25 days?</h2>
+              <p class="muted memory-subtitle" id="memorySubtitle">A quiet look back at the season, the doors you
+                opened, and the light you carried.</p>
+              <section class="memory-hero" id="memoryHero" aria-live="polite"></section>
+            </div>
+          </section>
+
+          <section class="memory-scene" data-memory-scene="1" aria-label="The season in numbers">
+            <div class="memory-scene-body">
+              <div class="memory-scene-head">
+                <span class="memory-act">Act II</span>
+                <h3>The season in numbers</h3>
+                <p class="muted">Every number is a day you showed up.</p>
+              </div>
+              <div class="memory-stats" id="memoryStats"></div>
+            </div>
+          </section>
+
+          <section class="memory-scene" data-memory-scene="2" aria-label="Your 25 doors">
+            <div class="memory-scene-body">
+              <div class="memory-scene-head">
+                <span class="memory-act">Act III</span>
+                <h3>Your 25 doors</h3>
+                <p class="muted" id="memoryDoorsNote"></p>
+              </div>
+              <div class="memory-mosaic" id="memoryMosaic" aria-label="Your 25 doors"></div>
+              <p class="memory-tap-hint">Tap any door to step back inside that day.</p>
+            </div>
+          </section>
+
+          <section class="memory-scene" data-memory-scene="3" aria-label="The 25 days">
+            <div class="memory-scene-body">
+              <div class="memory-scene-head">
+                <span class="memory-act">Act IV</span>
+                <h3>The 25 days</h3>
+                <p class="muted">Tap a day to read it again</p>
+              </div>
+              <div class="memory-timeline" id="memoryTimeline"></div>
+              <div class="memory-chapter-nav">
+                <button class="memory-chapter-btn" id="memoryChapterPrev" type="button"
+                  aria-label="Previous five days">←</button>
+                <span class="memory-chapter-label" id="memoryChapterLabel">Days 1–5 of 25</span>
+                <button class="memory-chapter-btn" id="memoryChapterNext" type="button"
+                  aria-label="Next five days">→</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="memory-scene" data-memory-scene="4" aria-label="Write your chapter">
+            <div class="memory-scene-body">
+              <div class="memory-scene-head">
+                <span class="memory-act">Finale</span>
+                <h3>Write your chapter</h3>
+              </div>
+              <section class="memory-reflection">
+                <label for="memoryExperience">Write your experience</label>
+                <p class="muted">How did these 25 days feel? What did God speak to you? Your note stays on this device
+                  and can appear on your memory card.</p>
+                <textarea id="memoryExperience" rows="5" maxlength="5000"
+                  placeholder="These 25 days were…"></textarea>
+                <div class="memory-reflection-foot">
+                  <span class="memory-saved-note" id="memorySavedNote">Saved on this device</span>
+                  <span class="memory-char-count" id="memoryCharCount">0 / 5000</span>
+                </div>
+              </section>
+              <div class="memory-finale-actions">
+                <button class="btn btn-ghost" id="memoryDownloadBtn" type="button">Download card</button>
+                <button class="btn btn-primary" id="memoryShareBtn" type="button">Share memory</button>
+              </div>
+              <p class="memory-share-note" id="memoryShareNote" role="status" aria-live="polite"></p>
+            </div>
+          </section>
         </div>
-        <div class="memory-timeline" id="memoryTimeline"></div>
-      </section>
 
-      <section class="memory-reflection">
-        <label for="memoryExperience">Write your experience</label>
-        <p class="muted">How did these 25 days feel? What did God speak to you? Your note stays on this device and can appear on your memory card.</p>
-        <textarea id="memoryExperience" rows="5" maxlength="5000"
-          placeholder="These 25 days were…"></textarea>
-        <div class="memory-reflection-foot">
-          <span class="memory-saved-note" id="memorySavedNote">Saved on this device</span>
-          <span class="memory-char-count" id="memoryCharCount">0 / 5000</span>
-        </div>
-      </section>
-
-      <div class="memory-actions">
-        <button class="btn btn-ghost" id="memoryClose" type="button">Close</button>
-        <button class="btn btn-ghost" id="memoryDownloadBtn" type="button">Download card</button>
-        <button class="btn btn-primary" id="memoryShareBtn" type="button">Share memory</button>
+        <footer class="memory-controls" id="memoryControls">
+          <button class="memory-nav-btn memory-nav-back" id="memoryBackBtn" type="button">Back</button>
+          <div class="memory-dots" id="memoryDots" aria-label="Memory book scenes"></div>
+          <button class="memory-nav-btn memory-nav-next" id="memoryNextBtn" type="button">Next</button>
+        </footer>
       </div>
-      <p class="memory-share-note" id="memoryShareNote" role="status" aria-live="polite"></p>
     </div>
   </dialog>
 
