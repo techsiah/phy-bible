@@ -7187,42 +7187,61 @@ body.header-snap .app-header .header-greeting-bar {
   animation-delay: calc(var(--i, 0) * 45ms + 30ms);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px), ((max-height: 600px) and (pointer: coarse)) {
   .memory-sheet {
     position: fixed;
     inset: 0;
-    width: 100vw;
-    max-width: 100vw;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
     height: 100dvh;
-    max-height: 100dvh;
+    max-height: none;
     margin: 0;
-    border: 0;
-    border-radius: 0;
-    padding-bottom: 0;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0;
+    box-shadow: none !important;
+    background-color: var(--panel);
     animation: memoryFadeIn 0.32s ease;
   }
 
   .memory-sheet::backdrop {
-    background: rgba(3, 10, 7, 0.72);
+    background: var(--panel);
+    backdrop-filter: none;
+  }
+
+  .memory-cinema {
+    border: 0;
+    border-radius: 0;
+  }
+
+  .memory-topbar {
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(58px, calc(env(safe-area-inset-right, 0px) + 46px));
+  }
+
+  .memory-progress {
+    padding-left: max(18px, env(safe-area-inset-left, 0px));
+    padding-right: max(18px, env(safe-area-inset-right, 0px));
+  }
+
+  .memory-scene {
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  .memory-controls {
+    padding-left: max(14px, env(safe-area-inset-left, 0px));
+    padding-right: max(14px, env(safe-area-inset-right, 0px));
+  }
+
+  .memory-close {
+    right: max(14px, calc(env(safe-area-inset-right, 0px) + 10px));
   }
 }
 
 @media (max-width: 560px) {
-  .memory-topbar {
-    padding-left: 18px;
-    padding-right: 58px;
-  }
-
-  .memory-progress {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-
-  .memory-scene {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-
   .memory-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -7239,11 +7258,6 @@ body.header-snap .app-header .header-greeting-bar {
   .memory-door {
     height: clamp(42px, 7.2vh, 54px);
     border-radius: 12px;
-  }
-
-  .memory-controls {
-    padding-left: 14px;
-    padding-right: 14px;
   }
 
   .memory-nav-btn {
