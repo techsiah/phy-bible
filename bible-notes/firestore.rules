@@ -172,7 +172,6 @@ service cloud.firestore {
         && request.resource.data.totalDays <= 25
         && request.resource.data.points is int
         && request.resource.data.points >= 0
-        && request.resource.data.points <= 810
         && request.resource.data.updatedAt is number;
 
       /* Owner may update their own projection.
@@ -209,7 +208,6 @@ service cloud.firestore {
             && request.resource.data.totalDays <= 25
             && request.resource.data.points is int
             && request.resource.data.points >= 0
-            && request.resource.data.points <= 810
             && request.resource.data.updatedAt is number)
           // Owner patches safe profile fields
           || (isOwner(roll)
